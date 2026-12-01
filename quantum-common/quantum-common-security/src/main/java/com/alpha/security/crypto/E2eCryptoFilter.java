@@ -64,6 +64,9 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
             "/swagger-ui/**",
             "/v3/api-docs/**",
             "/doc.html",
+            "/swagger-ui.html",
+            "/webjars/**",
+            "/favicon.ico",
             "/error",
             "/auth/captcha");
 

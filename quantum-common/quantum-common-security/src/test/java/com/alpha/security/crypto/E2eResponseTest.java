@@ -131,6 +131,7 @@ class E2eResponseTest {
             "/system/user/import", "/system/user/export",
             "/mcp", "/mcp/tools", "/oauth/token", "/.well-known/oauth-protected-resource",
             "/actuator/health", "/swagger-ui/index.html", "/v3/api-docs/swagger-config", "/doc.html",
+            "/swagger-ui.html", "/webjars/swagger-ui/index.css", "/favicon.ico",
             "/error", "/auth/captcha"})
     void whitelistedPathsStayPlaintext(String path) throws Exception {
         var request = new MockHttpServletRequest("POST", path);
@@ -160,7 +161,8 @@ class E2eResponseTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "/auth/login", "/auth/refresh", "/auth/logout", "/system/file/check", "/system/file/instant",
-            "/system/file/list", "/system/file/uploads", "/system/user/importx", "/errors", "/", "/api/crypto/handshake"})
+            "/system/file/list", "/system/file/uploads", "/system/user/importx", "/errors", "/", "/api/crypto/handshake",
+            "/static/app.js", "/swagger-ui.htmlx", "/favicon.ico/x"})
     void everythingElseMustBeEncrypted(String path) throws Exception {
         var called = new AtomicBoolean();
 

@@ -1,5 +1,6 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.file.config.FileProperties;
 import com.alpha.file.service.FileStorageService;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
@@ -228,7 +229,7 @@ class DataScopeListQueryTest {
     @Test
     void filePageWithoutDataScopeContextFailsClosed() {
         UserContext.setUser(deptManager());
-        var service = spy(new SysFileServiceImpl(mock(FileStorageService.class), mock(PlatformTransactionManager.class)));
+        var service = spy(new SysFileServiceImpl(mock(FileStorageService.class), mock(PlatformTransactionManager.class), new FileProperties()));
         var captured = capturePage(service);
 
         service.selectFilePage(new SysFileQuery());
@@ -275,7 +276,7 @@ class DataScopeListQueryTest {
     }
 
     private QueryWrapper filePageQuery() {
-        var service = spy(new SysFileServiceImpl(mock(FileStorageService.class), mock(PlatformTransactionManager.class)));
+        var service = spy(new SysFileServiceImpl(mock(FileStorageService.class), mock(PlatformTransactionManager.class), new FileProperties()));
         var captured = capturePage(service);
         scoped(service).selectFilePage(new SysFileQuery());
         return captured.get();

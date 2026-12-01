@@ -1,5 +1,6 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
 import com.alpha.framework.context.UserContext;
@@ -19,6 +20,8 @@ import com.mybatisflex.core.query.QueryWrapper;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.stubbing.Answer;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
@@ -55,7 +58,7 @@ class SysFileDedupeTest {
     private static final String SHA256 = "ab".repeat(32);
 
     private final FileStorageService storage = mock(FileStorageService.class);
-    private final SysFileServiceImpl service = spy(new SysFileServiceImpl(storage, new SysFileServiceImplTest.NoOpTransactions()));
+    private final SysFileServiceImpl service = spy(new SysFileServiceImpl(storage, new SysFileServiceImplTest.NoOpTransactions(), new FileProperties()));
     private final MockMultipartFile input = new MockMultipartFile("file", "b.png", "image/png", new byte[]{1, 2, 3});
 
     @AfterEach
@@ -315,6 +318,46 @@ class SysFileDedupeTest {
         assertThat(scoped(service).instantUpload(instant("attachment", 5L))).isSameAs(existing);
 
         verify(service, never()).save(any(SysFile.class));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"invoice.html", "invoice.jpg", "invoice", "invoice.png.exe"})
+    void instantUploadRejectsANameWhoseExtensionDiffersFromTheCopy(String originalName) {
+        UserContext.setUser(deptManager());
+        doAnswer(onlyUnscoped(null, row(7L, "avatar", 1L))).when(service).getOne(any(QueryWrapper.class));
+        var request = instant("attachment", 5L);
+        request.setOriginalName(originalName);
+
+        assertThatThrownBy(() -> scoped(service).instantUpload(request))
+                .isInstanceOfSatisfying(BizException.class, e -> assertThat(e.getCode()).isEqualTo(400));
+
+        verify(service, never()).save(any(SysFile.class));
+    }
+
+    @Test
+    void instantUploadRejectsAnExtensionOutsideTheUploadWhitelist() {
+        UserContext.setUser(deptManager());
+        var copy = row(7L, "avatar", 1L);
+        copy.setExtension("svg");
+        doAnswer(onlyUnscoped(null, copy)).when(service).getOne(any(QueryWrapper.class));
+        var request = instant("attachment", 5L);
+        request.setOriginalName("logo.svg");
+
+        assertThatThrownBy(() -> scoped(service).instantUpload(request))
+                .isInstanceOfSatisfying(BizException.class, e -> assertThat(e.getCode()).isEqualTo(400));
+
+        verify(service, never()).save(any(SysFile.class));
+    }
+
+    @Test
+    void instantUploadMatchesTheExtensionIgnoringCase() {
+        UserContext.setUser(deptManager());
+        doAnswer(onlyUnscoped(null, row(7L, "avatar", 1L))).when(service).getOne(any(QueryWrapper.class));
+        doReturn(true).when(service).save(any(SysFile.class));
+        var request = instant("attachment", 5L);
+        request.setOriginalName("C.PNG");
+
+        assertThat(scoped(service).instantUpload(request).getOriginalName()).isEqualTo("C.PNG");
     }
 
     @Test

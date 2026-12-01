@@ -1,8 +1,10 @@
 package com.alpha.system.service.impl;
 
 import cn.hutool.core.util.StrUtil;
+import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
+import com.alpha.file.util.FileUtils;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
@@ -47,6 +49,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
 
     private final FileStorageService fileStorageService;
     private final PlatformTransactionManager transactionManager;
+    private final FileProperties fileProperties;
 
     @Override
     public SysFile upload(MultipartFile file, String bizType, Long bizId, String path) {
@@ -164,6 +167,12 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
                 normalizedBiz, request.getBizId());
         if (copy == null) {
             throw new BizException(ResultCode.DATA_NOT_FOUND, "未找到可秒传的文件");
+        }
+        // 文件名由客户端自报，扩展名必须与副本一致并在上传白名单内，否则可把图片挂成 .html 等
+        String extension = FileUtils.getExtension(request.getOriginalName());
+        FileUtils.validateExtension(extension, fileProperties);
+        if (!extension.equalsIgnoreCase(copy.getExtension())) {
+            throw new BizException(ResultCode.PARAM_ERROR, "文件扩展名与内容不一致");
         }
         FileInfo claimed = new FileInfo()
                 .setOriginalName(request.getOriginalName())

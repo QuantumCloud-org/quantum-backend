@@ -78,6 +78,20 @@ public final class FileUtils {
 
         // 扩展名校验
         String extension = FileUtil.extName(file.getOriginalFilename());
+        validateExtension(extension, properties);
+
+        // 魔术字节校验（防止扩展名伪造）
+        validateMagicBytes(file, extension);
+    }
+
+    /**
+     * 校验扩展名是否允许上传（禁止名单 + 白名单），上传与秒传共用
+     *
+     * @param extension  扩展名（不含点号，大小写不敏感）
+     * @param properties 文件配置
+     * @throws BizException 校验失败时抛出异常
+     */
+    public static void validateExtension(String extension, FileProperties properties) {
         if (StrUtil.isBlank(extension)) {
             throw new BizException("无法识别文件类型");
         }
@@ -92,9 +106,6 @@ public final class FileUtils {
         if (!allowedExtensions.isEmpty() && !allowedExtensions.contains(extension.toLowerCase())) {
             throw new BizException("不支持的文件类型");
         }
-
-        // 魔术字节校验（防止扩展名伪造）
-        validateMagicBytes(file, extension);
     }
 
     /**

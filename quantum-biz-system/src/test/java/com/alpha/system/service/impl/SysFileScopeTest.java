@@ -1,5 +1,6 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.file.config.FileProperties;
 import com.alpha.file.service.FileStorageService;
 import com.alpha.framework.constant.CommonConstants;
 import com.alpha.framework.context.UserContext;
@@ -41,7 +42,7 @@ import static org.mockito.Mockito.when;
 class SysFileScopeTest {
 
     private final FileStorageService storage = mock(FileStorageService.class);
-    private final SysFileServiceImpl service = spy(new SysFileServiceImpl(storage, new SysFileServiceImplTest.NoOpTransactions()));
+    private final SysFileServiceImpl service = spy(new SysFileServiceImpl(storage, new SysFileServiceImplTest.NoOpTransactions(), new FileProperties()));
 
     @AfterEach
     void clear() {

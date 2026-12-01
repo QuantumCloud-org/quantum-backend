@@ -1,5 +1,6 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
 import com.alpha.framework.context.UserContext;
@@ -45,7 +46,7 @@ class SysFileServiceImplTest {
     private static final String SHA256 = "a".repeat(64);
     private final FileStorageService storage = mock(FileStorageService.class);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-    private final SysFileServiceImpl service = spy(new SysFileServiceImpl(storage, transactions));
+    private final SysFileServiceImpl service = spy(new SysFileServiceImpl(storage, transactions, new FileProperties()));
 
     @BeforeEach
     void begin() {
@@ -156,7 +157,7 @@ class SysFileServiceImplTest {
             protected void doBegin(Object transaction, TransactionDefinition definition) {
                 throw new CannotCreateTransactionException("pool exhausted");
             }
-        }));
+        }, new FileProperties()));
         var input = new MockMultipartFile("file", new byte[]{1});
         when(storage.upload(input, "files")).thenReturn(stored("files/uploaded"));
         when(storage.delete("files/uploaded")).thenReturn(true);
@@ -242,7 +243,7 @@ class SysFileServiceImplTest {
 
     private SysFileServiceImpl serviceWithRealTransactions() {
         TransactionSynchronizationManager.clearSynchronization();
-        var service = spy(new SysFileServiceImpl(storage, new NoOpTransactions()));
+        var service = spy(new SysFileServiceImpl(storage, new NoOpTransactions(), new FileProperties()));
         doReturn(null).when(service).getOne(any(QueryWrapper.class));
         return service;
     }

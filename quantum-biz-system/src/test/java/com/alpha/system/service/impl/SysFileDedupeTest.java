@@ -23,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.stubbing.Answer;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -126,6 +127,35 @@ class SysFileDedupeTest {
                 .contains("\"sha256\" = '" + SHA256 + "'")
                 .contains("\"size\" = 3")
                 .doesNotContain("biz_");
+    }
+
+    @Test
+    void uploadLocksTheLiveCopyItReuses() {
+        when(storage.upload(input, "files")).thenReturn(fresh());
+        doReturn(null).when(service).getOne(any(QueryWrapper.class));
+        doReturn(true).when(service).save(any(SysFile.class));
+
+        service.upload(input, "attachment", 5L, "files");
+
+        var queries = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(service, times(2)).getOne(queries.capture());
+        assertThat(queries.getAllValues()).allSatisfy(query -> assertThat(sql(query)).endsWith("FOR UPDATE"));
+    }
+
+    @Test
+    void instantUploadLocksTheLiveCopyItReusesInsideATransaction() throws NoSuchMethodException {
+        UserContext.setUser(deptManager());
+        doReturn(null).when(service).getOne(any(QueryWrapper.class));
+
+        assertThatThrownBy(() -> scoped(service).instantUpload(instant("attachment", 5L))).isInstanceOf(BizException.class);
+
+        var queries = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(service, times(2)).getOne(queries.capture());
+        assertThat(queries.getAllValues()).allSatisfy(query -> assertThat(sql(query))
+                .contains("\"sys_file\".\"dept_id\" IN (10, 11)")
+                .endsWith("FOR UPDATE"));
+        assertThat(SysFileServiceImpl.class.getMethod("instantUpload", FileInstantRequest.class)
+                .getAnnotation(Transactional.class)).isNotNull();
     }
 
     @Test

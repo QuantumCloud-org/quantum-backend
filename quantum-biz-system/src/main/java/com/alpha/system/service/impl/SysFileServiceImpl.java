@@ -130,8 +130,10 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
         QueryWrapper sameBiz = sameContent.get()
                 .and(SYS_FILE.BIZ_TYPE.eq(bizType))
                 .and(bizId == null ? SYS_FILE.BIZ_ID.isNull() : SYS_FILE.BIZ_ID.eq(bizId));
-        SysFile copy = getOne(sameBiz.limit(1));
-        return copy != null ? copy : getOne(sameContent.get().limit(1));
+        // 锁住被复用的存活行（删除是 UPDATE 软删）：删除先提交则 READ COMMITTED 重检看不到该行，改存新对象；
+        // 我们先锁则删除方的 UPDATE 等到我们提交，其 afterCommit 引用检查会看到新行而保留对象
+        SysFile copy = getOne(sameBiz.limit(1).forUpdate());
+        return copy != null ? copy : getOne(sameContent.get().limit(1).forUpdate());
     }
 
     private static QueryWrapper sameContent(String sha256, Long size) {
@@ -155,6 +157,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
 
     @Override
     @DataScope
+    @Transactional(rollbackFor = Exception.class)
     public SysFile instantUpload(FileInstantRequest request) {
         String normalizedBiz = normalizeBizType(request.getBizType());
         SysFile copy = findCopy(() -> visibleSameContent(request.getSha256(), request.getSize()),

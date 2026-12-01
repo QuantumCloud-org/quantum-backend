@@ -28,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.alpha.system.domain.table.SysFileTableDef.SYS_FILE;
 import static com.alpha.system.domain.table.SysUserTableDef.SYS_USER;
@@ -71,7 +72,21 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
             stored.forEach(this::cleanupUploadedFile);
             throw e;
         }
+        AtomicBoolean began = new AtomicBoolean();
+        try {
+            return persistStored(stored, normalizedBiz, bizId, began);
+        } catch (RuntimeException e) {
+            // 事务未开启（如拿不到连接）时回滚同步不会注册，需在这里补偿
+            if (!began.get()) {
+                stored.forEach(this::cleanupUploadedFile);
+            }
+            throw e;
+        }
+    }
+
+    private List<SysFile> persistStored(List<FileInfo> stored, String normalizedBiz, Long bizId, AtomicBoolean began) {
         return new TransactionTemplate(transactionManager).execute(status -> {
+            began.set(true);
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCompletion(int completion) {

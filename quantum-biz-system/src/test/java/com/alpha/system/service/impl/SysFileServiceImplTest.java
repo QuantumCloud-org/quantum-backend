@@ -9,6 +9,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.AbstractPlatformTransactionManager;
@@ -117,6 +118,26 @@ class SysFileServiceImplTest {
                 .hasMessage("storage down");
 
         verify(storage).delete("files/a");
+        verify(service, never()).save(any(SysFile.class));
+    }
+
+    @Test
+    void deletesTheStoredObjectWhenTheTransactionCannotBegin() {
+        TransactionSynchronizationManager.clearSynchronization();
+        var service = spy(new SysFileServiceImpl(storage, new NoOpTransactions() {
+            @Override
+            protected void doBegin(Object transaction, TransactionDefinition definition) {
+                throw new CannotCreateTransactionException("pool exhausted");
+            }
+        }));
+        var input = new MockMultipartFile("file", new byte[]{1});
+        when(storage.upload(input, "files")).thenReturn(stored("files/uploaded"));
+        when(storage.delete("files/uploaded")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.upload(input, "other", 5L, "files"))
+                .isInstanceOf(CannotCreateTransactionException.class);
+
+        verify(storage).delete("files/uploaded");
         verify(service, never()).save(any(SysFile.class));
     }
 

@@ -92,4 +92,38 @@ public class SecurityProperties {
      * 账号锁定时间（分钟）
      */
     private int lockTime = 15;
+
+    /**
+     * 图形验证码
+     */
+    private Captcha captcha = new Captcha();
+
+    @Data
+    public static class Captcha {
+
+        /**
+         * 验证码长度
+         */
+        private int length = 4;
+
+        /**
+         * 验证码宽度
+         */
+        private int width = 120;
+
+        /**
+         * 验证码高度
+         */
+        private int height = 40;
+
+        /**
+         * 验证码有效期（秒）
+         */
+        private int expire = 300;
+
+        /**
+         * 干扰线数量
+         */
+        private int lineCount = 50;
+    }
 }

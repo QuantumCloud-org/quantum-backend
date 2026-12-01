@@ -12,7 +12,6 @@ import com.mybatisflex.spring.boot.MyBatisFlexCustomizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.ibatis.logging.nologging.NoLoggingImpl;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
 /**
@@ -27,13 +26,8 @@ import org.springframework.context.annotation.Configuration;
 @RequiredArgsConstructor
 public class MybatisFlexConfig implements MyBatisFlexCustomizer, ConfigurationCustomizer {
 
-    @Value("${mybatis-flex.audit.enabled:true}")
-    private boolean auditEnabled;
-
-    @Value("${mybatis-flex.sql-print.enabled:true}")
-    private boolean sqlPrintEnabled;
-
     private final AuditManagerMessage auditMessage;
+    private final MybatisFlexAuditProperties properties;
 
     /**
      * 自定义配置初始化
@@ -45,6 +39,8 @@ public class MybatisFlexConfig implements MyBatisFlexCustomizer, ConfigurationCu
         globalConfig.registerUpdateListener(new EntityUpdateListener(), BaseEntity.class);
 
         // 2. SQL 审计配置
+        boolean auditEnabled = properties.getAudit().isEnabled();
+        boolean sqlPrintEnabled = properties.getSqlPrint().isEnabled();
         if (auditEnabled || sqlPrintEnabled) {
             AuditManager.setAuditEnable(true);
             AuditManager.setMessageCollector(message -> {

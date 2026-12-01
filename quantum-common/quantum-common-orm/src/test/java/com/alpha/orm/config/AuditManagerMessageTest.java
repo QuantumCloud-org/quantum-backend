@@ -18,7 +18,7 @@ class AuditManagerMessageTest {
         message.setQueryParams(List.of("synthetic-account"));
         message.setElapsedTime(1_500);
 
-        new AuditManagerMessage().collect(message);
+        new AuditManagerMessage(new MybatisFlexAuditProperties()).collect(message);
 
         verify(message).getQuery();
         verify(message, never()).getFullSql();

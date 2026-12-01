@@ -7,9 +7,9 @@ import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
+import com.alpha.security.config.SecurityProperties;
 import com.alpha.security.service.ICaptchaService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -24,42 +24,14 @@ import java.time.Duration;
 public class CaptchaServiceImpl implements ICaptchaService {
 
     private final CacheClient cacheClient;
-
-    /**
-     * 验证码长度
-     */
-    @Value("${security.captcha.length:4}")
-    private int captchaLength;
-
-    /**
-     * 验证码宽度
-     */
-    @Value("${security.captcha.width:120}")
-    private int captchaWidth;
-
-    /**
-     * 验证码高度
-     */
-    @Value("${security.captcha.height:40}")
-    private int captchaHeight;
-
-    /**
-     * 验证码有效期（秒）
-     */
-    @Value("${security.captcha.expire:300}")
-    private int captchaExpire;
-
-    /**
-     * 干扰线数量
-     */
-    @Value("${security.captcha.line-count:50}")
-    private int lineCount;
+    private final SecurityProperties securityProperties;
 
     @Override
     public CaptchaResult generate() {
+        SecurityProperties.Captcha config = securityProperties.getCaptcha();
         // 生成验证码（排除 i/l/o 等易混淆字符）
-        RandomGenerator generator = new RandomGenerator("0123456789abcdefghjkmnpqrstuvwxyz", captchaLength);
-        LineCaptcha captcha = CaptchaUtil.createLineCaptcha(captchaWidth, captchaHeight, captchaLength, lineCount);
+        RandomGenerator generator = new RandomGenerator("0123456789abcdefghjkmnpqrstuvwxyz", config.getLength());
+        LineCaptcha captcha = CaptchaUtil.createLineCaptcha(config.getWidth(), config.getHeight(), config.getLength(), config.getLineCount());
         captcha.setGenerator(generator);
         // 构造器已用默认字符集生成过一次 code，setGenerator 不会触发重新生成，必须显式调用
         captcha.createCode();
@@ -72,12 +44,12 @@ public class CaptchaServiceImpl implements ICaptchaService {
 
         // 存入 Redis
         String cacheKey = CacheKeyConstant.AUTH_CAPTCHA + key;
-        cacheClient.set(cacheKey, code.toLowerCase(), Duration.ofSeconds(captchaExpire));
+        cacheClient.set(cacheKey, code.toLowerCase(), Duration.ofSeconds(config.getExpire()));
 
         // 返回 Base64 图片
         String imageBase64 = captcha.getImageBase64Data();
 
-        return new CaptchaResult(key, imageBase64, captchaLength);
+        return new CaptchaResult(key, imageBase64, config.getLength());
     }
 
     @Override

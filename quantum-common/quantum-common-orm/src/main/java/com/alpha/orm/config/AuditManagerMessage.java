@@ -3,10 +3,10 @@ package com.alpha.orm.config;
 import com.alpha.framework.context.UserContext;
 import com.mybatisflex.core.audit.AuditMessage;
 import com.mybatisflex.core.audit.MessageCollector;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -17,20 +17,20 @@ import org.springframework.stereotype.Component;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class AuditManagerMessage implements MessageCollector {
 
     private static final long SLOW_SQL_THRESHOLD = 1000L;
 
     private static final Logger sqlAuditLogger = LogManager.getLogger("com.alpha.sql.audit");
 
-    @Value("${mybatis-flex.audit.log-all-sql:false}")
-    private boolean logAllSql;
+    private final MybatisFlexAuditProperties properties;
 
     @Override
     public void collect(AuditMessage message) {
         long elapsed = message.getElapsedTime();
         boolean slow = elapsed >= SLOW_SQL_THRESHOLD;
-        if (!slow && !(logAllSql && sqlAuditLogger.isInfoEnabled())) {
+        if (!slow && !(properties.getAudit().isLogAllSql() && sqlAuditLogger.isInfoEnabled())) {
             return;
         }
         String sql = message.getQuery();

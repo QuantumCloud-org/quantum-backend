@@ -14,6 +14,7 @@ import com.alpha.system.mapper.SysDeptMapper;
 import com.alpha.system.mapper.SysUserMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
 import com.alpha.system.security.UserCacheRefreshEvent;
+import com.mybatisflex.core.dialect.DbType;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import jakarta.validation.Validation;
@@ -72,6 +73,27 @@ class SysUserServiceImplSecurityTest {
         assertThat(SystemDataScope.execute(() -> service.selectUserList(query))).containsExactly(stored);
         assertThat(SystemDataScope.execute(() -> service.selectUserPage(query)).getRecords()).containsExactly(stored);
         assertThat(service.selectUserList(query)).isEmpty();
+        assertThat(service.selectUserPage(query).getRecords()).isEmpty();
+    }
+
+    @Test
+    void deptFilterWithoutAnyChildDeptReturnsNoUsers() {
+        var service = spy(newService(mock(SysUserMapper.class), mock(ApplicationEventPublisher.class)));
+        var stored = user(2L, "bob", 10L);
+        doAnswer(call -> {
+            QueryWrapper wrapper = call.getArgument(1);
+            // PostgreSQL 拒绝空 IN 列表，这里按真实数据库的语法错误模拟
+            if (wrapper.toSQL(DbType.POSTGRE_SQL).contains("IN ()")) {
+                throw new IllegalStateException("syntax error at or near \")\"");
+            }
+            Page<SysUser> page = call.getArgument(0);
+            page.setRecords(visibleUsers(wrapper, stored));
+            return page;
+        }).when(service).page(any(Page.class), any(QueryWrapper.class));
+        UserContext.setUser(admin());
+        var query = new UserQuery();
+        query.setDeptId(99L);
+
         assertThat(service.selectUserPage(query).getRecords()).isEmpty();
     }
 
@@ -226,6 +248,10 @@ class SysUserServiceImplSecurityTest {
                 .setDeptId(10L)
                 .setDeptIds(Set.of(10L))
                 .setDataScope(DataScopeType.DEPT_AND_CHILD.getCode());
+    }
+
+    private LoginUser admin() {
+        return new LoginUser().setUserId(1L).setUsername("admin");
     }
 
     private SysUser user(Long id, String username, Long deptId) {

@@ -489,7 +489,12 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         if (query.getDeptId() != null) {
             // 查询部门及子部门的用户
             Set<Long> deptIds = deptMapper.selectChildDeptIds(query.getDeptId());
-            wrapper.and(SYS_USER.DEPT_ID.in(deptIds));
+            if (deptIds.isEmpty()) {
+                // 部门不存在或已删除；MyBatis-Flex 会把空集合渲染成非法的 IN ()
+                wrapper.and("1 = 0");
+            } else {
+                wrapper.and(SYS_USER.DEPT_ID.in(deptIds));
+            }
         }
         if (query.getBeginTime() != null) {
             wrapper.and(SYS_USER.CREATE_TIME.ge(query.getBeginTime()));

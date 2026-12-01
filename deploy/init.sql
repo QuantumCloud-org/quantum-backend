@@ -55,7 +55,7 @@ COMMENT ON TABLE "public"."sys_dept" IS '部门表';
 BEGIN;
 INSERT INTO "public"."sys_dept" ("id", "parent_id", "ancestors", "dept_name", "order_num", "leader", "phone", "email", "status", "create_time", "create_by", "update_time", "update_by", "deleted", "version") VALUES (0, 0, '0', '无锡市', 0, '管理员', '13800000000', '123@alpha.com', 1, '2026-04-13 02:43:21.633577', NULL, '2026-05-18 12:53:05.762827', 1, 0, 1);
 INSERT INTO "public"."sys_dept" ("id", "parent_id", "ancestors", "dept_name", "order_num", "leader", "phone", "email", "status", "create_time", "create_by", "update_time", "update_by", "deleted", "version") VALUES (101, 0, '0', '湖滨区', 1, '管理员', '13800000000', '123@alpha.com', 1, '2026-04-13 02:43:21.633577', NULL, '2026-05-18 12:53:19.460334', 1, 0, 3);
-INSERT INTO "public"."sys_dept" ("id", "parent_id", "ancestors", "dept_name", "order_num", "leader", "phone", "email", "status", "create_time", "create_by", "update_time", "update_by", "deleted", "version") VALUES (102, 0, '0,100', '梁溪区', 2, '管理员', '13800000000', '123@alpha.com', 1, '2026-04-13 02:43:21.633577', NULL, '2026-05-18 12:53:34.233355', 1, 0, 1);
+INSERT INTO "public"."sys_dept" ("id", "parent_id", "ancestors", "dept_name", "order_num", "leader", "phone", "email", "status", "create_time", "create_by", "update_time", "update_by", "deleted", "version") VALUES (102, 0, '0', '梁溪区', 2, '管理员', '13800000000', '123@alpha.com', 1, '2026-04-13 02:43:21.633577', NULL, '2026-05-18 12:53:34.233355', 1, 0, 1);
 INSERT INTO "public"."sys_dept" ("id", "parent_id", "ancestors", "dept_name", "order_num", "leader", "phone", "email", "status", "create_time", "create_by", "update_time", "update_by", "deleted", "version") VALUES (413845152638095360, 0, '0', '惠山区', 3, '管理员', '13800000000', '123@alpha.com', 1, '2026-05-18 12:53:53.390495', 1, '2026-05-18 12:53:57.568529', 1, 0, 1);
 COMMIT;
 
@@ -628,6 +628,9 @@ CREATE INDEX "idx_sys_file_biz" ON "public"."sys_file" USING btree (
 CREATE INDEX "idx_sys_file_md5" ON "public"."sys_file" USING btree (
   "md5" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST
 );
+CREATE INDEX "idx_sys_file_path" ON "public"."sys_file" USING btree (
+  "file_path" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST
+);
 
 -- ----------------------------
 -- Primary Key structure for table sys_file
@@ -669,12 +672,6 @@ ALTER TABLE "public"."sys_menu" ADD CONSTRAINT "sys_menu_pkey" PRIMARY KEY ("id"
 -- ----------------------------
 -- Indexes structure for table sys_oper_log
 -- ----------------------------
-CREATE INDEX "idx_oper_log_business" ON "public"."sys_oper_log" USING btree (
-  "business_type" "pg_catalog"."int4_ops" ASC NULLS LAST
-);
-CREATE INDEX "idx_oper_log_status" ON "public"."sys_oper_log" USING btree (
-  "status" "pg_catalog"."int4_ops" ASC NULLS LAST
-);
 CREATE INDEX "idx_oper_log_time" ON "public"."sys_oper_log" USING btree (
   "oper_time" "pg_catalog"."timestamp_ops" ASC NULLS LAST
 );
@@ -704,6 +701,13 @@ ALTER TABLE "public"."sys_role" ADD CONSTRAINT "sys_role_pkey" PRIMARY KEY ("id"
 ALTER TABLE "public"."sys_role_dept" ADD CONSTRAINT "sys_role_dept_pkey" PRIMARY KEY ("role_id", "dept_id");
 
 -- ----------------------------
+-- Indexes structure for table sys_role_menu
+-- ----------------------------
+CREATE INDEX "idx_sys_role_menu_menu_id" ON "public"."sys_role_menu" USING btree (
+  "menu_id" "pg_catalog"."int8_ops" ASC NULLS LAST
+);
+
+-- ----------------------------
 -- Primary Key structure for table sys_role_menu
 -- ----------------------------
 ALTER TABLE "public"."sys_role_menu" ADD CONSTRAINT "sys_role_menu_pkey" PRIMARY KEY ("role_id", "menu_id");
@@ -729,6 +733,13 @@ CREATE UNIQUE INDEX "uk_sys_user_email" ON "public"."sys_user" ("email") WHERE "
 -- Primary Key structure for table sys_user
 -- ----------------------------
 ALTER TABLE "public"."sys_user" ADD CONSTRAINT "sys_user_pkey" PRIMARY KEY ("id");
+
+-- ----------------------------
+-- Indexes structure for table sys_user_role
+-- ----------------------------
+CREATE INDEX "idx_sys_user_role_role_id" ON "public"."sys_user_role" USING btree (
+  "role_id" "pg_catalog"."int8_ops" ASC NULLS LAST
+);
 
 -- ----------------------------
 -- Primary Key structure for table sys_user_role

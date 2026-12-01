@@ -145,6 +145,46 @@ class InitSqlContractTest {
         assertThat(tableBodies(initSql()).get("sys_user")).containsPattern("\"login_location\" varchar\\(255\\)[^,\\n]*DEFAULT ''");
     }
 
+    @Test
+    void lookupColumnsAreIndexed() throws IOException {
+        String sql = initSql();
+        assertIndexLeadsWith(sql, "sys_user_role", "role_id");
+        assertIndexLeadsWith(sql, "sys_role_menu", "menu_id");
+        assertIndexLeadsWith(sql, "sys_file", "file_path");
+        assertThat(sql).containsPattern("CREATE UNIQUE INDEX \"\\w+\" ON \"public\".\"sys_user\" \\(\"phone\"\\)");
+        assertThat(sql).containsPattern("CREATE UNIQUE INDEX \"\\w+\" ON \"public\".\"sys_user\" \\(\"email\"\\)");
+    }
+
+    @Test
+    void lowSelectivityOperLogIndexesAreDropped() throws IOException {
+        String sql = initSql();
+        assertThat(sql).doesNotContain("idx_oper_log_status").doesNotContain("idx_oper_log_business");
+    }
+
+    @Test
+    void seedDeptAncestorsFollowTheParentChain() throws IOException {
+        List<Map<String, String>> depts = rows(initSql(), "sys_dept");
+        Map<String, Map<String, String>> byId = new LinkedHashMap<>();
+        depts.forEach(d -> byId.put(d.get("id"), d));
+        assertThat(depts).isNotEmpty();
+        for (Map<String, String> dept : depts) {
+            String parentId = dept.get("parent_id");
+            String expected;
+            if ("0".equals(parentId)) {
+                expected = "0";
+            } else {
+                assertThat(byId).as("parent of dept " + dept.get("id")).containsKey(parentId);
+                expected = byId.get(parentId).get("ancestors") + "," + parentId;
+            }
+            assertThat(dept.get("ancestors")).as("ancestors of dept " + dept.get("id")).isEqualTo(expected);
+        }
+    }
+
+    private static void assertIndexLeadsWith(String sql, String table, String column) {
+        String pattern = "CREATE INDEX \"\\w+\" ON \"public\".\"" + table + "\" USING btree \\(\\s*\"" + column + "\"";
+        assertThat(sql).as(table + "." + column).containsPattern(pattern);
+    }
+
     private static void assertPartialUnique(String sql, String table, String columns, String extraPredicate) {
         String pattern = "CREATE UNIQUE INDEX \"\\w+\" ON \"public\".\"" + table + "\" \\(" + Pattern.quote(columns)
                 + "\\) WHERE \"deleted\" = 0" + Pattern.quote(extraPredicate) + ";";
@@ -210,6 +250,7 @@ class InitSqlContractTest {
                     cur.append(c);
                 }
             } else if (c == '\'') {
+                cur.setLength(0);
                 quoted = true;
                 wasQuoted = true;
             } else if (c == ',') {

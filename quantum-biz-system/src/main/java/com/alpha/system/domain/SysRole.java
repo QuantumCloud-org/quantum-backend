@@ -39,6 +39,11 @@ public class SysRole extends BaseEntity implements Serializable {
     private Integer dataScope;
 
     /**
+     * 归属部门ID（创建人所在部门）
+     */
+    private Long deptId;
+
+    /**
      * 状态（0-禁用 1-正常）
      */
     private Integer status;

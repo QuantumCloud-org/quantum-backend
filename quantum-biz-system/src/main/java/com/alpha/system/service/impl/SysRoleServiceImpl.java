@@ -3,6 +3,7 @@ package com.alpha.system.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alpha.framework.constant.CommonConstants;
+import com.alpha.framework.context.UserContext;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
 import com.alpha.orm.enums.DataScopeType;
@@ -112,6 +113,8 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
             throw new BizException("角色标识已存在");
         }
 
+        // 归属部门取创建人所在部门，不信任请求体
+        role.setDeptId(UserContext.getDeptId());
         // 保存角色
         save(role);
 

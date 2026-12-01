@@ -85,6 +85,11 @@ public class SysFile extends BaseEntity implements Serializable {
     private Long uploadBy;
 
     /**
+     * 归属部门ID（上传人所在部门）
+     */
+    private Long deptId;
+
+    /**
      * 上传时间
      */
     private LocalDateTime uploadTime;

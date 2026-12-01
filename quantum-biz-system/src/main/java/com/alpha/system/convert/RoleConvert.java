@@ -65,6 +65,7 @@ public class RoleConvert {
         vo.setRoleKey(role.getRoleKey());
         vo.setOrderNum(role.getOrderNum());
         vo.setDataScope(role.getDataScope());
+        vo.setDeptId(role.getDeptId());
         vo.setStatus(role.getStatus());
         vo.setRemark(role.getRemark());
         vo.setCreateTime(role.getCreateTime());

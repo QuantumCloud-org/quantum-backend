@@ -211,6 +211,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
         entity.setBizType(normalizedBiz);
         entity.setBizId(bizId);
         entity.setUploadBy(UserContext.getUserId());
+        entity.setDeptId(UserContext.getDeptId());
         entity.setUploadTime(info.getUploadTime());
         save(entity);
         log.info("文件落库 | id={} | name={} | size={}B | biz={}:{}",

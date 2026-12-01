@@ -2,6 +2,8 @@ package com.alpha.system.service.impl;
 
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
+import com.alpha.framework.context.UserContext;
+import com.alpha.framework.entity.LoginUser;
 import com.alpha.system.domain.SysFile;
 import com.mybatisflex.core.dialect.DbType;
 import com.mybatisflex.core.query.QueryWrapper;
@@ -50,6 +52,7 @@ class SysFileServiceImplTest {
 
     @AfterEach
     void clear() {
+        UserContext.clear();
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.clearSynchronization();
         }
@@ -75,6 +78,16 @@ class SysFileServiceImplTest {
         assertThat(storedInTransaction.get()).isFalse();
         assertThat(savedInTransaction.get()).isTrue();
         verify(storage, never()).delete(any());
+    }
+
+    @Test
+    void uploadRecordsTheUploadersDept() {
+        UserContext.setUser(new LoginUser().setUserId(9L).setUsername("alice").setDeptId(10L));
+        var input = new MockMultipartFile("file", new byte[]{1});
+        when(storage.upload(input, "files")).thenReturn(stored("files/uploaded"));
+        doReturn(true).when(service).save(any(SysFile.class));
+
+        assertThat(service.upload(input, "other", 5L, "files").getDeptId()).isEqualTo(10L);
     }
 
     @Test

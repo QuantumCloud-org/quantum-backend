@@ -1,7 +1,5 @@
 package com.alpha.mcp.controller;
 
-import com.alpha.framework.advice.NoResultWrap;
-
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.enums.ResultCode;
@@ -28,7 +26,6 @@ import java.util.Map;
 import java.util.Set;
 
 @RestController
-@NoResultWrap
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "ai.mcp", name = "enabled", havingValue = "true")
 public class OAuthController {

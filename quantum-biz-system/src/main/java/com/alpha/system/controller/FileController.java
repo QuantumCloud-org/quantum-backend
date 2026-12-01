@@ -8,6 +8,8 @@ import com.alpha.orm.entity.PageResult;
 import com.alpha.security.annotation.RequiresRole;
 import com.alpha.security.annotation.RequiresPermission;
 import com.alpha.system.domain.SysFile;
+import com.alpha.system.dto.request.FileHashQuery;
+import com.alpha.system.dto.request.FileInstantRequest;
 import com.alpha.system.dto.request.SysFileQuery;
 import com.alpha.system.service.ISysFileService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -76,6 +78,21 @@ public class FileController {
                                              @RequestParam(value = "bizId", required = false) Long bizId,
                                              @RequestParam(value = "path", required = false) String path) {
         return Result.ok(sysFileService.uploadBatch(files, bizType, bizId, path));
+    }
+
+    @GetMapping("/check")
+    @Operation(summary = "秒传预检（当前用户可见范围内是否已有同内容文件）")
+    @RequiresPermission("system:file:upload")
+    public Result<Boolean> check(@Validated FileHashQuery query) {
+        return Result.ok(sysFileService.existsVisibleCopy(query.getSha256(), query.getSize()));
+    }
+
+    @PostMapping("/instant")
+    @Operation(summary = "秒传（命中可见同内容文件时登记，不上传内容）")
+    @SystemLog(title = "文件管理", businessType = BusinessType.INSERT, saveResult = false)
+    @RequiresPermission("system:file:upload")
+    public Result<SysFile> instant(@Validated @RequestBody FileInstantRequest request) {
+        return Result.ok(sysFileService.instantUpload(request));
     }
 
     @GetMapping("/download/{id}")

@@ -4,10 +4,12 @@ import cn.hutool.core.util.StrUtil;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
 import com.alpha.framework.context.UserContext;
+import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
 import com.alpha.orm.interceptor.DataPermissionInterceptor;
 import com.alpha.orm.permission.DataScope;
 import com.alpha.system.domain.SysFile;
+import com.alpha.system.dto.request.FileInstantRequest;
 import com.alpha.system.dto.request.SysFileQuery;
 import com.alpha.system.mapper.SysFileMapper;
 import com.alpha.system.service.ISysFileService;
@@ -26,6 +28,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -133,6 +136,40 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
 
     private static QueryWrapper sameContent(String sha256, Long size) {
         return QueryWrapper.create().where(SYS_FILE.SHA256.eq(sha256)).and(SYS_FILE.SIZE.eq(size));
+    }
+
+    /**
+     * 秒传只命中当前用户数据范围内可见的文件，仅凭哈希拿不到他人文件
+     */
+    private static QueryWrapper visibleSameContent(String sha256, Long size) {
+        QueryWrapper wrapper = sameContent(sha256, size);
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
+        return wrapper;
+    }
+
+    @Override
+    @DataScope
+    public boolean existsVisibleCopy(String sha256, Long size) {
+        return exists(visibleSameContent(sha256, size));
+    }
+
+    @Override
+    @DataScope
+    public SysFile instantUpload(FileInstantRequest request) {
+        String normalizedBiz = normalizeBizType(request.getBizType());
+        SysFile copy = findCopy(() -> visibleSameContent(request.getSha256(), request.getSize()),
+                normalizedBiz, request.getBizId());
+        if (copy == null) {
+            throw new BizException(ResultCode.DATA_NOT_FOUND, "未找到可秒传的文件");
+        }
+        FileInfo claimed = new FileInfo()
+                .setOriginalName(request.getOriginalName())
+                .setSize(copy.getSize())
+                .setExtension(copy.getExtension())
+                .setContentType(copy.getContentType())
+                .setSha256(copy.getSha256())
+                .setUploadTime(LocalDateTime.now());
+        return attach(copy, claimed, normalizedBiz, request.getBizId());
     }
 
     /**

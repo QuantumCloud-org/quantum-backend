@@ -2,6 +2,7 @@ package com.alpha.system.service;
 
 import com.alpha.file.entity.FileInfo;
 import com.alpha.system.domain.SysFile;
+import com.alpha.system.dto.request.FileInstantRequest;
 import com.alpha.system.dto.request.SysFileQuery;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.multipart.MultipartFile;
@@ -36,6 +37,16 @@ public interface ISysFileService {
      * 批量上传
      */
     List<SysFile> uploadBatch(List<MultipartFile> files, String bizType, Long bizId, String path);
+
+    /**
+     * 秒传预检：当前用户数据范围内是否已有同内容（sha256 + size）文件
+     */
+    boolean existsVisibleCopy(String sha256, Long size);
+
+    /**
+     * 秒传：命中当前用户数据范围内的同内容文件则登记（同业务返回原记录），未命中抛 404 业务码
+     */
+    SysFile instantUpload(FileInstantRequest request);
 
     /**
      * 按 id 查询

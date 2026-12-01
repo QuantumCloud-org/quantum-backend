@@ -3,15 +3,32 @@ package com.alpha.system.service.impl;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
 import com.alpha.framework.context.UserContext;
+import com.alpha.framework.entity.LoginUser;
+import com.alpha.framework.exception.BizException;
+import com.alpha.logging.annotation.SystemLog;
+import com.alpha.logging.enums.BusinessType;
+import com.alpha.orm.aspect.DataScopeAspect;
+import com.alpha.orm.enums.DataScopeType;
+import com.alpha.security.annotation.RequiresPermission;
+import com.alpha.system.controller.FileController;
 import com.alpha.system.domain.SysFile;
+import com.alpha.system.dto.request.FileHashQuery;
+import com.alpha.system.dto.request.FileInstantRequest;
 import com.mybatisflex.core.dialect.DbType;
 import com.mybatisflex.core.query.QueryWrapper;
+import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.stubbing.Answer;
+import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 
+import java.lang.reflect.Method;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -19,6 +36,7 @@ import static com.alpha.system.domain.table.SysFileTableDef.SYS_FILE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -189,6 +207,155 @@ class SysFileDedupeTest {
         })).hasMessage("later step failed");
 
         verify(storage, never()).delete(any());
+    }
+
+    @Test
+    void checkMissesAFileOutsideTheUsersDataScope() {
+        UserContext.setUser(deptManager());
+        doAnswer(onlyUnscoped(true, false)).when(service).exists(any(QueryWrapper.class));
+
+        assertThat(scoped(service).existsVisibleCopy(SHA256, 3L)).isFalse();
+
+        var query = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(service).exists(query.capture());
+        assertThat(sql(query.getValue()))
+                .contains("\"sha256\" = '" + SHA256 + "'")
+                .contains("\"size\" = 3")
+                .contains("\"sys_file\".\"dept_id\" IN (10, 11)");
+    }
+
+    @Test
+    void checkHitsAFileInsideTheUsersDataScope() {
+        UserContext.setUser(deptManager());
+        doAnswer(onlyUnscoped(false, true)).when(service).exists(any(QueryWrapper.class));
+
+        assertThat(scoped(service).existsVisibleCopy(SHA256, 3L)).isTrue();
+    }
+
+    @Test
+    void checkWithoutTheDataScopeAspectFailsClosed() {
+        UserContext.setUser(deptManager());
+        var query = ArgumentCaptor.forClass(QueryWrapper.class);
+        doReturn(false).when(service).exists(query.capture());
+
+        service.existsVisibleCopy(SHA256, 3L);
+
+        assertThat(sql(query.getValue())).contains("1 = 0");
+    }
+
+    @Test
+    void instantUploadOfAnInvisibleFileIsNotFound() {
+        UserContext.setUser(deptManager());
+        doAnswer(onlyUnscoped(row(7L, "avatar", 1L), null)).when(service).getOne(any(QueryWrapper.class));
+
+        assertThatThrownBy(() -> scoped(service).instantUpload(instant("attachment", 5L)))
+                .isInstanceOfSatisfying(BizException.class, e -> assertThat(e.getCode()).isEqualTo(404));
+
+        verify(service, never()).save(any(SysFile.class));
+    }
+
+    @Test
+    void instantUploadOfAVisibleFileAddsARowOnTheExistingObject() {
+        UserContext.setUser(deptManager());
+        doAnswer(onlyUnscoped(null, row(7L, "avatar", 1L))).when(service).getOne(any(QueryWrapper.class));
+        doReturn(true).when(service).save(any(SysFile.class));
+
+        SysFile saved = scoped(service).instantUpload(instant("attachment", 5L));
+
+        assertThat(saved.getFilePath()).isEqualTo("files/shared");
+        assertThat(saved.getStorageName()).isEqualTo("shared.png");
+        assertThat(saved.getUrl()).isEqualTo("http://files/shared");
+        assertThat(saved.getExtension()).isEqualTo("png");
+        assertThat(saved.getSha256()).isEqualTo(SHA256);
+        assertThat(saved.getSize()).isEqualTo(3L);
+        assertThat(saved.getOriginalName()).isEqualTo("c.png");
+        assertThat(saved.getBizType()).isEqualTo("attachment");
+        assertThat(saved.getBizId()).isEqualTo(5L);
+        assertThat(saved.getDeptId()).isEqualTo(10L);
+        verify(storage, never()).upload(any(), any());
+        verify(storage, never()).delete(any());
+    }
+
+    @Test
+    void instantUploadForTheSameBizReturnsTheExistingRecord() {
+        UserContext.setUser(deptManager());
+        var existing = row(7L, "attachment", 5L);
+        doAnswer(onlyUnscoped(null, existing)).when(service).getOne(any(QueryWrapper.class));
+
+        assertThat(scoped(service).instantUpload(instant("attachment", 5L))).isSameAs(existing);
+
+        verify(service, never()).save(any(SysFile.class));
+    }
+
+    @Test
+    void hashQueryAcceptsOnlyLowercaseSha256AndAPositiveSize() {
+        var validator = Validation.buildDefaultValidatorFactory().getValidator();
+
+        assertThat(validator.validate(hash(SHA256, 3L))).isEmpty();
+        assertThat(validator.validate(hash(SHA256.toUpperCase(), 3L))).isNotEmpty();
+        assertThat(validator.validate(hash(SHA256.substring(1), 3L))).isNotEmpty();
+        assertThat(validator.validate(hash("g".repeat(64), 3L))).isNotEmpty();
+        assertThat(validator.validate(hash(null, 3L))).isNotEmpty();
+        assertThat(validator.validate(hash(SHA256, 0L))).isNotEmpty();
+        assertThat(validator.validate(hash(SHA256, null))).isNotEmpty();
+        var request = instant("attachment", 5L);
+        request.setSize(-1L);
+        assertThat(validator.validate(request)).isNotEmpty();
+        request.setSize(3L);
+        request.setOriginalName(" ");
+        assertThat(validator.validate(request)).isNotEmpty();
+    }
+
+    @Test
+    void checkAndInstantRequireTheUploadPermissionAndInstantIsAudited() throws NoSuchMethodException {
+        Method check = FileController.class.getMethod("check", FileHashQuery.class);
+        Method instant = FileController.class.getMethod("instant", FileInstantRequest.class);
+
+        assertThat(check.getAnnotation(GetMapping.class).value()).containsExactly("/check");
+        assertThat(check.getAnnotation(RequiresPermission.class).value()).containsExactly("system:file:upload");
+        assertThat(instant.getAnnotation(PostMapping.class).value()).containsExactly("/instant");
+        assertThat(instant.getAnnotation(RequiresPermission.class).value()).containsExactly("system:file:upload");
+        assertThat(instant.getAnnotation(SystemLog.class).businessType()).isEqualTo(BusinessType.INSERT);
+    }
+
+    /**
+     * 模拟一行属于 dept 20 的文件：带数据范围条件（dept_id IN (10, 11)）的查询看不到它
+     */
+    private static Answer<Object> onlyUnscoped(Object unscoped, Object scoped) {
+        return call -> sql(call.getArgument(0)).contains("\"dept_id\" IN (10, 11)") ? scoped : unscoped;
+    }
+
+    private static FileHashQuery hash(String sha256, Long size) {
+        var query = new FileHashQuery();
+        query.setSha256(sha256);
+        query.setSize(size);
+        return query;
+    }
+
+    private static FileInstantRequest instant(String bizType, Long bizId) {
+        var request = new FileInstantRequest();
+        request.setSha256(SHA256);
+        request.setSize(3L);
+        request.setOriginalName("c.png");
+        request.setBizType(bizType);
+        request.setBizId(bizId);
+        return request;
+    }
+
+    private static <T> T scoped(T target) {
+        var factory = new AspectJProxyFactory(target);
+        factory.setProxyTargetClass(true);
+        factory.addAspect(new DataScopeAspect());
+        return factory.getProxy();
+    }
+
+    private static LoginUser deptManager() {
+        return new LoginUser()
+                .setUserId(9L)
+                .setUsername("alice")
+                .setDeptId(10L)
+                .setDeptIds(new LinkedHashSet<>(List.of(10L, 11L)))
+                .setDataScope(DataScopeType.CUSTOM.getCode());
     }
 
     private <T> T inTransaction(Supplier<T> work) {

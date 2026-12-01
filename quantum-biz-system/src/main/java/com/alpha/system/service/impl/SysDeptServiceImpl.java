@@ -51,10 +51,11 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     public List<SysDept> selectDeptTree(SysDept query) {
         QueryWrapper wrapper = QueryWrapper.create();
         Long ownDept = UserContext.getDeptId();
+        DataPermissionContext.DataPermission permission = DataPermissionContext.get();
         wrapper.and(scope -> {
             // SELF 只按创建人过滤，会把本人所在部门也挡在外面
-            if (DataPermissionInterceptor.applyDataScope(scope, "")
-                    && DataPermissionContext.get().getDataScopeType() == DataScopeType.SELF && ownDept != null) {
+            if (DataPermissionInterceptor.applyDataScope(scope, "") && permission != null
+                    && permission.getDataScopeType() == DataScopeType.SELF && ownDept != null) {
                 scope.or(SYS_DEPT.ID.eq(ownDept));
             }
         });

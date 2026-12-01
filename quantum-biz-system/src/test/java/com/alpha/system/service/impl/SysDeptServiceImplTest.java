@@ -16,9 +16,11 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.alpha.system.domain.table.SysDeptTableDef.SYS_DEPT;
 import static com.alpha.system.domain.table.SysUserTableDef.SYS_USER;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -67,6 +69,19 @@ class SysDeptServiceImplTest {
 
         assertThat(userDepts.get()).contains("\"dept_id\" IN (0, 1, 5)");
         verify(publisher).publishEvent(new UserCacheRefreshEvent(Set.of(7L)));
+    }
+
+    @Test
+    void deptTreeWithoutDataScopeContextIsEmptyInsteadOfThrowing() {
+        var query = new AtomicReference<String>();
+        doAnswer(call -> {
+            QueryWrapper wrapper = call.getArgument(0);
+            query.set(wrapper.from(SYS_DEPT).toSQL(DbType.POSTGRE_SQL));
+            return List.of();
+        }).when(service).list(any(QueryWrapper.class));
+
+        assertThat(service.selectDeptTree(new SysDept())).isEmpty();
+        assertThat(query.get()).contains("1 = 0");
     }
 
     private AtomicReference<String> stubUsersInDepts(List<Long> userIds) {

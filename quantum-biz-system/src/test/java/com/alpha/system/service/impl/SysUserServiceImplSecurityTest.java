@@ -4,6 +4,7 @@ import com.alpha.file.util.ExcelUtil.ReadRow;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.exception.BizException;
+import com.alpha.orm.aspect.DataScopeAspect;
 import com.alpha.orm.enums.DataScopeType;
 import com.alpha.orm.permission.SystemDataScope;
 import com.alpha.security.config.SecurityProperties;
@@ -21,6 +22,7 @@ import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -67,13 +69,21 @@ class SysUserServiceImplSecurityTest {
             return page;
         }).when(service).page(any(Page.class), any(QueryWrapper.class));
         var query = new UserQuery();
+        var scoped = scoped(service);
 
-        assertThat(service.selectUserList(query)).isEmpty();
-        assertThat(service.selectUserPage(query).getRecords()).isEmpty();
-        assertThat(SystemDataScope.execute(() -> service.selectUserList(query))).containsExactly(stored);
-        assertThat(SystemDataScope.execute(() -> service.selectUserPage(query)).getRecords()).containsExactly(stored);
-        assertThat(service.selectUserList(query)).isEmpty();
-        assertThat(service.selectUserPage(query).getRecords()).isEmpty();
+        assertThat(scoped.selectUserList(query)).isEmpty();
+        assertThat(scoped.selectUserPage(query).getRecords()).isEmpty();
+        assertThat(SystemDataScope.execute(() -> scoped.selectUserList(query))).containsExactly(stored);
+        assertThat(SystemDataScope.execute(() -> scoped.selectUserPage(query)).getRecords()).containsExactly(stored);
+        assertThat(scoped.selectUserList(query)).isEmpty();
+        assertThat(scoped.selectUserPage(query).getRecords()).isEmpty();
+    }
+
+    private static SysUserServiceImpl scoped(SysUserServiceImpl target) {
+        var factory = new AspectJProxyFactory(target);
+        factory.setProxyTargetClass(true);
+        factory.addAspect(new DataScopeAspect());
+        return factory.getProxy();
     }
 
     @Test

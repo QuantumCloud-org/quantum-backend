@@ -2,10 +2,10 @@ package com.alpha.orm.interceptor;
 
 import com.alpha.orm.context.DataPermissionContext;
 import com.alpha.orm.enums.DataScopeType;
+import com.mybatisflex.core.query.QueryColumn;
 import com.mybatisflex.core.query.QueryWrapper;
 
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * 数据权限工具
@@ -22,6 +22,8 @@ import java.util.stream.Collectors;
  */
 public class DataPermissionInterceptor {
 
+    private static final String DENY = "1 = 0";
+
     private DataPermissionInterceptor() {}
 
     /**
@@ -29,55 +31,57 @@ public class DataPermissionInterceptor {
      *
      * @param queryWrapper 查询条件
      * @param tableAlias   表别名（为空时回退到 @DataScope 上下文中的 tableAlias）
+     * @return 是否注入了过滤条件（无上下文或 ALL 时为 false）
      */
-    public static void applyDataScope(QueryWrapper queryWrapper, String tableAlias) {
+    public static boolean applyDataScope(QueryWrapper queryWrapper, String tableAlias) {
         DataPermissionContext.DataPermission permission = DataPermissionContext.get();
         if (permission == null || permission.getDataScopeType() == DataScopeType.ALL) {
-            return;
+            return false;
         }
 
         String resolvedAlias = resolveTableAlias(tableAlias, permission);
-        String prefix = resolvedAlias.isEmpty() ? "" : resolvedAlias + ".";
-        String deptField = prefix + permission.getDeptField();
-        String userField = prefix + permission.getUserField();
+        QueryColumn deptColumn = column(resolvedAlias, permission.getDeptField());
+        QueryColumn userColumn = column(resolvedAlias, permission.getUserField());
 
         switch (permission.getDataScopeType()) {
             case DEPT -> {
                 if (permission.getDeptId() != null) {
-                    queryWrapper.and(deptField + " = " + permission.getDeptId().longValue());
+                    queryWrapper.and(deptColumn.eq(permission.getDeptId()));
                 } else {
                     // 无本部门 — fail-closed: 与 DEPT_AND_CHILD/CUSTOM 的兜底语义对称
-                    queryWrapper.and("1 = 0");
+                    queryWrapper.and(DENY);
                 }
             }
             case DEPT_AND_CHILD, CUSTOM -> {
                 Set<Long> deptIds = permission.getDeptIds();
                 if (deptIds != null && !deptIds.isEmpty()) {
-                    String inClause = deptIds.stream()
-                            .map(id -> String.valueOf(id.longValue()))
-                            .collect(Collectors.joining(","));
-                    queryWrapper.and(deptField + " IN (" + inClause + ")");
+                    queryWrapper.and(deptColumn.in(deptIds));
                 } else if (permission.getDeptId() != null) {
                     // fallback: 没有部门集合时退化为本部门过滤，保证 fail-closed
-                    queryWrapper.and(deptField + " = " + permission.getDeptId().longValue());
+                    queryWrapper.and(deptColumn.eq(permission.getDeptId()));
                 } else {
                     // 既无部门集合也无本部门 — fail-closed: 添加恒假条件阻止返回数据
-                    queryWrapper.and("1 = 0");
+                    queryWrapper.and(DENY);
                 }
             }
             case SELF -> {
                 if (permission.getUserId() != null) {
-                    queryWrapper.and(userField + " = " + permission.getUserId().longValue());
+                    queryWrapper.and(userColumn.eq(permission.getUserId()));
                 } else {
                     // 无用户 ID — fail-closed: 触达即拒绝而非静默放行
-                    queryWrapper.and("1 = 0");
+                    queryWrapper.and(DENY);
                 }
             }
-            case DENY_ALL -> queryWrapper.and("1 = 0");
+            case DENY_ALL -> queryWrapper.and(DENY);
             // fail-closed 兜底：未来枚举新增值若漏加 case，默认拒绝而非静默放行
             // （ALL 已在方法开头 early-return，不会落到这里）
-            default -> queryWrapper.and("1 = 0");
+            default -> queryWrapper.and(DENY);
         }
+        return true;
+    }
+
+    private static QueryColumn column(String tableAlias, String field) {
+        return tableAlias.isEmpty() ? new QueryColumn(field) : new QueryColumn(tableAlias, field);
     }
 
     private static String resolveTableAlias(String tableAlias, DataPermissionContext.DataPermission permission) {

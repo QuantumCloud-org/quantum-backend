@@ -5,6 +5,8 @@ import com.alpha.framework.constant.CommonConstants;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.enums.SensitiveStrategy;
 import com.alpha.framework.exception.BizException;
+import com.alpha.orm.interceptor.DataPermissionInterceptor;
+import com.alpha.orm.permission.DataScope;
 import com.alpha.system.domain.SysDept;
 import com.alpha.system.mapper.SysDeptMapper;
 import com.alpha.system.service.ISysDeptService;
@@ -32,8 +34,10 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     private final SysDeptMapper deptMapper;
 
     @Override
+    @DataScope(deptField = "id")
     public List<SysDept> selectDeptTree(SysDept query) {
         QueryWrapper wrapper = QueryWrapper.create();
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
 
         if (StrUtil.isNotBlank(query.getDeptName())) {
             wrapper.and(SYS_DEPT.DEPT_NAME.like(query.getDeptName()));

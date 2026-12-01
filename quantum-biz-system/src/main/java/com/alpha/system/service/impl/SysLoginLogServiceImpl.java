@@ -1,9 +1,11 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.orm.permission.DataScope;
 import com.alpha.system.domain.SysLoginLog;
 import com.alpha.system.mapper.SysLoginLogMapper;
 import com.alpha.system.dto.request.LoginLogQuery;
 import com.alpha.system.service.ISysLoginLogService;
+import com.alpha.system.support.VisibleUsers;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
@@ -19,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static com.alpha.system.domain.table.SysLoginLogTableDef.SYS_LOGIN_LOG;
+import static com.alpha.system.domain.table.SysUserTableDef.SYS_USER;
 
 /**
  * 登录日志服务实现
@@ -55,8 +58,11 @@ public class SysLoginLogServiceImpl extends ServiceImpl<SysLoginLogMapper, SysLo
     }
 
     @Override
+    @DataScope(userField = "id")
     public Page<SysLoginLog> selectLoginLogPage(LoginLogQuery query) {
         QueryWrapper wrapper = buildQueryWrapper(query);
+        // 登录日志只记录了用户名，按用户名关联可见用户
+        VisibleUsers.restrict(wrapper, SYS_LOGIN_LOG.USERNAME, SYS_USER.USERNAME);
         wrapper.orderBy(SYS_LOGIN_LOG.INFO_ID.desc());
         return loginLogMapper.paginate(
                 Page.of(query.getPageNum(), query.getPageSize()),

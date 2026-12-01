@@ -2,12 +2,16 @@ package com.alpha.orm.interceptor;
 
 import com.alpha.orm.context.DataPermissionContext;
 import com.alpha.orm.enums.DataScopeType;
+import com.mybatisflex.core.dialect.DbType;
+import com.mybatisflex.core.query.CPI;
 import com.mybatisflex.core.query.QueryWrapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -114,6 +118,30 @@ class DataPermissionInterceptorTest {
         DataPermissionInterceptor.applyDataScope(wrapper, "");
 
         assertThat(wrapper.toSQL()).contains("1 = 0");
+    }
+
+    @Test
+    void deptScopeShouldBindDeptIdsAsParametersOnTheAliasedColumn() {
+        DataPermissionContext.DataPermission permission = permissionOf(DataScopeType.CUSTOM);
+        permission.setDeptIds(new LinkedHashSet<>(List.of(10L, 11L)));
+        DataPermissionContext.set(permission);
+        QueryWrapper wrapper = QueryWrapper.create().from(TABLE).as("u");
+
+        DataPermissionInterceptor.applyDataScope(wrapper, "u");
+
+        assertThat(wrapper.toSQL(DbType.POSTGRE_SQL)).contains("\"u\".\"dept_id\" IN (10, 11)");
+        assertThat(CPI.getValueArray(wrapper)).containsExactly(10L, 11L);
+    }
+
+    @Test
+    void applyDataScopeShouldReportWhetherItRestrictedTheQuery() {
+        assertThat(DataPermissionInterceptor.applyDataScope(QueryWrapper.create().from(TABLE), "")).isFalse();
+
+        DataPermissionContext.set(permissionOf(DataScopeType.ALL));
+        assertThat(DataPermissionInterceptor.applyDataScope(QueryWrapper.create().from(TABLE), "")).isFalse();
+
+        DataPermissionContext.set(permissionOf(DataScopeType.SELF));
+        assertThat(DataPermissionInterceptor.applyDataScope(QueryWrapper.create().from(TABLE), "")).isTrue();
     }
 
     private DataPermissionContext.DataPermission permissionOf(DataScopeType type) {

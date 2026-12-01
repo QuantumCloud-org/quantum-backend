@@ -9,6 +9,7 @@ import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
 import com.alpha.orm.enums.DataScopeType;
+import com.alpha.orm.interceptor.DataPermissionInterceptor;
 import com.alpha.orm.permission.DataScope;
 import com.alpha.orm.permission.SystemDataScopeContext;
 import com.alpha.security.config.SecurityProperties;
@@ -72,7 +73,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @DataScope(type = DataScopeType.DEFAULT, userField = "id")
     public Page<SysUser> selectUserPage(UserQuery query) {
         QueryWrapper wrapper = buildQueryWrapper(query);
-        restrictUserVisibility(wrapper);
+        applyVisibility(wrapper);
         Page<SysUser> pageResult =
                 page(new Page<>(query.getPageNum(), query.getPageSize()), wrapper);
         fillDeptNames(pageResult.getRecords());
@@ -83,7 +84,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @DataScope(type = DataScopeType.DEFAULT, userField = "id")
     public List<SysUser> selectUserList(UserQuery query) {
         QueryWrapper wrapper = buildQueryWrapper(query);
-        restrictUserVisibility(wrapper);
+        applyVisibility(wrapper);
         List<SysUser> users = list(wrapper.limit(10_001));
         if (users.size() > 10_000) {
             throw new BizException("导出最多 10000 行，请缩小查询范围");
@@ -600,28 +601,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return RoleDelegationPolicy.canAccessDepartment(current, deptId);
     }
 
-    private void restrictUserVisibility(QueryWrapper query) {
-        if (SystemDataScopeContext.isActive()) {
-            return;
-        }
-        LoginUser current = UserContext.getUser();
-        if (current == null || current.getUserId() == null) {
-            query.and("1 = 0");
-            return;
-        }
-        if (current.isAdmin()) {
-            return;
-        }
-        query.and(SYS_USER.ID.ne(CommonConstants.SUPER_ADMIN_ID));
-        var self = SYS_USER.ID.eq(current.getUserId());
-        switch (DataScopeType.fromCode(current.getDataScope())) {
-            case ALL -> { }
-            case DEPT -> query.and(current.getDeptId() == null ? self : self.or(SYS_USER.DEPT_ID.eq(current.getDeptId())));
-            case DEPT_AND_CHILD, CUSTOM -> {
-                var ids = current.getDeptIds();
-                query.and(ids == null || ids.isEmpty() ? self : self.or(SYS_USER.DEPT_ID.in(ids)));
-            }
-            default -> query.and(self);
+    private void applyVisibility(QueryWrapper query) {
+        DataPermissionInterceptor.applyDataScope(query, "");
+        // 超管账号只对超管本人可见（与 assertTargetUserAccessible 一致）；系统逃生门内保持全量
+        if (!UserContext.isAdmin() && !SystemDataScopeContext.isActive()) {
+            query.and(SYS_USER.ID.ne(CommonConstants.SUPER_ADMIN_ID));
         }
     }
 

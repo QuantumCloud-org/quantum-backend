@@ -12,6 +12,7 @@ import com.alpha.system.mapper.SysMenuMapper;
 import com.alpha.system.mapper.SysRoleDeptMapper;
 import com.alpha.system.mapper.SysRoleMapper;
 import com.alpha.system.mapper.SysRoleMenuMapper;
+import com.alpha.system.mapper.SysUserMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
 import com.alpha.system.security.RoleDelegationPolicy;
 import com.alpha.system.service.ISysMenuService;
@@ -107,7 +108,8 @@ class VersionedSystemEditsTest {
     }
 
     private SysDeptServiceImpl departmentService() {
-        var service = spy(new SysDeptServiceImpl(mock(SysDeptMapper.class)));
+        var service = spy(new SysDeptServiceImpl(mock(SysDeptMapper.class), mock(SysUserMapper.class),
+                mock(ApplicationEventPublisher.class)));
         var existing = new SysDept();
         existing.setId(ID);
         existing.setParentId(0L);

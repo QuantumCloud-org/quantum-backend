@@ -87,7 +87,8 @@ class DataScopeListQueryTest {
     @Test
     void deptTreeIsLimitedToScopedDepartments() {
         UserContext.setUser(deptManager());
-        var service = spy(new SysDeptServiceImpl(mock(SysDeptMapper.class)));
+        var service = spy(new SysDeptServiceImpl(mock(SysDeptMapper.class), mock(SysUserMapper.class),
+                mock(ApplicationEventPublisher.class)));
         doReturn(List.of()).when(service).list(any(QueryWrapper.class));
 
         scoped(service).selectDeptTree(new SysDept());

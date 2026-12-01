@@ -9,20 +9,27 @@ import com.alpha.orm.interceptor.DataPermissionInterceptor;
 import com.alpha.orm.permission.DataScope;
 import com.alpha.system.domain.SysDept;
 import com.alpha.system.mapper.SysDeptMapper;
+import com.alpha.system.mapper.SysUserMapper;
+import com.alpha.system.security.UserCacheRefreshEvent;
 import com.alpha.system.service.ISysDeptService;
 import com.alpha.system.support.TreeBuilder;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import static com.alpha.system.domain.table.SysDeptTableDef.SYS_DEPT;
+import static com.alpha.system.domain.table.SysUserTableDef.SYS_USER;
 
 /**
  * 部门服务实现
@@ -33,6 +40,8 @@ import static com.alpha.system.domain.table.SysDeptTableDef.SYS_DEPT;
 public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> implements ISysDeptService {
 
     private final SysDeptMapper deptMapper;
+    private final SysUserMapper userMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @DataScope(deptField = "id")
@@ -78,6 +87,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
         }
 
         save(dept);
+        refreshUsersInDepts(ancestorIds(dept.getAncestors()));
         return dept.getId();
     }
 
@@ -149,6 +159,11 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
         if (!updated) {
             throw new BizException(ResultCode.DATA_CONFLICT, "部门信息已变更，请刷新后重试");
         }
+        // 旧/新祖先链上的用户（本部门及子部门范围）和本部门成员（部门名）的会话都已过期
+        Set<Long> affected = new LinkedHashSet<>(ancestorIds(originalAncestors));
+        affected.addAll(ancestorIds(oldDept.getAncestors()));
+        affected.add(dept.getId());
+        refreshUsersInDepts(affected);
         return true;
     }
 
@@ -190,7 +205,26 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
             throw new BizException("部门下存在用户，不能删除");
         }
 
-        return removeById(deptId);
+        SysDept dept = getById(deptId);
+        boolean removed = removeById(deptId);
+        if (removed) {
+            refreshUsersInDepts(ancestorIds(dept.getAncestors()));
+        }
+        return removed;
+    }
+
+    private static List<Long> ancestorIds(String ancestors) {
+        return StrUtil.split(ancestors, ',').stream().map(Long::valueOf).toList();
+    }
+
+    /**
+     * 在线会话里缓存了登录时算好的 deptIds，部门树变化后需按新树重算；
+     * 事件由 AFTER_COMMIT 监听器处理，回滚时不会刷新。
+     */
+    private void refreshUsersInDepts(Collection<Long> deptIds) {
+        List<Long> userIds = userMapper.selectListByQueryAs(
+                QueryWrapper.create().select(SYS_USER.ID).where(SYS_USER.DEPT_ID.in(deptIds)), Long.class);
+        eventPublisher.publishEvent(new UserCacheRefreshEvent(Set.copyOf(userIds)));
     }
 
     @Override

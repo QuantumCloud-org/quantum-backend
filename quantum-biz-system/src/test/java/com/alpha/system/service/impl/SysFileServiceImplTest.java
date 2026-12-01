@@ -191,9 +191,9 @@ class SysFileServiceImplTest {
         var first = file(2L);
         var survivor = file(3L);
         var contents = new AtomicReference<>(new byte[]{1, 2, 3});
-        doReturn(List.of(first)).when(service).listByIds(List.of(2L));
+        doReturn(List.of(first)).when(service).list(any(QueryWrapper.class));
         doReturn(true).when(service).removeByIds(List.of(2L));
-        doReturn(survivor).when(service).getById(3L);
+        doReturn(survivor).when(service).getOne(any(QueryWrapper.class));
         doReturn(true).when(service).exists(any(QueryWrapper.class));
         when(storage.delete("files/shared")).thenAnswer(invocation -> contents.getAndSet(null) != null);
         when(storage.download("files/shared")).thenAnswer(invocation -> new ByteArrayInputStream(contents.get()));

@@ -172,7 +172,7 @@ class SysFileDedupeTest {
 
     @Test
     void deletingARowWhoseObjectIsStillReferencedKeepsTheObject() {
-        doReturn(List.of(row(7L, "avatar", 1L))).when(service).listByIds(List.of(7L));
+        doReturn(List.of(row(7L, "avatar", 1L))).when(service).list(any(QueryWrapper.class));
         doReturn(true).when(service).removeByIds(List.of(7L));
         doReturn(true).when(service).exists(any(QueryWrapper.class));
 
@@ -184,7 +184,7 @@ class SysFileDedupeTest {
 
     @Test
     void deletingTheLastReferenceRemovesTheObjectOnlyAfterCommit() {
-        doReturn(List.of(row(7L, "avatar", 1L))).when(service).listByIds(List.of(7L));
+        doReturn(List.of(row(7L, "avatar", 1L))).when(service).list(any(QueryWrapper.class));
         doReturn(true).when(service).removeByIds(List.of(7L));
         doReturn(false).when(service).exists(any(QueryWrapper.class));
         when(storage.delete("files/shared")).thenReturn(true);
@@ -227,7 +227,7 @@ class SysFileDedupeTest {
 
     @Test
     void rolledBackDeleteKeepsTheObject() {
-        doReturn(List.of(row(7L, "avatar", 1L))).when(service).listByIds(List.of(7L));
+        doReturn(List.of(row(7L, "avatar", 1L))).when(service).list(any(QueryWrapper.class));
         doReturn(true).when(service).removeByIds(List.of(7L));
         doReturn(false).when(service).exists(any(QueryWrapper.class));
 

@@ -197,11 +197,17 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
         return saveFromFileInfo(shared, bizType, bizId);
     }
 
+    /**
+     * 范围外与不存在同样返回 404，不泄露其他部门文件是否存在
+     */
     @Override
+    @DataScope
     public SysFile selectById(Long id) {
-        SysFile entity = getById(id);
+        QueryWrapper wrapper = QueryWrapper.create().where(SYS_FILE.ID.eq(id));
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
+        SysFile entity = getOne(wrapper);
         if (entity == null) {
-            throw new BizException("文件不存在");
+            throw new BizException(ResultCode.DATA_NOT_FOUND, "文件不存在");
         }
         return entity;
     }
@@ -215,18 +221,29 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     }
 
     @Override
+    @DataScope
     public InputStream downloadById(Long id) {
         SysFile entity = selectById(id);
         return fileStorageService.download(entity.getFilePath());
     }
 
+    /**
+     * 任一 id 不在数据范围内（或不存在）则整批 404，不做部分删除
+     */
     @Override
+    @DataScope
     @Transactional(rollbackFor = Exception.class)
     public int deleteByIds(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return 0;
         }
-        return deleteFiles(listByIds(ids));
+        QueryWrapper wrapper = QueryWrapper.create().where(SYS_FILE.ID.in(ids));
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
+        List<SysFile> files = list(wrapper);
+        if (files.size() < ids.stream().distinct().count()) {
+            throw new BizException(ResultCode.DATA_NOT_FOUND, "文件不存在");
+        }
+        return deleteFiles(files);
     }
 
     private int deleteFiles(List<SysFile> files) {

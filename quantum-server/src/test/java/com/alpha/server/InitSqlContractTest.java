@@ -204,10 +204,10 @@ class InitSqlContractTest {
     }
 
     @Test
-    void fileMd5IsFixedWidthWithALiveRowLookupIndex() throws IOException {
+    void fileSha256IsTheDedupKeyWithANonUniqueLiveRowIndex() throws IOException {
         String sql = initSql();
-        assertThat(tableBodies(sql).get("sys_file")).containsPattern("\"md5\" char\\(32\\)");
-        assertThat(sql).containsPattern("CREATE INDEX \"\\w+\" ON \"public\".\"sys_file\" USING btree \\(\"md5\"\\) WHERE \"deleted\" = 0;");
+        assertThat(tableBodies(sql).get("sys_file")).containsPattern("\"sha256\" char\\(64\\)");
+        assertThat(sql).containsPattern("CREATE INDEX \"\\w+\" ON \"public\".\"sys_file\" USING btree \\(\"sha256\"\\) WHERE \"deleted\" = 0;");
         assertThat(sql).doesNotContainPattern("CREATE UNIQUE INDEX \"\\w+\" ON \"public\".\"sys_file\"");
     }
 

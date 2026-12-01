@@ -1,0 +1,12 @@
+sprint: "2026-12-01-be-15-file-hardening"
+shipped: "2026-12-01T08:13:05.792Z"
+tree_sha: "d5f4430754e560201d975da64035b25f49796f58"
+review: {run: "4709a96c-e1c5-4873-8030-a89e310078d3", verdict: "PASS"}
+final: {id: "2700e5d6df68", command: "mvn -q -o -DskipTests compile", kind: "build", exit: 0}
+acceptance:
+  - {id: AC1, text: "B1 范围外 id 读/下载/预览/删除均 404 语义，范围内正常。验证: athena run --covers AC1,AC2,AC3 -- mvn -q -o -pl quantum-biz-system -am test -Dtest='SysFileServiceImplTest,SysFileDedupe", evidence: ["6582e7c463d1"]}
+  - {id: AC2, text: "B2 扩展名不符或不在白名单 → 400。验证: 同 AC1", evidence: ["6582e7c463d1"]}
+  - {id: AC3, text: "B3 判重 SQL 含 storage_type（rustfs 含 bucket）。验证: 同 AC1", evidence: ["6582e7c463d1"]}
+  - {id: AC4, text: "B4 MCP 链拦截。验证: athena run --covers AC4 -- mvn -q -o -pl quantum-common/quantum-common-security,quantum-mcp -am test -Dtest='PasswordChangeRequired*Test,Mcp*Secu", evidence: ["8ed3934a5cc3"]}
+  - {id: AC5, text: "B5 改密旧密码错误计入失败计数并在锁定后拒绝。验证: athena run --covers AC5 -- mvn -q -o -pl quantum-biz-system -am test -Dtest='ProfilePassword*Test' -Dsurefire.failIfNoSpecifiedTests", evidence: ["e8a5f8918575"]}
+  - {id: AC6, text: "编译。验证: athena run --covers AC6 -- mvn -q -o -DskipTests compile", evidence: ["2700e5d6df68"]}

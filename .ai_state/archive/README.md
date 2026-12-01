@@ -9,3 +9,4 @@
 | sprints/2026-12-01-be-11-datascope-dept/ | archive/sprints/2026-12/2026-12-01-be-11-datascope-dept/ |
 | sprints/2026-12-01-be-7-schema-flyway/ | archive/sprints/2026-12/2026-12-01-be-7-schema-flyway/ |
 | sprints/2026-12-01-be-12-file-dedupe/ | archive/sprints/2026-12/2026-12-01-be-12-file-dedupe/ |
+| sprints/2026-12-01-be-15-file-hardening/ | archive/sprints/2026-12/2026-12-01-be-15-file-hardening/ |

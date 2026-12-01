@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "run": "4709a96c-e1c5-4873-8030-a89e310078d3",
+  "scope": "implementation",
+  "base_commit": "e97cd01",
+  "tree_sha": "d5f4430754e560201d975da64035b25f49796f58",
+  "ignore": [],
+  "packet_sha": "211c714e98598d558a494c58dfb1b6ffc15e3010d8efab41272cf9432dce6410",
+  "ac_sha": "234ef9ed985a14df7964ba388104fc2b168c7ce535a8cd4fabe7a7673a0bf879",
+  "output_sha": "27141c518ed48be30ebe5fd8f47bc366e69045c0b8093fb112026c99c5f5e558",
+  "verdict": "PASS",
+  "findings": [],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-01T08:13:05.676Z"
+}

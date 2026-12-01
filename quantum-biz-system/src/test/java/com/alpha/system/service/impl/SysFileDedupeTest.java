@@ -133,6 +133,54 @@ class SysFileDedupeTest {
     }
 
     @Test
+    void localBackendOnlyReusesCopiesStoredLocally() {
+        when(storage.upload(input, "files")).thenReturn(fresh());
+        doReturn(null).when(service).getOne(any(QueryWrapper.class));
+        doReturn(true).when(service).save(any(SysFile.class));
+
+        service.upload(input, "attachment", 5L, "files");
+
+        var queries = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(service, times(2)).getOne(queries.capture());
+        assertThat(queries.getAllValues()).allSatisfy(query -> assertThat(sql(query))
+                .contains("\"storage_type\" = 'local'")
+                .doesNotContain("bucket"));
+    }
+
+    @Test
+    void rustfsBackendOnlyReusesCopiesInTheSameBucket() {
+        var properties = new FileProperties();
+        properties.setStorageType("rustfs");
+        properties.getRustfs().setBucket("archive");
+        var rustfs = spy(new SysFileServiceImpl(storage, new SysFileServiceImplTest.NoOpTransactions(), properties));
+        when(storage.upload(input, "files")).thenReturn(fresh());
+        doReturn(null).when(rustfs).getOne(any(QueryWrapper.class));
+        doReturn(true).when(rustfs).save(any(SysFile.class));
+
+        rustfs.upload(input, "attachment", 5L, "files");
+
+        var queries = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(rustfs, times(2)).getOne(queries.capture());
+        assertThat(queries.getAllValues()).allSatisfy(query -> assertThat(sql(query))
+                .contains("\"storage_type\" = 'rustfs'")
+                .contains("\"bucket\" = 'archive'"));
+    }
+
+    @Test
+    void checkAndInstantOnlyHitCopiesOnTheCurrentBackend() {
+        UserContext.setUser(deptManager());
+        var queries = ArgumentCaptor.forClass(QueryWrapper.class);
+        doReturn(false).when(service).exists(queries.capture());
+        doReturn(null).when(service).getOne(queries.capture());
+
+        scoped(service).existsVisibleCopy(SHA256, 3L);
+        assertThatThrownBy(() -> scoped(service).instantUpload(instant("attachment", 5L))).isInstanceOf(BizException.class);
+
+        assertThat(queries.getAllValues()).hasSize(3).allSatisfy(query -> assertThat(sql(query))
+                .contains("\"storage_type\" = 'local'"));
+    }
+
+    @Test
     void uploadLocksTheLiveCopyItReuses() {
         when(storage.upload(input, "files")).thenReturn(fresh());
         doReturn(null).when(service).getOne(any(QueryWrapper.class));

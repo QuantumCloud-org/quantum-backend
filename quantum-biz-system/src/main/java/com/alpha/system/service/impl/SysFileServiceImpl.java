@@ -139,14 +139,22 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
         return copy != null ? copy : getOne(sameContent.get().limit(1).forUpdate());
     }
 
-    private static QueryWrapper sameContent(String sha256, Long size) {
-        return QueryWrapper.create().where(SYS_FILE.SHA256.eq(sha256)).and(SYS_FILE.SIZE.eq(size));
+    /**
+     * 只复用当前存储后端（rustfs 还须同 bucket）上的对象：切换后端后旧 path 在新后端下载不到
+     */
+    private QueryWrapper sameContent(String sha256, Long size) {
+        String storageType = fileProperties.getStorageType().toLowerCase();
+        return QueryWrapper.create()
+                .where(SYS_FILE.SHA256.eq(sha256))
+                .and(SYS_FILE.SIZE.eq(size))
+                .and(SYS_FILE.STORAGE_TYPE.eq(storageType))
+                .and(SYS_FILE.BUCKET.eq(fileProperties.getRustfs().getBucket()).when("rustfs".equals(storageType)));
     }
 
     /**
      * 秒传只命中当前用户数据范围内可见的文件，仅凭哈希拿不到他人文件
      */
-    private static QueryWrapper visibleSameContent(String sha256, Long size) {
+    private QueryWrapper visibleSameContent(String sha256, Long size) {
         QueryWrapper wrapper = sameContent(sha256, size);
         DataPermissionInterceptor.applyDataScope(wrapper, "");
         return wrapper;

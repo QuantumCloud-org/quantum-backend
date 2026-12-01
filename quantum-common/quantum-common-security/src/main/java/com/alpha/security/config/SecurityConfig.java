@@ -1,5 +1,8 @@
 package com.alpha.security.config;
 
+import com.alpha.security.crypto.E2eCryptoFilter;
+import com.alpha.security.crypto.E2eCryptoService;
+import com.alpha.security.crypto.E2eProperties;
 import com.alpha.security.filter.PasswordChangeRequiredFilter;
 import com.alpha.security.filter.RateLimitFilter;
 import com.alpha.security.filter.RepeatSubmitFilter;
@@ -37,6 +40,8 @@ import org.springframework.security.web.header.writers.XXssProtectionHeaderWrite
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Arrays;
 import java.util.List;
@@ -124,6 +129,12 @@ public class SecurityConfig {
         return new RequestWrapperFilter(securityProperties, writer);
     }
 
+    @Bean
+    public E2eCryptoFilter e2eCryptoFilter(E2eCryptoService cryptoService, E2eProperties e2eProperties,
+                                           com.alpha.framework.util.ServletJsonWriter writer, ObjectMapper mapper) {
+        return new E2eCryptoFilter(cryptoService, e2eProperties, writer, mapper);
+    }
+
     /*
      * 以下四个 FilterRegistrationBean 用于禁用 Servlet 容器对 Filter Bean 的自动注册。
      *
@@ -150,6 +161,14 @@ public class SecurityConfig {
         return registration;
     }
 
+    /** 端到端加密过滤器同理：只在 Security 链内执行，否则会在 CORS 之前、且在 MCP 链上也执行一次。 */
+    @Bean
+    public FilterRegistrationBean<E2eCryptoFilter> e2eCryptoFilterRegistration(E2eCryptoFilter filter) {
+        FilterRegistrationBean<E2eCryptoFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
     @Bean
     public FilterRegistrationBean<RateLimitFilter> rateLimitFilterRegistration() {
         FilterRegistrationBean<RateLimitFilter> registration = new FilterRegistrationBean<>(rateLimitFilter);
@@ -169,7 +188,8 @@ public class SecurityConfig {
      */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, RequestWrapperFilter requestWrapper,
-                                                   com.alpha.framework.util.ServletJsonWriter jsonWriter) throws Exception {
+                                                   com.alpha.framework.util.ServletJsonWriter jsonWriter,
+                                                   E2eCryptoFilter e2eCryptoFilter) throws Exception {
         // 白名单路径
         String[] whitelist = securityProperties.getWhitelist().toArray(new String[0]);
 
@@ -235,7 +255,9 @@ public class SecurityConfig {
                         .clearAuthentication(true)
                         .invalidateHttpSession(true))
 
-                // 添加自定义过滤器（执行顺序：TokenAuth → PasswordChangeRequired → RateLimit → RequestWrapper → RepeatSubmit）
+                // 添加自定义过滤器（执行顺序：E2eCrypto → TokenAuth → PasswordChangeRequired → RateLimit → RequestWrapper → RepeatSubmit）
+                // 0. E2eCryptoFilter 紧跟 CORS（先于登出、认证与异常处理），其后所有写出都经响应包装加密
+                .addFilterAfter(e2eCryptoFilter, CorsFilter.class)
                 // 1. TokenAuthenticationFilter 最先执行（认证）
                 .addFilterBefore(tokenAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)
                 // 2. PasswordChangeRequiredFilter 在 TokenAuth 之后（须先改密的会话只放行改密相关接口）
@@ -261,7 +283,8 @@ public class SecurityConfig {
         config.setAllowedOriginPatterns(resolveCorsAllowedOrigins());
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         config.setAllowedHeaders(List.of("*"));
-        config.setExposedHeaders(Arrays.asList("Authorization", "X-Trace-Id"));
+        // 请求头已全部放行（含 X-E2E-Kid/Ts/Nonce/Iv/Ct 与 X-Device-Id）；X-E2E 标记响应已加密，需暴露给前端
+        config.setExposedHeaders(Arrays.asList("Authorization", "X-Trace-Id", E2eCryptoFilter.RESPONSE_HEADER));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 

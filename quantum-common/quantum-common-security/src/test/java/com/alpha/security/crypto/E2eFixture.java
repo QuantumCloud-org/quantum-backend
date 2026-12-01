@@ -25,15 +25,32 @@ final class E2eFixture {
 
     final ObjectMapper mapper = new JacksonConfig().jsonMapper();
     final ServletJsonWriter jsonWriter = new ServletJsonWriter(mapper);
-    final LocalCacheClient cache = new LocalCacheClient();
-    final E2eProperties properties = new E2eProperties();
-    final E2eCryptoService service = new E2eCryptoService(cache, properties, new MockEnvironment());
-    final E2eCryptoFilter filter = new E2eCryptoFilter(service, properties, jsonWriter, mapper);
+    final LocalCacheClient cache;
+    final E2eProperties properties;
+    final E2eCryptoService service;
+    final E2eCryptoFilter filter;
 
     final String kid;
     final byte[] key;
 
     E2eFixture() {
+        this(new E2eProperties(), new LocalCacheClient());
+    }
+
+    private E2eFixture(E2eProperties properties, LocalCacheClient cache) {
+        this(new E2eCryptoService(cache, properties, new MockEnvironment()), cache, properties);
+    }
+
+    /** 复用外部（如 Spring 上下文中）的握手服务与缓存。 */
+    E2eFixture(E2eCryptoService service, LocalCacheClient cache) {
+        this(service, cache, new E2eProperties());
+    }
+
+    private E2eFixture(E2eCryptoService service, LocalCacheClient cache, E2eProperties properties) {
+        this.cache = cache;
+        this.properties = properties;
+        this.service = service;
+        this.filter = new E2eCryptoFilter(service, properties, jsonWriter, mapper);
         try {
             var client = new E2eTestClient();
             HandshakeResponse response = service.handshake(client.clientPub, DEVICE);

@@ -9,7 +9,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.util.AntPathMatcher;
 import org.springframework.util.InvalidMimeTypeException;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.core.JacksonException;
@@ -21,12 +23,14 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Base64;
+import java.util.List;
 
 /**
  * 应用层端到端加密过滤器（线协议 v1）
  * <p>
  * 仅在 Security 过滤链内执行（CorsFilter 之后、TokenAuthenticationFilter 之前）：校验并解密请求，
- * 下游拿到的都是明文。
+ * 下游拿到的都是明文；其后所有写出（含认证/鉴权处理器、限流、全局异常处理）都经响应包装统一加密。
+ * 白名单（二进制上传下载、导入导出、MCP/OAuth、文档、探活、握手本身）不加密不校验，其余路径默认要求加密。
  */
 @Slf4j
 public class E2eCryptoFilter extends OncePerRequestFilter {
@@ -36,12 +40,34 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
     static final String HEADER_NONCE = "X-E2E-Nonce";
     static final String HEADER_IV = "X-E2E-Iv";
     static final String HEADER_CT = "X-E2E-Ct";
+    public static final String RESPONSE_HEADER = "X-E2E";
 
     /** 客户端时间戳允许偏差 */
     static final long MAX_CLOCK_SKEW_MILLIS = 60_000;
 
     /** 密文体上限（明文 2MB 上限由 RequestWrapperFilter 负责） */
     static final int MAX_CIPHERTEXT_BYTES = 3 * 1024 * 1024;
+
+    /** 按去掉 context-path 的请求 URI 匹配（与 PasswordChangeRequiredFilter 相同的规范化方式） */
+    static final List<String> PLAINTEXT_PATHS = List.of(
+            "/crypto/**",
+            "/system/file/upload",
+            "/system/file/upload/batch",
+            "/system/file/download/**",
+            "/system/file/preview/**",
+            "/system/user/import",
+            "/system/user/export",
+            "/mcp/**",
+            "/oauth/**",
+            "/.well-known/**",
+            "/actuator/**",
+            "/swagger-ui/**",
+            "/v3/api-docs/**",
+            "/doc.html",
+            "/error",
+            "/auth/captcha");
+
+    private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
 
     private final E2eCryptoService cryptoService;
     private final E2eProperties properties;
@@ -71,7 +97,35 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
             reject(request, response, ResultCode.CONTENT_TOO_LARGE.getCode(), ResultCode.CONTENT_TOO_LARGE.getCode(), ResultCode.CONTENT_TOO_LARGE.getMessage());
             return;
         }
-        filterChain.doFilter(verified.request(), response);
+        E2eResponseWrapper wrapped = new E2eResponseWrapper(response, jsonWriter);
+        try {
+            filterChain.doFilter(verified.request(), wrapped);
+        } catch (IOException | ServletException | RuntimeException e) {
+            // 不交给容器错误页（/error 会明文写出），改写为加密的系统错误
+            log.error("【E2E】加密请求处理异常 | {} {}", request.getMethod(), request.getRequestURI(), e);
+            wrapped.failWithSystemError();
+        }
+        writeEncrypted(request, response, wrapped, verified);
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = path(request);
+        return PLAINTEXT_PATHS.stream().anyMatch(pattern -> PATH_MATCHER.match(pattern, path));
+    }
+
+    private void writeEncrypted(HttpServletRequest request, HttpServletResponse response, E2eResponseWrapper wrapped, Verified verified) throws IOException {
+        response.setHeader(RESPONSE_HEADER, "1");
+        int status = response.getStatus();
+        if (HttpMethod.HEAD.matches(request.getMethod()) || status < 200
+                || status == HttpServletResponse.SC_NO_CONTENT || status == HttpServletResponse.SC_NOT_MODIFIED) {
+            return;
+        }
+        byte[] body = cryptoService.sealResponse(verified.key(), verified.nonce(), wrapped.plaintext());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentLength(body.length);
+        response.getOutputStream().write(body);
     }
 
     private Verified verify(HttpServletRequest request) throws IOException {

@@ -106,6 +106,35 @@ class DataScopeListQueryTest {
     }
 
     @Test
+    void selfScopeDeptTreeShowsOwnDeptAndDeptsCreatedByTheUser() {
+        UserContext.setUser(new LoginUser().setUserId(9L).setUsername("alice").setDeptId(10L)
+                .setDataScope(DataScopeType.SELF.getCode()));
+
+        var query = new SysDept();
+        query.setStatus(1);
+
+        assertThat(deptTreeQuery(query))
+                .contains("(\"sys_dept\".\"create_by\" = 9 OR \"id\" = 10) AND \"status\" = 1");
+    }
+
+    @Test
+    void customScopeDeptTreeDoesNotAddTheOwnDept() {
+        UserContext.setUser(deptManager());
+
+        assertThat(deptTreeQuery(new SysDept())).doesNotContain(" OR ");
+    }
+
+    private String deptTreeQuery(SysDept filter) {
+        var service = spy(new SysDeptServiceImpl(mock(SysDeptMapper.class), mock(SysUserMapper.class),
+                mock(ApplicationEventPublisher.class)));
+        doReturn(List.of()).when(service).list(any(QueryWrapper.class));
+        scoped(service).selectDeptTree(filter);
+        var query = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(service).list(query.capture());
+        return sql(query.getValue(), SYS_DEPT);
+    }
+
+    @Test
     void rolePageShowsOnlyRolesCreatedByScopedUsers() {
         UserContext.setUser(deptManager());
         var service = spy(new SysRoleServiceImpl(mock(SysRoleMapper.class), mock(SysRoleMenuMapper.class),

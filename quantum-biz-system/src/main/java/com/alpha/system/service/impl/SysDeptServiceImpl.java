@@ -5,6 +5,9 @@ import com.alpha.framework.constant.CommonConstants;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.enums.SensitiveStrategy;
 import com.alpha.framework.exception.BizException;
+import com.alpha.framework.context.UserContext;
+import com.alpha.orm.context.DataPermissionContext;
+import com.alpha.orm.enums.DataScopeType;
 import com.alpha.orm.interceptor.DataPermissionInterceptor;
 import com.alpha.orm.permission.DataScope;
 import com.alpha.system.domain.SysDept;
@@ -47,7 +50,14 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     @DataScope(deptField = "id")
     public List<SysDept> selectDeptTree(SysDept query) {
         QueryWrapper wrapper = QueryWrapper.create();
-        DataPermissionInterceptor.applyDataScope(wrapper, "");
+        Long ownDept = UserContext.getDeptId();
+        wrapper.and(scope -> {
+            // SELF 只按创建人过滤，会把本人所在部门也挡在外面
+            if (DataPermissionInterceptor.applyDataScope(scope, "")
+                    && DataPermissionContext.get().getDataScopeType() == DataScopeType.SELF && ownDept != null) {
+                scope.or(SYS_DEPT.ID.eq(ownDept));
+            }
+        });
 
         if (StrUtil.isNotBlank(query.getDeptName())) {
             wrapper.and(SYS_DEPT.DEPT_NAME.like(query.getDeptName()));

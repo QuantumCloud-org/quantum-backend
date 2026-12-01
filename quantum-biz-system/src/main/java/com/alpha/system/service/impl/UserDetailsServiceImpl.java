@@ -110,10 +110,6 @@ public class UserDetailsServiceImpl implements UserDetailsService, UserDetailsPa
             return new DataScopeResolution(DataScopeType.ALL, Collections.emptySet());
         }
 
-        if (assignedRoles.isEmpty()) {
-            return resolveFallbackUserScope(user);
-        }
-
         Set<Long> deptIds = new LinkedHashSet<>();
         List<Long> customRoleIds = new ArrayList<>();
         for (SysRole role : assignedRoles) {
@@ -136,16 +132,6 @@ public class UserDetailsServiceImpl implements UserDetailsService, UserDetailsPa
             return new DataScopeResolution(DataScopeType.CUSTOM, deptIds);
         }
         return new DataScopeResolution(DataScopeType.SELF, Collections.emptySet());
-    }
-
-    private DataScopeResolution resolveFallbackUserScope(SysUser user) {
-        DataScopeType fallback = DataScopeType.fromCode(user.getDataScope());
-        return switch (fallback) {
-            case ALL -> new DataScopeResolution(DataScopeType.ALL, Collections.emptySet());
-            case DEPT -> new DataScopeResolution(DataScopeType.CUSTOM, user.getDeptId() == null ? Collections.emptySet() : Set.of(user.getDeptId()));
-            case DEPT_AND_CHILD -> new DataScopeResolution(DataScopeType.CUSTOM, resolveDeptAndChildren(user.getDeptId()));
-            default -> new DataScopeResolution(DataScopeType.SELF, Collections.emptySet());
-        };
     }
 
     private Set<Long> resolveDeptAndChildren(Long deptId) {

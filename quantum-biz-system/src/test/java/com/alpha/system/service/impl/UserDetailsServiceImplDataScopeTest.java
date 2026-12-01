@@ -11,6 +11,8 @@ import com.alpha.system.mapper.SysUserMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -36,9 +38,9 @@ class UserDetailsServiceImplDataScopeTest {
     }
 
     @Test
-    void loadUserShouldResolveEffectiveDataScopeFromRolesInsteadOfUserColumn() {
-        // 用户列写 ALL, 但有效范围应由角色聚合 (DEPT_AND_CHILD ∪ CUSTOM)
-        stubUser(user(2L, "alice", 10L, DataScopeType.ALL));
+    void loadUserShouldResolveEffectiveDataScopeFromRoles() {
+        // 有效范围由角色聚合 (DEPT_AND_CHILD ∪ CUSTOM)
+        stubUser(user(2L, "alice", 10L));
         when(roleMapper.selectRolesByUserId(2L)).thenReturn(List.of(
                 role(2L, "dept_child", DataScopeType.DEPT_AND_CHILD),
                 role(3L, "custom", DataScopeType.CUSTOM)
@@ -55,7 +57,7 @@ class UserDetailsServiceImplDataScopeTest {
 
     @Test
     void superAdminShouldAlwaysGetAllScope() {
-        stubUser(user(1L, "admin", 10L, DataScopeType.SELF));
+        stubUser(user(1L, "admin", 10L));
         when(roleMapper.selectRolesByUserId(1L)).thenReturn(List.of());
 
         LoginUser loginUser = (LoginUser) service.loadUserByUsername("admin");
@@ -67,7 +69,7 @@ class UserDetailsServiceImplDataScopeTest {
 
     @Test
     void allScopeRoleShouldShortCircuitAggregation() {
-        stubUser(user(2L, "alice", 10L, DataScopeType.SELF));
+        stubUser(user(2L, "alice", 10L));
         when(roleMapper.selectRolesByUserId(2L)).thenReturn(List.of(
                 role(2L, "all", DataScopeType.ALL),
                 role(3L, "dept", DataScopeType.DEPT)
@@ -81,7 +83,7 @@ class UserDetailsServiceImplDataScopeTest {
 
     @Test
     void deptScopeRoleShouldGrantOwnDeptOnly() {
-        stubUser(user(2L, "alice", 10L, DataScopeType.SELF));
+        stubUser(user(2L, "alice", 10L));
         when(roleMapper.selectRolesByUserId(2L)).thenReturn(List.of(
                 role(2L, "dept", DataScopeType.DEPT)
         ));
@@ -94,7 +96,7 @@ class UserDetailsServiceImplDataScopeTest {
 
     @Test
     void selfScopeRolesShouldFailClosedToSelf() {
-        stubUser(user(2L, "alice", 10L, DataScopeType.ALL));
+        stubUser(user(2L, "alice", 10L));
         when(roleMapper.selectRolesByUserId(2L)).thenReturn(List.of(
                 role(2L, "self", DataScopeType.SELF)
         ));
@@ -106,22 +108,26 @@ class UserDetailsServiceImplDataScopeTest {
     }
 
     @Test
-    void noRolesShouldFallbackToUserColumnScope() {
-        stubUser(user(2L, "alice", 10L, DataScopeType.DEPT_AND_CHILD));
-        when(roleMapper.selectRolesByUserId(2L)).thenReturn(List.of());
-        when(deptMapper.selectChildDeptIds(10L)).thenReturn(Set.of(10L, 11L, 12L));
-
-        LoginUser loginUser = (LoginUser) service.loadUserByUsername("alice");
-
-        assertThat(loginUser.getDataScope()).isEqualTo(DataScopeType.CUSTOM.getCode());
-        assertThat(loginUser.getDeptIds()).containsExactlyInAnyOrder(10L, 11L, 12L);
+    void userHasNoOwnDataScope() {
+        assertThat(Arrays.stream(SysUser.class.getDeclaredFields()).map(Field::getName)).doesNotContain("dataScope");
     }
 
     @Test
-    void noRolesAndNoUserScopeShouldFailClosedToSelf() {
-        SysUser user = user(2L, "alice", 10L, null);
-        user.setDataScope(null);
-        stubUser(user);
+    void rolesWithoutAScopeShouldFailClosedToSelf() {
+        stubUser(user(2L, "alice", 10L));
+        SysRole unscoped = role(2L, "unscoped", DataScopeType.SELF);
+        unscoped.setDataScope(null);
+        when(roleMapper.selectRolesByUserId(2L)).thenReturn(List.of(unscoped));
+
+        LoginUser loginUser = (LoginUser) service.loadUserByUsername("alice");
+
+        assertThat(loginUser.getDataScope()).isEqualTo(DataScopeType.SELF.getCode());
+        assertThat(loginUser.getDeptIds()).isEmpty();
+    }
+
+    @Test
+    void noRolesShouldFailClosedToSelf() {
+        stubUser(user(2L, "alice", 10L));
         when(roleMapper.selectRolesByUserId(2L)).thenReturn(List.of());
 
         LoginUser loginUser = (LoginUser) service.loadUserByUsername("alice");
@@ -136,14 +142,13 @@ class UserDetailsServiceImplDataScopeTest {
         when(menuMapper.selectPermsByUserId(user.getId())).thenReturn(Set.of("system:user:list"));
     }
 
-    private SysUser user(Long id, String username, Long deptId, DataScopeType dataScopeType) {
+    private SysUser user(Long id, String username, Long deptId) {
         SysUser user = new SysUser();
         user.setId(id);
         user.setUsername(username);
         user.setPassword("encoded");
         user.setDeptId(deptId);
         user.setStatus(1);
-        user.setDataScope(dataScopeType == null ? null : dataScopeType.getCode());
         return user;
     }
 

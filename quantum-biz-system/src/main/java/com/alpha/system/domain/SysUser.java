@@ -74,11 +74,6 @@ public class SysUser extends BaseEntity implements Serializable {
     private Integer status;
 
     /**
-     * 数据权限（1-全部 2-本部门 3-本部门及子部门 4-自定义 5-仅本人）
-     */
-    private Integer dataScope;
-
-    /**
      * 登录IP
      */
     private String loginIp;

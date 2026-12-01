@@ -31,11 +31,17 @@ public class DataPermissionInterceptor {
      *
      * @param queryWrapper 查询条件
      * @param tableAlias   表别名（为空时回退到 @DataScope 上下文中的 tableAlias）
-     * @return 是否注入了过滤条件（无上下文或 ALL 时为 false）
+     * @return 是否注入了过滤条件（仅 ALL 时为 false）
      */
     public static boolean applyDataScope(QueryWrapper queryWrapper, String tableAlias) {
         DataPermissionContext.DataPermission permission = DataPermissionContext.get();
-        if (permission == null || permission.getDataScopeType() == DataScopeType.ALL) {
+        if (permission == null) {
+            // 无上下文说明绕过了 @DataScope 切面（如类内自调用）— fail-closed；
+            // 超管与 SystemDataScope 逃生门由切面显式注入 ALL，不走这里
+            queryWrapper.and(DENY);
+            return true;
+        }
+        if (permission.getDataScopeType() == DataScopeType.ALL) {
             return false;
         }
 

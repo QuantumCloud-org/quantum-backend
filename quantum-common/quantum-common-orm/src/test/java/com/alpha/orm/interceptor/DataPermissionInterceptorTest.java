@@ -134,8 +134,17 @@ class DataPermissionInterceptorTest {
     }
 
     @Test
+    void missingContextShouldFailClosed() {
+        QueryWrapper wrapper = QueryWrapper.create().from(TABLE);
+
+        assertThat(DataPermissionInterceptor.applyDataScope(wrapper, "")).isTrue();
+
+        assertThat(wrapper.toSQL()).contains("1 = 0");
+    }
+
+    @Test
     void applyDataScopeShouldReportWhetherItRestrictedTheQuery() {
-        assertThat(DataPermissionInterceptor.applyDataScope(QueryWrapper.create().from(TABLE), "")).isFalse();
+        assertThat(DataPermissionInterceptor.applyDataScope(QueryWrapper.create().from(TABLE), "")).isTrue();
 
         DataPermissionContext.set(permissionOf(DataScopeType.ALL));
         assertThat(DataPermissionInterceptor.applyDataScope(QueryWrapper.create().from(TABLE), "")).isFalse();

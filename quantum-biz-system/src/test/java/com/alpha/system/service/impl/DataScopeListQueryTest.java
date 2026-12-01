@@ -7,6 +7,7 @@ import com.alpha.logging.dto.LogPageQuery;
 import com.alpha.logging.entity.SysOperLog;
 import com.alpha.orm.aspect.DataScopeAspect;
 import com.alpha.orm.enums.DataScopeType;
+import com.alpha.orm.permission.SystemDataScope;
 import com.alpha.security.config.SecurityProperties;
 import com.alpha.system.domain.SysDept;
 import com.alpha.system.domain.SysLoginLog;
@@ -189,14 +190,63 @@ class DataScopeListQueryTest {
         assertThat(sql(loginLogPageQuery(), SYS_LOGIN_LOG)).doesNotContain("sys_user");
     }
 
+    @Test
+    void systemEscapeHatchStillSeesAllUsers() {
+        UserContext.setUser(deptManager());
+
+        assertThat(SystemDataScope.execute(() -> userPageQuery().hasCondition())).isFalse();
+    }
+
+    @Test
+    void userListWithoutDataScopeContextFailsClosed() {
+        UserContext.setUser(deptManager());
+        var service = userService();
+        AtomicReference<QueryWrapper> captured = capturePage(service);
+
+        service.selectUserPage(new UserQuery());
+
+        assertThat(sql(captured.get(), SYS_USER)).contains("1 = 0").doesNotContain("\"id\" = 9");
+    }
+
+    @Test
+    void filePageWithoutDataScopeContextFailsClosed() {
+        UserContext.setUser(deptManager());
+        var service = spy(new SysFileServiceImpl(mock(FileStorageService.class), mock(PlatformTransactionManager.class)));
+        var captured = capturePage(service);
+
+        service.selectFilePage(new SysFileQuery());
+
+        assertThat(sql(captured.get(), SYS_FILE))
+                .containsPattern("\"upload_by\" IN \\(SELECT \"id\" FROM \"sys_user\" WHERE\\s+1 = 0\\s*\\)");
+    }
+
+    @Test
+    void logPagesWithoutDataScopeContextFailClosed() {
+        UserContext.setUser(deptManager());
+        var mapper = mock(SysLoginLogMapper.class);
+
+        new SysLoginLogServiceImpl(mapper, mock(TaskExecutor.class)).selectLoginLogPage(new LoginLogQuery());
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Page<SysLoginLog>> page = ArgumentCaptor.forClass(Page.class);
+        var query = ArgumentCaptor.forClass(QueryWrapper.class);
+        verify(mapper).paginate(page.capture(), query.capture());
+        assertThat(sql(query.getValue(), SYS_LOGIN_LOG))
+                .containsPattern("\"username\" IN \\(SELECT \"username\" FROM \"sys_user\" WHERE\\s+1 = 0\\s*\\)");
+    }
+
     private QueryWrapper userPageQuery() {
-        PasswordEncoder encoder = mock(PasswordEncoder.class);
-        var service = spy(new SysUserServiceImpl(mock(SysUserMapper.class), mock(SysDeptMapper.class),
-                mock(SysUserRoleMapper.class), encoder, new SecurityProperties(), mock(ApplicationEventPublisher.class),
-                Validation.buildDefaultValidatorFactory().getValidator(), mock(RoleDelegationPolicy.class)));
+        var service = userService();
         AtomicReference<QueryWrapper> captured = capturePage(service);
         scoped(service).selectUserPage(new UserQuery());
         return captured.get();
+    }
+
+    private static SysUserServiceImpl userService() {
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
+        return spy(new SysUserServiceImpl(mock(SysUserMapper.class), mock(SysDeptMapper.class),
+                mock(SysUserRoleMapper.class), encoder, new SecurityProperties(), mock(ApplicationEventPublisher.class),
+                Validation.buildDefaultValidatorFactory().getValidator(), mock(RoleDelegationPolicy.class)));
     }
 
     private QueryWrapper operLogPageQuery() {

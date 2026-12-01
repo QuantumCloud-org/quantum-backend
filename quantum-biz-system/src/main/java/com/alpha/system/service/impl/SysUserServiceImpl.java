@@ -8,6 +8,7 @@ import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
+import com.alpha.orm.context.DataPermissionContext;
 import com.alpha.orm.enums.DataScopeType;
 import com.alpha.orm.interceptor.DataPermissionInterceptor;
 import com.alpha.orm.permission.DataScope;
@@ -603,9 +604,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     private void applyVisibility(QueryWrapper query) {
         Long self = UserContext.getUserId();
+        // 无上下文时 applyDataScope 已 fail-closed，不再放出本人
+        boolean hasScopeContext = DataPermissionContext.get() != null;
         query.and(scope -> {
             // 受限范围下本人始终可见（CUSTOM 角色未必包含本人部门）
-            if (DataPermissionInterceptor.applyDataScope(scope, "") && self != null) {
+            if (DataPermissionInterceptor.applyDataScope(scope, "") && hasScopeContext && self != null) {
                 scope.or(SYS_USER.ID.eq(self));
             }
         });

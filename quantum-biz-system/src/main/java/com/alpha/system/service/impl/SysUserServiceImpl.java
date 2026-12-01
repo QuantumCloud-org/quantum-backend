@@ -602,7 +602,13 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     private void applyVisibility(QueryWrapper query) {
-        DataPermissionInterceptor.applyDataScope(query, "");
+        Long self = UserContext.getUserId();
+        query.and(scope -> {
+            // 受限范围下本人始终可见（CUSTOM 角色未必包含本人部门）
+            if (DataPermissionInterceptor.applyDataScope(scope, "") && self != null) {
+                scope.or(SYS_USER.ID.eq(self));
+            }
+        });
         // 超管账号只对超管本人可见（与 assertTargetUserAccessible 一致）；系统逃生门内保持全量
         if (!UserContext.isAdmin() && !SystemDataScopeContext.isActive()) {
             query.and(SYS_USER.ID.ne(CommonConstants.SUPER_ADMIN_ID));

@@ -78,6 +78,13 @@ class DataScopeListQueryTest {
     }
 
     @Test
+    void userListAlwaysIncludesTheCurrentUser() {
+        UserContext.setUser(deptManager());
+
+        assertThat(sql(userPageQuery(), SYS_USER)).contains("(\"sys_user\".\"dept_id\" IN (10, 11) OR \"id\" = 9)");
+    }
+
+    @Test
     void superAdminSeesAllUsers() {
         UserContext.setUser(new LoginUser().setUserId(1L).setUsername("admin"));
 

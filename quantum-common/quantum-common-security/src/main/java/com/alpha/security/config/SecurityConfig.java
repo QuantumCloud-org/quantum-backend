@@ -203,6 +203,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // 白名单路径
                         .requestMatchers(HttpMethod.POST, "/auth/refresh").permitAll()
+                        // 端到端加密握手（匿名）与 dev 签名公钥
+                        .requestMatchers(HttpMethod.POST, "/crypto/handshake").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/crypto/server-key").permitAll()
                         .requestMatchers(whitelist).permitAll()
                         // 探活端点公开
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()

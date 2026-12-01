@@ -100,6 +100,14 @@ security:
   whitelist:
     - /auth/login
     - /auth/captcha
+  # 应用层端到端加密（线协议 v1，D21 默认开启）
+  crypto:
+    enabled: true
+    # 握手签名私钥（P-256 PKCS#8 base64）只经环境变量注入，禁止写入仓库；
+    # prod 开启加密时缺失则启动失败，非 prod 缺失时生成临时密钥
+    signing-private-key: ${SECURITY_CRYPTO_SIGNING_PRIVATE_KEY:}
+    session-ttl: 30m
+    handshake-rate-per-minute: 30
   # 密码
   password-min-length: 8
   password-max-length: 20

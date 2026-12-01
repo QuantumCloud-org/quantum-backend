@@ -38,6 +38,15 @@ public final class CacheKeyConstant {
     public static final String SECURITY_RATE_LIMIT = "quantum:security:rate-limit:";
     public static final String SECURITY_REPEAT_SUBMIT = "quantum:security:repeat-submit:";
 
+    // ==================== 端到端加密 ====================
+
+    /** 握手协商的会话密钥：{kid} → key 与绑定设备 */
+    public static final String CRYPTO_SESSION = "quantum:crypto:session:";
+    /** 已用 nonce：{kid}:{nonce} */
+    public static final String CRYPTO_NONCE = "quantum:crypto:nonce:";
+    /** 握手按 IP 限流 */
+    public static final String CRYPTO_HANDSHAKE_RATE = "quantum:crypto:handshake-rate:";
+
     // ==================== MCP OAuth ====================
 
     public static final String OAUTH_CODE = "quantum:oauth:code:";

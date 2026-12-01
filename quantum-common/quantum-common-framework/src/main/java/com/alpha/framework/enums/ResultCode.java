@@ -35,6 +35,16 @@ public enum ResultCode {
     BIZ_ERROR(400, "业务处理失败"),
     OPERATION_FAILED(400, "操作失败"),
 
+    // 应用层端到端加密（HTTP 400，明文 JSON 返回，前端据业务码处理）
+    /** 格式、解密、AAD、设备不符或时间窗错误 */
+    E2E_INVALID(40010, "加密请求无效"),
+    /** kid 不存在或已过期，前端应重新握手后重试一次 */
+    E2E_KEY_EXPIRED(40011, "加密会话已过期"),
+    /** 已开启加密但收到未加密的非白名单请求 */
+    E2E_REQUIRED(40012, "请求必须加密"),
+    /** nonce 重复 */
+    E2E_REPLAY(40013, "重复的加密请求"),
+
     // 401 Unauthorized: 未登录或 Token 问题
     UNAUTHORIZED(401, "未认证"),
     TOKEN_EXPIRED(401, "Token 已过期"),

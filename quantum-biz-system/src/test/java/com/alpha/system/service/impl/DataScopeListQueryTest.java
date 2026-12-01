@@ -24,6 +24,7 @@ import com.alpha.system.mapper.SysRoleMapper;
 import com.alpha.system.mapper.SysRoleMenuMapper;
 import com.alpha.system.mapper.SysUserMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
+import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.security.RoleDelegationPolicy;
 import com.mybatisflex.core.dialect.DbType;
 import com.mybatisflex.core.paginate.Page;
@@ -263,7 +264,8 @@ class DataScopeListQueryTest {
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         return spy(new SysUserServiceImpl(mock(SysUserMapper.class), mock(SysDeptMapper.class),
                 mock(SysUserRoleMapper.class), encoder, new SecurityProperties(), mock(ApplicationEventPublisher.class),
-                Validation.buildDefaultValidatorFactory().getValidator(), mock(RoleDelegationPolicy.class)));
+                Validation.buildDefaultValidatorFactory().getValidator(), mock(RoleDelegationPolicy.class),
+                mock(LoginFailureLimiter.class)));
     }
 
     private QueryWrapper rolePageQuery() {

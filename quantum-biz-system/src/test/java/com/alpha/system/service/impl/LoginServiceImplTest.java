@@ -12,6 +12,7 @@ import com.alpha.security.token.TokenProperties;
 import com.alpha.security.token.TokenService;
 import com.alpha.system.dto.request.LoginRequest;
 import com.alpha.system.mapper.SysUserMapper;
+import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.service.ISysLoginLogService;
 import com.alpha.system.service.ISysUserService;
 import org.junit.jupiter.api.Test;
@@ -48,8 +49,8 @@ class LoginServiceImplTest {
         var cache = mock(CacheClient.class);
         var properties = new SecurityProperties();
         properties.setCaptchaRequired(true);
-        var service = new LoginServiceImpl(mock(AuthenticationManager.class), mock(TokenService.class), cache,
-                properties, mock(ISysLoginLogService.class), mock(ICaptchaService.class), mock(ISysUserService.class),
+        var service = new LoginServiceImpl(mock(AuthenticationManager.class), mock(TokenService.class),
+                new LoginFailureLimiter(cache, properties), properties, mock(ISysLoginLogService.class), mock(ICaptchaService.class), mock(ISysUserService.class),
                 mock(SessionGeneration.class), mock(SysUserMapper.class));
         var request = new LoginRequest();
         request.setUsername("test-user");
@@ -101,7 +102,7 @@ class LoginServiceImplTest {
     private void login(TokenService tokenService) throws Exception {
         var properties = new SecurityProperties();
         properties.setCaptchaRequired(false);
-        var service = new LoginServiceImpl(authentication, tokenService, cache, properties, loginLogs,
+        var service = new LoginServiceImpl(authentication, tokenService, new LoginFailureLimiter(cache, properties), properties, loginLogs,
                 mock(ICaptchaService.class), users, generations, userMapper);
         var request = new LoginRequest();
         request.setUsername(USERNAME);

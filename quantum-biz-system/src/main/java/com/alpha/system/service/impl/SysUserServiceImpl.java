@@ -25,6 +25,7 @@ import com.alpha.system.mapper.SysDeptMapper;
 import com.alpha.system.mapper.SysUserMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
 import com.alpha.system.security.ForceLogoutEvent;
+import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.security.RoleDelegationPolicy;
 import com.alpha.system.security.UserCacheRefreshEvent;
 import com.alpha.system.service.ISysUserService;
@@ -72,6 +73,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     private final ApplicationEventPublisher eventPublisher;
     private final Validator validator;
     private final RoleDelegationPolicy roleDelegation;
+    private final LoginFailureLimiter loginFailures;
 
     @Override
     @DataScope(type = DataScopeType.DEFAULT, userField = "id")
@@ -275,9 +277,13 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         if (existUser == null) {
             throw new BizException("用户不存在");
         }
+        // 旧密码校验与登录共用失败计数和锁定，改密接口不能成为绕过登录锁定的猜测通道
+        loginFailures.checkLocked(existUser.getUsername());
         if (!BcryptPasswords.withinByteLimit(oldPassword) || !passwordEncoder.matches(oldPassword, existUser.getPassword())) {
+            loginFailures.recordFailure(existUser.getUsername());
             throw new BizException("旧密码不正确");
         }
+        loginFailures.clear(existUser.getUsername());
         if (oldPassword.equals(newPassword)) {
             throw new BizException("新密码不能与旧密码相同");
         }

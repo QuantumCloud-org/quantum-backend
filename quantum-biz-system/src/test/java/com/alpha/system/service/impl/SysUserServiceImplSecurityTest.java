@@ -14,6 +14,7 @@ import com.alpha.system.dto.request.UserQuery;
 import com.alpha.system.mapper.SysDeptMapper;
 import com.alpha.system.mapper.SysUserMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
+import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.security.UserCacheRefreshEvent;
 import com.mybatisflex.core.dialect.DbType;
 import com.mybatisflex.core.paginate.Page;
@@ -247,7 +248,8 @@ class SysUserServiceImplSecurityTest {
                 properties,
                 publisher,
                 validator,
-                mock(com.alpha.system.security.RoleDelegationPolicy.class)
+                mock(com.alpha.system.security.RoleDelegationPolicy.class),
+                mock(LoginFailureLimiter.class)
         );
     }
 

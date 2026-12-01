@@ -2,8 +2,6 @@ package com.alpha.system.service.impl;
 
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.useragent.UserAgent;
-import com.alpha.cache.constant.CacheKeyConstant;
-import com.alpha.cache.util.CacheClient;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.enums.ResultCode;
@@ -18,6 +16,7 @@ import com.alpha.system.domain.SysLoginLog;
 import com.alpha.system.dto.request.LoginRequest;
 import com.alpha.system.dto.response.LoginResponse;
 import com.alpha.system.mapper.SysUserMapper;
+import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.service.ISysLoginLogService;
 import com.alpha.system.service.ISysUserService;
 import com.nimbusds.jose.JOSEException;
@@ -27,7 +26,6 @@ import org.springframework.security.authentication.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
@@ -41,7 +39,7 @@ public class LoginServiceImpl {
 
     private final AuthenticationManager authenticationManager;
     private final TokenService tokenService;
-    private final CacheClient cacheClient;
+    private final LoginFailureLimiter loginFailures;
     private final SecurityProperties securityProperties;
     private final ISysLoginLogService loginLogService;
     private final ICaptchaService captchaService;
@@ -73,7 +71,7 @@ public class LoginServiceImpl {
 
         // 2. 检查账号是否被锁定
         try {
-            checkAccountLock(username);
+            loginFailures.checkLocked(username);
         } catch (BizException e) {
             recordLoginLog(username, clientIpEarly, ua, false, e.getMessage());
             throw e;
@@ -89,7 +87,7 @@ public class LoginServiceImpl {
             Authentication authentication = authenticationManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(username, password));
             loginUser = (LoginUser) authentication.getPrincipal();
         } catch (BadCredentialsException e) {
-            recordLoginFail(username);
+            loginFailures.recordFailure(username);
             // 记录登录失败日志
             recordLoginLog(username, ip, ua, false, "用户名或密码错误");
             throw new BizException(ResultCode.UNAUTHORIZED, "用户名或密码错误");
@@ -121,52 +119,12 @@ public class LoginServiceImpl {
                 Boolean.TRUE.equals(request.getRememberMe())
         );
 
-        clearLoginFail(username);
+        loginFailures.clear(username);
         updateLoginInfo(loginUser);
         recordLoginLog(username, ip, ua, true, "登录成功");
         return LoginResponse.of(loginUser, tokenInfo);
     }
 
-
-    /**
-     * 检查账号是否锁定
-     */
-    private void checkAccountLock(String username) {
-        String lockKey = CacheKeyConstant.AUTH_LOGIN_FAIL + username;
-        Integer failCount = cacheClient.get(lockKey);
-
-        if (failCount != null && failCount >= securityProperties.getMaxLoginFailCount()) {
-            long ttl = cacheClient.getExpire(lockKey);
-            long minutes = ttl > 0 ? ttl / 60 + 1 : securityProperties.getLockTime();
-            throw new BizException(ResultCode.ACCOUNT_LOCKED, String.format("账号已锁定，请 %d 分钟后重试", minutes));
-        }
-    }
-
-    /**
-     * 记录登录失败
-     */
-    private void recordLoginFail(String username) {
-        String lockKey = CacheKeyConstant.AUTH_LOGIN_FAIL + username;
-        long count = cacheClient.increment(lockKey);
-
-        if (count == 1) {
-            cacheClient.expire(lockKey, Duration.ofMinutes(securityProperties.getLockTime()));
-        }
-
-        int remaining = securityProperties.getMaxLoginFailCount() - (int) count;
-        if (remaining > 0) {
-            log.warn("登录失败 | Username: {} | 剩余尝试次数: {}", username, remaining);
-        } else {
-            log.warn("账号锁定 | Username: {} | 锁定时间: {}分钟", username, securityProperties.getLockTime());
-        }
-    }
-
-    /**
-     * 清除登录失败记录
-     */
-    private void clearLoginFail(String username) {
-        cacheClient.delete(CacheKeyConstant.AUTH_LOGIN_FAIL + username);
-    }
 
     /**
      * 设置登录信息

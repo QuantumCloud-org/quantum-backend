@@ -11,6 +11,7 @@ import com.alpha.system.domain.SysLoginLog;
 import com.alpha.system.dto.request.LoginRequest;
 import com.alpha.system.mapper.SysLoginLogMapper;
 import com.alpha.system.mapper.SysUserMapper;
+import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.service.ISysLoginLogService;
 import com.alpha.system.service.ISysUserService;
 import org.junit.jupiter.api.Test;
@@ -89,7 +90,7 @@ class LoginAuditSaturationTest {
         when(generations.open(2L)).thenReturn("test-generation");
         var properties = new SecurityProperties();
         properties.setCaptchaRequired(false);
-        return new LoginServiceImpl(manager, tokens, mock(CacheClient.class), properties, logs,
+        return new LoginServiceImpl(manager, tokens, new LoginFailureLimiter(mock(CacheClient.class), properties), properties, logs,
                 mock(ICaptchaService.class), mock(ISysUserService.class), generations, users);
     }
 

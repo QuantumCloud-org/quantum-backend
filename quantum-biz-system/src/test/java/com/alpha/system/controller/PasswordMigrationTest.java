@@ -17,6 +17,7 @@ import com.alpha.system.mapper.SysRoleMapper;
 import com.alpha.system.mapper.SysUserMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
 import com.alpha.system.security.ForceLogoutEvent;
+import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.security.RoleDelegationPolicy;
 import com.alpha.system.security.UserSessionInvalidationService;
 import com.alpha.system.service.ISysRoleService;
@@ -128,7 +129,7 @@ class PasswordMigrationTest {
         try (var validators = Validation.buildDefaultValidatorFactory()) {
             var service = spy(new SysUserServiceImpl(mapper, departments, mock(SysUserRoleMapper.class),
                     encoder, new SecurityProperties(), publisher, validators.getValidator(),
-                    mock(RoleDelegationPolicy.class)));
+                    mock(RoleDelegationPolicy.class), mock(LoginFailureLimiter.class)));
             doReturn(row).when(service).getById(2L);
             doAnswer(call -> {
                 SysUser update = call.getArgument(0);

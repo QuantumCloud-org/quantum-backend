@@ -5,6 +5,7 @@ import com.alpha.system.convert.UserConvert;
 import com.alpha.system.mapper.SysDeptMapper;
 import com.alpha.system.mapper.SysUserMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
+import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.security.RoleDelegationPolicy;
 import com.alpha.system.service.ISysRoleService;
 import com.alpha.system.service.impl.SysUserServiceImpl;
@@ -33,7 +34,7 @@ class UserImportRowContractTest {
         try (var validator = Validation.buildDefaultValidatorFactory()) {
             var service = new SysUserServiceImpl(mapper, mock(SysDeptMapper.class), mock(SysUserRoleMapper.class),
                     mock(PasswordEncoder.class), new SecurityProperties(), mock(ApplicationEventPublisher.class),
-                    validator.getValidator(), mock(RoleDelegationPolicy.class));
+                    validator.getValidator(), mock(RoleDelegationPolicy.class), mock(LoginFailureLimiter.class));
             var mvc = MockMvcBuilders.standaloneSetup(
                     new SysUserController(service, mock(ISysRoleService.class), new UserConvert())).build();
 

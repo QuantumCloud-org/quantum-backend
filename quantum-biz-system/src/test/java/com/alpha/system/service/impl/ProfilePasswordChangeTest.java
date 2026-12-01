@@ -1,5 +1,7 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.cache.constant.CacheKeyConstant;
+import com.alpha.cache.util.LocalCacheClient;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.exception.BizException;
@@ -11,6 +13,7 @@ import com.alpha.system.mapper.SysDeptMapper;
 import com.alpha.system.mapper.SysUserMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
 import com.alpha.system.security.ForceLogoutEvent;
+import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.security.RoleDelegationPolicy;
 import com.alpha.system.service.ISysRoleService;
 import com.alpha.system.service.ISysUserService;
@@ -50,12 +53,15 @@ class ProfilePasswordChangeTest {
     private final PasswordEncoder encoder = new DelegatingPasswordEncoder("bcrypt", Map.of("bcrypt", new BCryptPasswordEncoder(4)));
     private final ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
     private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+    private final LocalCacheClient cache = new LocalCacheClient();
+    private final SecurityProperties properties = new SecurityProperties();
+    private final LoginFailureLimiter failures = new LoginFailureLimiter(cache, properties);
     private SysUserServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = spy(new SysUserServiceImpl(mock(SysUserMapper.class), mock(SysDeptMapper.class), mock(SysUserRoleMapper.class),
-                encoder, new SecurityProperties(), publisher, validator, mock(RoleDelegationPolicy.class)));
+                encoder, properties, publisher, validator, mock(RoleDelegationPolicy.class), failures));
         var stored = new SysUser();
         stored.setId(2L);
         stored.setUsername("alice");
@@ -74,6 +80,38 @@ class ProfilePasswordChangeTest {
     void rejectsAWrongOldPassword() {
         assertThatThrownBy(() -> service.changePassword(2L, "Wrong@12345", NEW))
                 .isInstanceOf(BizException.class).hasMessageContaining("旧密码");
+        assertNothingChanged();
+    }
+
+    @Test
+    void aWrongOldPasswordCountsAsALoginFailure() {
+        assertThatThrownBy(() -> service.changePassword(2L, "Wrong@12345", NEW)).isInstanceOf(BizException.class);
+
+        assertThat(cache.<Integer>get(CacheKeyConstant.AUTH_LOGIN_FAIL + "alice")).isEqualTo(1);
+        assertThat(cache.getExpire(CacheKeyConstant.AUTH_LOGIN_FAIL + "alice")).isPositive();
+    }
+
+    @Test
+    void repeatedWrongOldPasswordsLockTheAccountForLoginAndPasswordChange() {
+        for (int i = 0; i < properties.getMaxLoginFailCount(); i++) {
+            assertThatThrownBy(() -> service.changePassword(2L, "Wrong@12345", NEW)).isInstanceOf(BizException.class);
+        }
+
+        assertThatThrownBy(() -> failures.checkLocked("alice"))
+                .isInstanceOfSatisfying(BizException.class, e -> assertThat(e.getCode()).isEqualTo(403));
+        assertThatThrownBy(() -> service.changePassword(2L, OLD, NEW))
+                .isInstanceOfSatisfying(BizException.class, e -> assertThat(e.getCode()).isEqualTo(403));
+        assertNothingChanged();
+    }
+
+    @Test
+    void anAccountLockedByLoginFailuresCannotChangeItsPassword() {
+        for (int i = 0; i < properties.getMaxLoginFailCount(); i++) {
+            failures.recordFailure("alice");
+        }
+
+        assertThatThrownBy(() -> service.changePassword(2L, OLD, NEW))
+                .isInstanceOfSatisfying(BizException.class, e -> assertThat(e.getCode()).isEqualTo(403));
         assertNothingChanged();
     }
 

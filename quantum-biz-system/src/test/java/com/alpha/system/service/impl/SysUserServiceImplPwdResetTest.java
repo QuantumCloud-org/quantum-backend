@@ -9,6 +9,7 @@ import com.alpha.system.dto.request.UserImportRequest;
 import com.alpha.system.mapper.SysDeptMapper;
 import com.alpha.system.mapper.SysUserMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
+import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.security.RoleDelegationPolicy;
 import jakarta.validation.Validation;
 import org.junit.jupiter.api.AfterEach;
@@ -42,7 +43,8 @@ class SysUserServiceImplPwdResetTest {
         when(encoder.encode(any())).thenReturn("{bcrypt}encoded");
         service = spy(new SysUserServiceImpl(userMapper, mock(SysDeptMapper.class), mock(SysUserRoleMapper.class),
                 encoder, new SecurityProperties(), mock(ApplicationEventPublisher.class),
-                Validation.buildDefaultValidatorFactory().getValidator(), mock(RoleDelegationPolicy.class)));
+                Validation.buildDefaultValidatorFactory().getValidator(), mock(RoleDelegationPolicy.class),
+                mock(LoginFailureLimiter.class)));
         UserContext.setUser(new LoginUser().setUserId(1L).setUsername("admin"));
     }
 

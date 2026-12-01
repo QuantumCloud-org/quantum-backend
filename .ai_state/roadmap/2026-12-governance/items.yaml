@@ -12,21 +12,22 @@ items:
     done: {"after":"11930fa","review":"e0fb4d84-d870-4601-910a-a957705f0abf"}
   - slug: be-7-schema-flyway
     title: "init.sql 结构修正：部分唯一索引 + 关联表FK + NOT NULL + 索引 + workerId + 种子修正"
-    status: "paused"
+    status: "done"
     sprint: "2026-12-01-be-7-schema-flyway"
     path: System
     depends_on: [be-1-p0-fixes]
     write_set: ["deploy/**", "quantum-common/quantum-common-orm/**"]
     ac: ["AC1 migrations/ 并入 init.sql 后删除；用户在开发库手动执行新 init.sql（2026-12-01 约定），之后主 agent 连开发库做运行时验证", "AC2 软删除后可重建同名（P0-3）有测试", "AC3 缺失索引补齐、低选择性索引删除"]
     deferred: {"reason":"paused","resume_when":"用户导入新 init.sql 到开发库后做 AC7 运行时验证"}
+    done: {"after":"2b81232","review":"76a7ae6a-a08a-4f4c-aab0-d815465d9c1e"}
   - slug: be-2-arch-rules
-    title: "ArchUnit + dependency:analyze + pom 依赖修正"
+    title: "dependency:analyze + pom 依赖修正（D26：不引入 ArchUnit）"
     status: pending
     sprint: ""
     path: Refactor
     depends_on: [be-1-p0-fixes]
     write_set: ["pom.xml", "**/pom.xml", "quantum-server/src/test/**", "quantum-biz-system/**"]
-    ac: ["AC1 ArchUnit：controller 不依赖 mapper、common 不依赖业务、mapping 必有权限声明或公开标记", "AC2 SysRoleController 不再注入 Mapper", "AC3 analyze 无未声明/未使用依赖"]
+    ac: ["AC2 SysRoleController 不再注入 Mapper", "AC3 analyze 无未声明/未使用依赖"]
   - slug: be-3-dedupe
     title: "单一 Result / Properties 收敛 / Redis key 注册表 / 超管判断单点"
     status: pending
@@ -110,12 +111,13 @@ items:
     done: {"after":"24e8beb","review":"d13bd908-4bf6-4f73-acc8-4fb5d300a10e"}
   - slug: be-12-file-dedupe
     title: "文件 SHA-256 去重：同内容只存一份，引用计数删除，秒传检查接口（D16）"
-    status: pending
-    sprint: ""
+    status: "active"
+    sprint: "2026-12-01-be-12-file-dedupe"
     path: Feature
     depends_on: [be-7-schema-flyway]
     write_set: ["quantum-biz-system/**", "quantum-common/quantum-common-file/**"]
     ac: ["AC1 上传流式计算 SHA-256 写入 sys_file.sha256", "AC2 SHA-256+size 命中已存对象时不再写存储，新行复用 file_path；同 biz 命中直接返回已有记录", "AC3 删除记录时仅在无其他存活行引用该对象时删除物理文件", "AC4 GET /system/file/check?sha256=&size= 命中返回可复用信息，供前端秒传", "AC5 原 md5 列与 idx_sys_file_md5 及 SysFile.md5 写入删除，只留 sha256"]
+    deferred: {"reason":"paused","resume_when":"be-7 ship 后立即恢复"}
   - slug: be-13-password-policy
     title: "首次登录强制改密 + 自助改密接口（D19）"
     status: pending
@@ -124,3 +126,11 @@ items:
     depends_on: [be-7-schema-flyway]
     write_set: ["quantum-biz-system/**", "quantum-common/quantum-common-security/**", "deploy/init.sql"]
     ac: ["AC1 用户带 pwd_reset_required 标记，初始/管理员重置后为真", "AC2 标记为真时除改密/登出/当前用户外接口返回专用错误码", "AC3 PUT /system/user/profile/password 校验旧密码+强度，成功后清标记并使其他会话失效"]
+  - slug: be-14-cleanup
+    title: "收尾清理：全量基线后删除全部测试与测试依赖、清理死代码与 .ai_state（D26）"
+    status: pending
+    sprint: ""
+    path: Refactor
+    depends_on: [be-10-ledger]
+    write_set: ["**/src/test/**", "**/pom.xml", ".ai_state/**"]
+    ac: ["AC1 删除前 mvn test 全量通过并留证", "AC2 无 src/test，无测试依赖与 surefire 配置", "AC3 mvn -DskipTests package 成功", "AC4 athena tidy 完成"]

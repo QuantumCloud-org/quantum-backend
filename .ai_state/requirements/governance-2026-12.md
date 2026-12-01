@@ -42,6 +42,7 @@ status: confirmed
 | D23 | 演示页（sign-up/otp/forgot-password/dashboard 随机数据）保留并标注为示例，并入 fe-4 |
 | D24 | 会话末整体审查用 Opus（用户本会话全用 Opus） |
 | D25 | package.json 名改 quantum-front（fe-4） |
+| D26 | 本轮全部调整完成后删除两仓全部测试（用户 2026-12-01）：之前各刀照常先写测试验证；收尾 cleanup 刀先跑全量做最终基线再删；tsconfig 合并为单一 tsconfig.json；be-2 不引入 ArchUnit |
 
 ## E2E 加密方案（X-1）
 - 握手：ECDH P-256（WebCrypto）→ HKDF → AES-256-GCM 会话密钥；后端存 Redis 绑定登录会话；前端仅内存，每标签页各自握手。

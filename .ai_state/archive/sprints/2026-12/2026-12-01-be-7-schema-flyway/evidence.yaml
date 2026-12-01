@@ -1,0 +1,13 @@
+sprint: "2026-12-01-be-7-schema-flyway"
+shipped: "2026-12-01T07:30:21.851Z"
+tree_sha: "0aaa3f666591b18134d1435ae13ee1874facfea9"
+review: {run: "76a7ae6a-a08a-4f4c-aab0-d815465d9c1e", verdict: "PASS"}
+final: {id: "6694bb188be5", command: "mvn -q -o -pl quantum-common/quantum-common-orm,quantum-biz-system -am test -Dtest=DataPermissionInterceptorTest,DataScopeListQueryTest -Dsurefire.failIfNoSpecifiedTests=false", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "migrations/ 目录删除，内容已在 init.sql；init.sql 无 sys_config、无 OWNER TO。验证: athena run --covers AC1,AC2,AC3 -- mvn -q -o -pl quantum-server -am test -Dtest=InitSqlContr", evidence: ["28807e205087"]}
+  - {id: AC2, text: "init.sql 中唯一性均为 `WHERE deleted = 0` 的部分唯一索引，覆盖上述 8 组；关联表 FK 存在；关键列 NOT NULL。验证: 同 AC1（InitSqlContractTest 对 init.sql 文本断言）", evidence: ["28807e205087"]}
+  - {id: AC3, text: "补齐 5 个索引，删除 2 个低选择性索引；种子部门 ancestors 与 parent 链一致（测试解析 INSERT 校验）。验证: 同 AC1", evidence: ["28807e205087"]}
+  - {id: AC4, text: "开启事务失败时已存文件被删除。验证: athena run --covers AC4 -- mvn -q -o -pl quantum-biz-system -am test -Dtest=SysFileServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false", evidence: ["d66e79613b02"]}
+  - {id: AC5, text: "缺少数据权限上下文时列表查询 fail-closed。验证: athena run --covers AC5 -- mvn -q -o -pl quantum-common/quantum-common-orm,quantum-biz-system -am test -Dtest='DataPermissionInte", evidence: ["6694bb188be5"]}
+  - {id: AC6, text: "编译通过。验证: athena run --covers AC6 -- mvn -q -o -DskipTests compile", evidence: []}
+  - {id: AC7, text: "运行时：用户在开发库导入新 init.sql 后，主 agent 启动后端验证：软删除后重建同名用户/角色/字典类型成功；数据权限列表、上传接口正常。", evidence: []}

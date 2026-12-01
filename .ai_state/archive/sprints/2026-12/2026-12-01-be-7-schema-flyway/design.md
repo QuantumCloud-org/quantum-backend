@@ -7,7 +7,7 @@ roadmap: "2026-12-governance"
 item: "be-7-schema-flyway"
 base_commit: "59f8f8b"
 review_ignore: []
-status: "paused"
+status: "active"
 resume_when: "用户导入新 init.sql 到开发库后做 AC7 运行时验证"
 paused_stage: "impl"
 ---

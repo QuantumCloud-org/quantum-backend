@@ -1,0 +1,11 @@
+sprint: "2026-12-01-be-12-file-dedupe"
+shipped: "2026-12-01T07:37:00.204Z"
+tree_sha: "35fcf4cda4e43cb89644438d5175450566ea35de"
+review: {run: "a8725228-0825-4c13-ac1e-b7320bb106bb", verdict: "CONCERNS"}
+final: {id: "92b9ed02d860", command: "mvn -q -o -DskipTests compile", kind: "build", exit: 0}
+acceptance:
+  - {id: AC1, text: "上传后 sys_file.sha256 为内容 SHA-256（小写 hex）；无 MD5 计算与 md5 列/字段。验证: athena run --covers AC1 -- mvn -q -o -pl quantum-common/quantum-common-file,quantum-biz-system,qu", evidence: ["1cc62aba0e6b"]}
+  - {id: AC2, text: "同内容重复上传不新增物理对象；同 biz 返回原记录；不同 biz 新行复用 file_path。验证: athena run --covers AC2,AC3,AC4 -- mvn -q -o -pl quantum-biz-system -am test -Dtest='SysFileServiceImplTest", evidence: ["4557e2e837e3"]}
+  - {id: AC3, text: "删除仅在无其他存活引用时删物理对象。验证: 同 AC2", evidence: ["4557e2e837e3"]}
+  - {id: AC4, text: "check/instant 只在当前用户可见范围内命中；不可见文件的哈希返回未命中。验证: 同 AC2", evidence: ["4557e2e837e3"]}
+  - {id: AC5, text: "编译。验证: athena run --covers AC5 -- mvn -q -o -DskipTests compile", evidence: ["92b9ed02d860"]}

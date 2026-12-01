@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "run": "a8725228-0825-4c13-ac1e-b7320bb106bb",
+  "scope": "implementation",
+  "base_commit": "2b81232",
+  "tree_sha": "35fcf4cda4e43cb89644438d5175450566ea35de",
+  "ignore": [],
+  "packet_sha": "75ffb971db42ccc07867ce7fb8a6630626c9f19928621adc50bc3a0f00f44fc6",
+  "ac_sha": "19387af6a3f366f5d442650d8e29c3cd5acba1f32dd163ecddcd7d0d12c5655c",
+  "output_sha": "130c78106923072896cc02e76a4324f9cf5d990bbc212772a1d294acec5ddf15",
+  "verdict": "CONCERNS",
+  "findings": [
+    {
+      "sev": "P2",
+      "loc": "quantum-biz-system/src/main/java/com/alpha/system/service/impl/SysFileServiceImpl.java:168",
+      "text": "instant 用请求里的 originalName，用副本的 extension（FileInstantRequest.java:14 只校验 @NotBlank/@Size(255)），不走 upload 的 FileUtils.validateFile 扩展名白名单。这样下载文件名的扩展名可以和内容、白名单都不一致。复现：对一个可见的 png 调 POST /system/file/instant {sha256,size,originalName:\"invoice.html\",bizType:\"attachment\",bizId:1}，会落一行 extension=png、original_name=invoice.html；之后 GET /download/{id} 返回 Content-Disposition attachment; filename*=UTF-8''invoice.html。\"权限同 upload\" 在文件名校验上没有对齐。建议校验 extName(originalName) 等于副本 extension（不区分大小写），或者过白名单校验。",
+      "tag": "security"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-biz-system/src/main/java/com/alpha/system/service/impl/SysFileServiceImpl.java:139",
+      "text": "sameContent 只按 sha256+size 匹配，不过滤 storage_type/bucket。切换存储后端（local <-> rustfs）后，再上传同内容会复用旧后端的 file_path，而本次在当前后端新写的对象会在提交后被删掉。downloadById 只用当前 fileStorageService 读，新行就下载不了。建议给 sameContent 加 storage_type（rustfs 再加 bucket）等于当前后端的条件。",
+      "tag": "other"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-biz-system/src/main/java/com/alpha/system/service/impl/SysFileServiceImpl.java:182",
+      "text": "上传判重的 findCopy 不限数据范围；按设计这样可以接受，因为上传者确实持有内容。但同 biz 命中时直接返回别人的行（他人的 originalName/uploadBy/deptId/id），上传者自己不留记录，之后按这个 id 删除会删掉对方的挂载。这是设计允许的行为，信息面很小（要先持有内容），记一笔供 fe-9 和后续数据范围收紧时参考。",
+      "tag": "security"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-biz-system/src/main/java/com/alpha/system/service/impl/SysFileServiceImpl.java:201",
+      "text": "不是本刀引入（base 已存在）：selectById/downloadById/previewById/deleteByIds 按 id 取行，完全不做数据范围判断。共享 file_path 后仍按 id 逐行处理，按行粒度没有变差。但 check/instant 的范围限制只挡住\"凭哈希获取\"这一条路，有 download 权限的用户只要知道 id 仍能读到范围外的文件。建议另开条目给按 id 的读/删补数据范围判断。",
+      "tag": "security"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-01T07:36:41.608Z"
+}

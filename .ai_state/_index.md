@@ -4,9 +4,9 @@
 version: "9.9.0"
 
 # === PACE 路由状态 ===
-path: "Feature"  # Hotfix | Bugfix | Quick | Feature | Refactor | System
-stage: "impl"  # 依赖升级切片：6ea787a 已 push；polish 补跑完成 (F1 已修 + cleanup-pass.md)，收口第二个 commit
-current_sprint_slug: "2026-12-01-be-12-file-dedupe"
+path: ""  # Hotfix | Bugfix | Quick | Feature | Refactor | System
+stage: ""  # 依赖升级切片：6ea787a 已 push；polish 补跑完成 (F1 已修 + cleanup-pass.md)，收口第二个 commit
+current_sprint_slug: ""
 current_roadmap_slug: "2026-12-governance"  # 仅 roadmap stage 期间填
 skip_polish: false                # 项目级 opt-out (默认 false)
 skip_architecture_check: false    # System/Refactor ship 前是否跳过 architecture 更新检查
@@ -15,7 +15,7 @@ harness_target_outside_repo: false # 依赖升级切片改动全在 repo 内 (ro
 
 # === 路由审议 (v9.9.0) ===
 route_confidence: 0.96            # 0-1, 入口路由审议置信度 (主 agent 审议 Step 3 写)
-route_history: ["2026-12-01 shipped 2026-12-01-be-7-schema-flyway","2026-12-01 Feature 2026-12-governance/be-12-file-dedupe","2026-12-01 shipped 2026-12-01-be-11-datascope-dept","2026-12-01 Refactor 2026-12-governance/be-11-datascope-dept","2026-12-01 System 2026-12-governance/be-7-schema-flyway","2026-12-01 shipped 2026-12-01-be-1-p0-fixes","2026-12-01 Bugfix 2026-12-governance/be-1-p0-fixes","2026-11-18 shipped 2026-11-deps-upgrade-audit","2026-11-18 System 2026-11-deps-upgrade-audit","2026-07-05 Quick: merge origin/main + local workspace, run athena-init, test, push main"]
+route_history: ["2026-12-01 shipped 2026-12-01-be-12-file-dedupe","2026-12-01 shipped 2026-12-01-be-7-schema-flyway","2026-12-01 Feature 2026-12-governance/be-12-file-dedupe","2026-12-01 shipped 2026-12-01-be-11-datascope-dept","2026-12-01 Refactor 2026-12-governance/be-11-datascope-dept","2026-12-01 System 2026-12-governance/be-7-schema-flyway","2026-12-01 shipped 2026-12-01-be-1-p0-fixes","2026-12-01 Bugfix 2026-12-governance/be-1-p0-fixes","2026-11-18 shipped 2026-11-deps-upgrade-audit","2026-11-18 System 2026-11-deps-upgrade-audit"]
 plan_model: ""                    # "" | "fable" — System/Refactor 的 plan/design 审议切 fable-5 (贵, opt-in)
 
 # === 平台与版本 ===
@@ -79,7 +79,7 @@ pointers:
   latest_requirement: "requirements/ai-capability-platform.md"
 
 # === PACE 联动字段 (v9.8.0 新, hook 自动维护) ===
-next_action: "resumed 2026-12-01-be-12-file-dedupe"
+next_action: ""
 last_subagent: "evaluator"
 last_subagent_at: "2026-07-08T09:00:20.936764Z"
 active_worktrees: []              # 2026-07-31 移除 quantum-backend-security-deps: 零 commit/零分支, pom.xml 与主 checkout 逐字节相同, 无可合并内容

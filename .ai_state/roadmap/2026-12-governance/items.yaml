@@ -111,13 +111,14 @@ items:
     done: {"after":"24e8beb","review":"d13bd908-4bf6-4f73-acc8-4fb5d300a10e"}
   - slug: be-12-file-dedupe
     title: "文件 SHA-256 去重：同内容只存一份，引用计数删除，秒传检查接口（D16）"
-    status: "active"
+    status: "done"
     sprint: "2026-12-01-be-12-file-dedupe"
     path: Feature
     depends_on: [be-7-schema-flyway]
     write_set: ["quantum-biz-system/**", "quantum-common/quantum-common-file/**"]
     ac: ["AC1 上传流式计算 SHA-256 写入 sys_file.sha256", "AC2 SHA-256+size 命中已存对象时不再写存储，新行复用 file_path；同 biz 命中直接返回已有记录", "AC3 删除记录时仅在无其他存活行引用该对象时删除物理文件", "AC4 GET /system/file/check?sha256=&size= 命中返回可复用信息，供前端秒传", "AC5 原 md5 列与 idx_sys_file_md5 及 SysFile.md5 写入删除，只留 sha256"]
     deferred: {"reason":"paused","resume_when":"be-7 ship 后立即恢复"}
+    done: {"after":"4da17a4","review":"a8725228-0825-4c13-ac1e-b7320bb106bb"}
   - slug: be-13-password-policy
     title: "首次登录强制改密 + 自助改密接口（D19）"
     status: pending
@@ -126,6 +127,14 @@ items:
     depends_on: [be-7-schema-flyway]
     write_set: ["quantum-biz-system/**", "quantum-common/quantum-common-security/**", "deploy/init.sql"]
     ac: ["AC1 用户带 pwd_reset_required 标记，初始/管理员重置后为真", "AC2 标记为真时除改密/登出/当前用户外接口返回专用错误码", "AC3 PUT /system/user/profile/password 校验旧密码+强度，成功后清标记并使其他会话失效"]
+  - slug: be-15-file-hardening
+    title: "文件按 id 读/删补数据范围 + instant 扩展名校验 + 判重限当前存储后端（be-12 review）"
+    status: pending
+    sprint: ""
+    path: Bugfix
+    depends_on: [be-12-file-dedupe]
+    write_set: ["quantum-biz-system/**"]
+    ac: ["AC1 selectById/download/preview/deleteByIds 对范围外文件返回 404 语义", "AC2 instant 的 originalName 扩展名须等于副本扩展名（忽略大小写）", "AC3 判重仅匹配同 storage_type（rustfs 同 bucket）"]
   - slug: be-14-cleanup
     title: "收尾清理：全量基线后删除全部测试与测试依赖、清理死代码与 .ai_state（D26）"
     status: pending

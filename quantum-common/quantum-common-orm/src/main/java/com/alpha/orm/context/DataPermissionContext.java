@@ -55,11 +55,6 @@ public class DataPermissionContext {
         private Long userId;
 
         /**
-         * 用户名（matchUsername 时用于 SELF 权限）
-         */
-        private String username;
-
-        /**
          * 部门 ID
          */
         private Long deptId;
@@ -83,11 +78,6 @@ public class DataPermissionContext {
          * 用户字段名（默认 create_by，用于 SELF 权限）
          */
         private String userField = "create_by";
-
-        /**
-         * userField 是否存用户名
-         */
-        private boolean matchUsername;
 
         /**
          * 表别名（多表查询时使用）

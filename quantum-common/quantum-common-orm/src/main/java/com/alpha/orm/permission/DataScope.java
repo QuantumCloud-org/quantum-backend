@@ -45,11 +45,6 @@ public @interface DataScope {
     String userField() default "create_by";
 
     /**
-     * userField 存的是用户名而非用户 ID（如操作日志 oper_name），SELF 时按用户名匹配
-     */
-    boolean matchUsername() default false;
-
-    /**
      * 表别名（多表查询时使用）
      */
     String tableAlias() default "";

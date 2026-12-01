@@ -342,7 +342,8 @@ CREATE TABLE "public"."sys_oper_log" (
   "error_msg" varchar(2000) COLLATE "pg_catalog"."default" DEFAULT ''::character varying,
   "oper_time" timestamp(6),
   "cost_time" int8 DEFAULT 0,
-  "dept_id" int8
+  "dept_id" int8,
+  "oper_user_id" int8
 )
 ;
 COMMENT ON COLUMN "public"."sys_oper_log"."oper_id" IS '日志主键';
@@ -363,6 +364,7 @@ COMMENT ON COLUMN "public"."sys_oper_log"."error_msg" IS '错误消息';
 COMMENT ON COLUMN "public"."sys_oper_log"."oper_time" IS '操作时间';
 COMMENT ON COLUMN "public"."sys_oper_log"."cost_time" IS '消耗时间（毫秒）';
 COMMENT ON COLUMN "public"."sys_oper_log"."dept_id" IS '操作时操作人所在部门ID';
+COMMENT ON COLUMN "public"."sys_oper_log"."oper_user_id" IS '操作人用户ID';
 COMMENT ON TABLE "public"."sys_oper_log" IS '操作日志表';
 
 -- ----------------------------
@@ -666,6 +668,9 @@ CREATE INDEX "idx_oper_log_dept" ON "public"."sys_oper_log" USING btree (
 );
 CREATE INDEX "idx_oper_log_user" ON "public"."sys_oper_log" USING btree (
   "oper_name" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST
+);
+CREATE INDEX "idx_oper_log_user_id" ON "public"."sys_oper_log" USING btree (
+  "oper_user_id" "pg_catalog"."int8_ops" ASC NULLS LAST
 );
 
 -- ----------------------------

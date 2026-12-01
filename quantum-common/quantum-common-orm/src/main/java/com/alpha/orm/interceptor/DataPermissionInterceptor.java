@@ -71,9 +71,8 @@ public class DataPermissionInterceptor {
                 }
             }
             case SELF -> {
-                Object self = permission.isMatchUsername() ? permission.getUsername() : permission.getUserId();
-                if (self != null) {
-                    queryWrapper.and(userColumn.eq(self));
+                if (permission.getUserId() != null) {
+                    queryWrapper.and(userColumn.eq(permission.getUserId()));
                 } else {
                     // 无用户 ID — fail-closed: 触达即拒绝而非静默放行
                     queryWrapper.and(DENY);

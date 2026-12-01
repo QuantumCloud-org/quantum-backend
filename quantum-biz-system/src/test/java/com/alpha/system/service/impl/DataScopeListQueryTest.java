@@ -173,7 +173,7 @@ class DataScopeListQueryTest {
     void selfScopeOperLogPageShowsTheUsersOwnOperations() {
         UserContext.setUser(selfUser());
 
-        assertThat(sql(operLogPageQuery(), SYS_OPER_LOG)).contains("\"sys_oper_log\".\"oper_name\" = 'alice'").doesNotContain("dept_id");
+        assertThat(sql(operLogPageQuery(), SYS_OPER_LOG)).contains("\"sys_oper_log\".\"oper_user_id\" = 9").doesNotContain("dept_id");
     }
 
     @Test

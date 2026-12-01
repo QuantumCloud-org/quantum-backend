@@ -37,10 +37,9 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
     }
 
     @Override
-    @DataScope(userField = "oper_name", matchUsername = true)
+    @DataScope(deptField = "dept_id", userField = "oper_user_id")
     public Page<SysOperLog> selectOperLogPage(SysOperLog query, LogPageQuery pageQuery) {
         QueryWrapper wrapper = buildQueryWrapper(query, pageQuery);
-        // 操作日志只记录了操作人用户名，SELF 按用户名匹配
         DataPermissionInterceptor.applyDataScope(wrapper, "");
         wrapper.orderBy(SYS_OPER_LOG.OPER_ID.desc());
         return operLogMapper.paginate(

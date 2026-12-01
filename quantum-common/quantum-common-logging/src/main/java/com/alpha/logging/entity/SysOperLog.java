@@ -57,6 +57,11 @@ public class SysOperLog implements Serializable {
     private String operName;
 
     /**
+     * 操作人用户ID
+     */
+    private Long operUserId;
+
+    /**
      * 部门名称
      */
     private String deptName;

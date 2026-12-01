@@ -43,6 +43,7 @@ class LogAspectTest {
         var entry = ((OperLogEvent) events.getFirst()).getOperLog();
         assertThat(entry.getOperName()).isEqualTo("alice");
         assertThat(entry.getDeptId()).isEqualTo(10L);
+        assertThat(entry.getOperUserId()).isEqualTo(9L);
     }
 
     @Test

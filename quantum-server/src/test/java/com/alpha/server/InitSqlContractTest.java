@@ -200,6 +200,13 @@ class InitSqlContractTest {
     }
 
     @Test
+    void operLogRecordsTheOperatorUserId() throws IOException {
+        String sql = initSql();
+        assertThat(tableBodies(sql).get("sys_oper_log")).containsPattern("\"oper_user_id\" int8");
+        assertIndexLeadsWith(sql, "sys_oper_log", "oper_user_id");
+    }
+
+    @Test
     void seedRolesBelongToTheRootDept() throws IOException {
         String sql = initSql();
         Map<String, String> ancestorsById = new LinkedHashMap<>();

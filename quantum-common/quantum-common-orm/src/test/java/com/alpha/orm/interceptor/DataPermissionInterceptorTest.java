@@ -109,32 +109,6 @@ class DataPermissionInterceptorTest {
     }
 
     @Test
-    void selfShouldMatchUsernameWhenTheOwnerColumnStoresUsernames() {
-        DataPermissionContext.DataPermission permission = permissionOf(DataScopeType.SELF);
-        permission.setUsername("alice");
-        permission.setUserField("oper_name");
-        permission.setMatchUsername(true);
-        DataPermissionContext.set(permission);
-        QueryWrapper wrapper = QueryWrapper.create().from(TABLE);
-
-        DataPermissionInterceptor.applyDataScope(wrapper, "");
-
-        assertThat(wrapper.toSQL(DbType.POSTGRE_SQL)).contains("\"oper_name\" = 'alice'");
-    }
-
-    @Test
-    void selfByUsernameWithoutUsernameShouldFailClosed() {
-        DataPermissionContext.DataPermission permission = permissionOf(DataScopeType.SELF);
-        permission.setMatchUsername(true);
-        DataPermissionContext.set(permission);
-        QueryWrapper wrapper = QueryWrapper.create().from(TABLE);
-
-        DataPermissionInterceptor.applyDataScope(wrapper, "");
-
-        assertThat(wrapper.toSQL()).contains("1 = 0");
-    }
-
-    @Test
     void selfWithNullUserIdShouldFailClosed() {
         DataPermissionContext.DataPermission permission = permissionOf(DataScopeType.SELF);
         permission.setUserId(null);

@@ -117,11 +117,9 @@ public class DataScopeAspect {
     private DataPermissionContext.DataPermission buildPermission(Long userId, DataScope scope) {
         DataPermissionContext.DataPermission permission = new DataPermissionContext.DataPermission();
         permission.setUserId(userId);
-        permission.setUsername(UserContext.getUsername());
         permission.setDeptId(UserContext.getDeptId());
         permission.setDeptField(scope.deptField());
         permission.setUserField(scope.userField());
-        permission.setMatchUsername(scope.matchUsername());
         permission.setTableAlias(scope.tableAlias());
 
         // 确定数据权限类型

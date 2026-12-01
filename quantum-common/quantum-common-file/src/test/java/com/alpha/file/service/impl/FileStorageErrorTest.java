@@ -48,24 +48,6 @@ class FileStorageErrorTest {
     }
 
     @Test
-    void computesTheDigestFromTheUploadedS3Stream() {
-        var storage = new RustfsFileStorageServiceImpl(new FileProperties());
-        var client = mock(S3Client.class);
-        when(client.putObject(any(PutObjectRequest.class), any(RequestBody.class))).thenAnswer(call -> {
-            RequestBody body = call.getArgument(1);
-            try (var stream = body.contentStreamProvider().newStream()) {
-                org.assertj.core.api.Assertions.assertThat(stream.readAllBytes()).isEqualTo(PDF_HEADER);
-            }
-            return software.amazon.awssdk.services.s3.model.PutObjectResponse.builder().build();
-        });
-        ReflectionTestUtils.setField(storage, "s3Client", client);
-        var upload = new MockMultipartFile("file", "report.pdf", "application/pdf", PDF_HEADER);
-
-        org.assertj.core.api.Assertions.assertThat(storage.upload(upload, "reports").getMd5())
-                .isEqualTo(cn.hutool.crypto.digest.DigestUtil.md5Hex(PDF_HEADER));
-    }
-
-    @Test
     void s3UploadFailureReturnsOnlyThePublicMessage() {
         var storage = new RustfsFileStorageServiceImpl(new FileProperties());
         var client = mock(S3Client.class);

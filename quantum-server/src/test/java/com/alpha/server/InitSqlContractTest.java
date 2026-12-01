@@ -228,6 +228,13 @@ class InitSqlContractTest {
     }
 
     @Test
+    void fileHasNoMd5BecauseSha256ReplacedIt() throws IOException {
+        String sql = initSql();
+        assertThat(tableBodies(sql).get("sys_file")).doesNotContain("md5");
+        assertThat(sql).doesNotContain("\"sys_file\".\"md5\"").doesNotContain("idx_sys_file_md5");
+    }
+
+    @Test
     void userHasNoOwnDataScopeBecauseRolesAreTheOnlySource() throws IOException {
         String sql = initSql();
         assertThat(tableBodies(sql).get("sys_user")).doesNotContain("data_scope");

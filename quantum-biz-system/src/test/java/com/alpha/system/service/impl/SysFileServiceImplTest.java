@@ -22,6 +22,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -40,6 +42,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class SysFileServiceImplTest {
+    private static final String SHA256 = "a".repeat(64);
     private final FileStorageService storage = mock(FileStorageService.class);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
     private final SysFileServiceImpl service = spy(new SysFileServiceImpl(storage, transactions));
@@ -88,6 +91,16 @@ class SysFileServiceImplTest {
         doReturn(true).when(service).save(any(SysFile.class));
 
         assertThat(service.upload(input, "other", 5L, "files").getDeptId()).isEqualTo(10L);
+    }
+
+    @Test
+    void uploadPersistsTheStoredContentSha256() {
+        var input = new MockMultipartFile("file", new byte[]{1});
+        when(storage.upload(input, "files")).thenReturn(stored("files/uploaded").setSha256(SHA256));
+        doReturn(true).when(service).save(any(SysFile.class));
+
+        assertThat(service.upload(input, "other", 5L, "files").getSha256()).isEqualTo(SHA256);
+        assertThat(Arrays.stream(SysFile.class.getDeclaredFields()).map(Field::getName)).doesNotContain("md5");
     }
 
     @Test

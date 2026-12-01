@@ -10,6 +10,8 @@ import com.alpha.framework.context.UserContext;
 import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -43,6 +45,17 @@ abstract class AbstractFileStorageService implements FileStorageService {
     }
 
     protected abstract FileProperties properties();
+
+    /**
+     * 写入时流式计算的内容摘要，作为 sys_file 去重键
+     */
+    protected static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     protected abstract void store(MultipartFile file, String directory, FileInfo info);
 }

@@ -204,7 +204,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
         entity.setSize(info.getSize());
         entity.setExtension(info.getExtension());
         entity.setContentType(info.getContentType());
-        entity.setMd5(info.getMd5());
+        entity.setSha256(info.getSha256());
         entity.setStorageType(info.getStorageType());
         entity.setBucket(info.getBucket());
         entity.setBizType(normalizedBiz);

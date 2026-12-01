@@ -1,6 +1,5 @@
 package com.alpha.file.service.impl;
 
-import cn.hutool.crypto.digest.DigestUtil;
 import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.framework.exception.BizException;
@@ -24,6 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.security.DigestInputStream;
+import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.net.URI;
@@ -82,7 +82,7 @@ public class RustfsFileStorageServiceImpl extends AbstractFileStorageService {
     @Override
     protected void store(MultipartFile file, String directory, FileInfo info) {
         String bucket = fileProperties.getRustfs().getBucket();
-        var digest = DigestUtil.digester("MD5").getDigest();
+        MessageDigest digest = sha256();
         ContentStreamProvider streams = ContentStreamProvider.fromInputStreamSupplier(() -> {
             digest.reset();
             try {
@@ -108,7 +108,7 @@ public class RustfsFileStorageServiceImpl extends AbstractFileStorageService {
             log.error("文件上传失败", e);
             throw new BizException("文件上传失败");
         }
-        info.setMd5(HexFormat.of().formatHex(digest.digest()));
+        info.setSha256(HexFormat.of().formatHex(digest.digest()));
         info.setStorageType("rustfs");
         info.setBucket(bucket);
         info.setUrl(buildUrl(info.getFilePath()));

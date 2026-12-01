@@ -1,7 +1,6 @@
 package com.alpha.file.service.impl;
 
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.crypto.digest.DigestUtil;
 import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.util.FileUtils;
@@ -17,6 +16,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.DigestInputStream;
+import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.Files;
@@ -42,7 +42,7 @@ public class LocalFileStorageServiceImpl extends AbstractFileStorageService {
     @Override
     protected void store(MultipartFile file, String directory, FileInfo info) {
         Path target = resolveLocation(info.getFilePath());
-        var digest = DigestUtil.digester("MD5").getDigest();
+        MessageDigest digest = sha256();
         try {
             Files.createDirectories(target.getParent());
             Path staging = Files.createTempFile(target.getParent(), "upload-", ".part");
@@ -54,7 +54,7 @@ public class LocalFileStorageServiceImpl extends AbstractFileStorageService {
             } finally {
                 Files.deleteIfExists(staging);
             }
-            info.setMd5(HexFormat.of().formatHex(digest.digest()));
+            info.setSha256(HexFormat.of().formatHex(digest.digest()));
         } catch (IOException e) {
             log.error("文件保存失败", e);
             throw new BizException("文件上传失败");

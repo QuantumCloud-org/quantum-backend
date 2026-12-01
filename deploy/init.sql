@@ -149,7 +149,6 @@ CREATE TABLE "public"."sys_file" (
   "size" int8 DEFAULT 0,
   "extension" varchar(20) COLLATE "pg_catalog"."default",
   "content_type" varchar(100) COLLATE "pg_catalog"."default",
-  "md5" varchar(32) COLLATE "pg_catalog"."default",
   "storage_type" varchar(20) COLLATE "pg_catalog"."default" DEFAULT 'local'::character varying,
   "bucket" varchar(100) COLLATE "pg_catalog"."default",
   "biz_type" varchar(50) COLLATE "pg_catalog"."default",
@@ -173,7 +172,6 @@ COMMENT ON COLUMN "public"."sys_file"."url" IS '访问URL';
 COMMENT ON COLUMN "public"."sys_file"."size" IS '文件大小（字节）';
 COMMENT ON COLUMN "public"."sys_file"."extension" IS '文件扩展名';
 COMMENT ON COLUMN "public"."sys_file"."content_type" IS 'MIME类型';
-COMMENT ON COLUMN "public"."sys_file"."md5" IS '文件MD5';
 COMMENT ON COLUMN "public"."sys_file"."storage_type" IS '存储类型（local-本地 rustfs-RustFS）';
 COMMENT ON COLUMN "public"."sys_file"."bucket" IS 'Bucket名称';
 COMMENT ON COLUMN "public"."sys_file"."biz_type" IS '业务类型';
@@ -607,9 +605,6 @@ ALTER TABLE "public"."sys_dict_type" ADD CONSTRAINT "sys_dict_type_pkey" PRIMARY
 CREATE INDEX "idx_sys_file_biz" ON "public"."sys_file" USING btree (
   "biz_type" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST,
   "biz_id" "pg_catalog"."int8_ops" ASC NULLS LAST
-);
-CREATE INDEX "idx_sys_file_md5" ON "public"."sys_file" USING btree (
-  "md5" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST
 );
 -- 非唯一：不同 biz_type/biz_id 的多行可共享同一存储对象
 CREATE INDEX "idx_sys_file_sha256" ON "public"."sys_file" USING btree ("sha256") WHERE "deleted" = 0;

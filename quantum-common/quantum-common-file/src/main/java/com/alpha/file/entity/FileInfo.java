@@ -58,9 +58,9 @@ public class FileInfo implements Serializable {
     private String contentType;
 
     /**
-     * 文件 MD5
+     * 文件内容 SHA-256（小写十六进制）
      */
-    private String md5;
+    private String sha256;
 
     /**
      * 存储类型：local / minio / oss

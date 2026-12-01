@@ -55,9 +55,9 @@ public class SysFile extends BaseEntity implements Serializable {
     private String contentType;
 
     /**
-     * 文件 MD5
+     * 文件内容 SHA-256（小写十六进制，去重键）
      */
-    private String md5;
+    private String sha256;
 
     /**
      * 存储类型（local-本地 minio-MinIO oss-阿里云）

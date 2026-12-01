@@ -7,6 +7,7 @@ import com.alpha.framework.context.UserContext;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
 import com.alpha.orm.enums.DataScopeType;
+import com.alpha.orm.interceptor.DataPermissionInterceptor;
 import com.alpha.orm.permission.DataScope;
 import com.alpha.system.domain.SysRole;
 import com.alpha.system.domain.SysUserRole;
@@ -18,7 +19,6 @@ import com.alpha.system.mapper.SysUserRoleMapper;
 import com.alpha.system.security.UserCacheRefreshEvent;
 import com.alpha.system.security.RoleDelegationPolicy;
 import com.alpha.system.service.ISysRoleService;
-import com.alpha.system.support.VisibleUsers;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
@@ -38,7 +38,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import static com.alpha.system.domain.table.SysRoleTableDef.SYS_ROLE;
-import static com.alpha.system.domain.table.SysUserTableDef.SYS_USER;
 
 /**
  * 角色服务实现
@@ -56,11 +55,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     private final RoleDelegationPolicy roleDelegation;
 
     @Override
-    @DataScope(userField = "id")
+    @DataScope
     public Page<SysRole> selectRolePage(RoleQuery query) {
         QueryWrapper wrapper = buildQueryWrapper(query);
-        // 角色表没有部门列，按创建人是否在数据范围内判定可见
-        VisibleUsers.restrict(wrapper, SYS_ROLE.CREATE_BY, SYS_USER.ID);
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
         return page(new Page<>(query.getPageNum(), query.getPageSize()), wrapper);
     }
 

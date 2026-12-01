@@ -5,12 +5,12 @@ import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.exception.BizException;
+import com.alpha.orm.interceptor.DataPermissionInterceptor;
 import com.alpha.orm.permission.DataScope;
 import com.alpha.system.domain.SysFile;
 import com.alpha.system.dto.request.SysFileQuery;
 import com.alpha.system.mapper.SysFileMapper;
 import com.alpha.system.service.ISysFileService;
-import com.alpha.system.support.VisibleUsers;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
@@ -31,7 +31,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.alpha.system.domain.table.SysFileTableDef.SYS_FILE;
-import static com.alpha.system.domain.table.SysUserTableDef.SYS_USER;
 
 /**
  * 文件管理服务实现
@@ -116,10 +115,10 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     }
 
     @Override
-    @DataScope(userField = "id")
+    @DataScope
     public Page<SysFile> selectFilePage(SysFileQuery query) {
         QueryWrapper wrapper = buildQueryWrapper(query);
-        VisibleUsers.restrict(wrapper, SYS_FILE.UPLOAD_BY, SYS_USER.ID);
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
         return page(query.getPage(), wrapper);
     }
 

@@ -7,7 +7,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import static com.alpha.system.domain.table.SysUserTableDef.SYS_USER;
 
 /**
- * 为没有 dept_id 列的表（日志、文件、角色）套用数据权限：
+ * 为没有 dept_id 列的表（登录日志）套用数据权限：
  * 把 @DataScope 条件落到 sys_user 子查询上，再按归属用户列过滤。
  * <p>
  * 调用方的 @DataScope 须声明 {@code userField = "id"}，deptField 保持默认 dept_id，

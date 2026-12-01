@@ -3,9 +3,9 @@ package com.alpha.system.service.impl;
 import com.alpha.logging.dto.LogPageQuery;
 import com.alpha.logging.entity.SysOperLog;
 import com.alpha.logging.service.ISysOperLogService;
+import com.alpha.orm.interceptor.DataPermissionInterceptor;
 import com.alpha.orm.permission.DataScope;
 import com.alpha.system.mapper.SysOperLogMapper;
-import com.alpha.system.support.VisibleUsers;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
@@ -17,7 +17,6 @@ import org.springframework.util.StringUtils;
 import java.util.List;
 
 import static com.alpha.logging.entity.table.SysOperLogTableDef.SYS_OPER_LOG;
-import static com.alpha.system.domain.table.SysUserTableDef.SYS_USER;
 
 /**
  * 操作日志 Service 实现
@@ -38,11 +37,11 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
     }
 
     @Override
-    @DataScope(userField = "id")
+    @DataScope(userField = "oper_name", matchUsername = true)
     public Page<SysOperLog> selectOperLogPage(SysOperLog query, LogPageQuery pageQuery) {
         QueryWrapper wrapper = buildQueryWrapper(query, pageQuery);
-        // 操作日志只记录了用户名，按用户名关联可见用户
-        VisibleUsers.restrict(wrapper, SYS_OPER_LOG.OPER_NAME, SYS_USER.USERNAME);
+        // 操作日志只记录了操作人用户名，SELF 按用户名匹配
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
         wrapper.orderBy(SYS_OPER_LOG.OPER_ID.desc());
         return operLogMapper.paginate(
                 Page.of(pageQuery.getPageNum(), pageQuery.getPageSize()),

@@ -61,7 +61,6 @@ import static org.mockito.Mockito.verify;
  */
 class DataScopeListQueryTest {
 
-    private static final String SCOPED_USERS = "SELECT \"id\" FROM \"sys_user\" WHERE \"sys_user\".\"dept_id\" IN (10, 11)";
     private static final String SCOPED_USERNAMES = "SELECT \"username\" FROM \"sys_user\" WHERE \"sys_user\".\"dept_id\" IN (10, 11)";
 
     @AfterEach
@@ -136,34 +135,53 @@ class DataScopeListQueryTest {
     }
 
     @Test
-    void rolePageShowsOnlyRolesCreatedByScopedUsers() {
+    void rolePageIsLimitedToScopedDepartments() {
         UserContext.setUser(deptManager());
-        var service = spy(new SysRoleServiceImpl(mock(SysRoleMapper.class), mock(SysRoleMenuMapper.class),
-                mock(SysRoleDeptMapper.class), mock(SysUserRoleMapper.class), mock(ApplicationEventPublisher.class),
-                mock(RoleDelegationPolicy.class)));
-        var captured = capturePage(service);
 
-        scoped(service).selectRolePage(new RoleQuery());
-
-        assertThat(sql(captured.get(), SYS_ROLE)).contains("\"create_by\" IN (" + SCOPED_USERS + ")");
+        assertThat(sql(rolePageQuery(), SYS_ROLE)).contains("\"sys_role\".\"dept_id\" IN (10, 11)").doesNotContain("sys_user");
     }
 
     @Test
-    void filePageShowsOnlyFilesUploadedByScopedUsers() {
-        UserContext.setUser(deptManager());
-        var service = spy(new SysFileServiceImpl(mock(FileStorageService.class), mock(PlatformTransactionManager.class)));
-        var captured = capturePage(service);
+    void selfScopeRolePageShowsRolesCreatedByTheUser() {
+        UserContext.setUser(selfUser());
 
-        scoped(service).selectFilePage(new SysFileQuery());
-
-        assertThat(sql(captured.get(), SYS_FILE)).contains("\"upload_by\" IN (" + SCOPED_USERS + ")");
+        assertThat(sql(rolePageQuery(), SYS_ROLE)).contains("\"sys_role\".\"create_by\" = 9").doesNotContain("dept_id");
     }
 
     @Test
-    void operLogPageShowsOnlyOperationsOfScopedUsers() {
+    void filePageIsLimitedToScopedDepartments() {
         UserContext.setUser(deptManager());
 
-        assertThat(sql(operLogPageQuery(), SYS_OPER_LOG)).contains("\"oper_name\" IN (" + SCOPED_USERNAMES + ")");
+        assertThat(sql(filePageQuery(), SYS_FILE)).contains("\"sys_file\".\"dept_id\" IN (10, 11)").doesNotContain("sys_user");
+    }
+
+    @Test
+    void selfScopeFilePageShowsFilesCreatedByTheUser() {
+        UserContext.setUser(selfUser());
+
+        assertThat(sql(filePageQuery(), SYS_FILE)).contains("\"sys_file\".\"create_by\" = 9").doesNotContain("dept_id");
+    }
+
+    @Test
+    void operLogPageIsLimitedToScopedDepartments() {
+        UserContext.setUser(deptManager());
+
+        assertThat(sql(operLogPageQuery(), SYS_OPER_LOG)).contains("\"sys_oper_log\".\"dept_id\" IN (10, 11)").doesNotContain("sys_user");
+    }
+
+    @Test
+    void selfScopeOperLogPageShowsTheUsersOwnOperations() {
+        UserContext.setUser(selfUser());
+
+        assertThat(sql(operLogPageQuery(), SYS_OPER_LOG)).contains("\"sys_oper_log\".\"oper_name\" = 'alice'").doesNotContain("dept_id");
+    }
+
+    @Test
+    void superAdminRoleAndFilePagesAreNotRestricted() {
+        UserContext.setUser(new LoginUser().setUserId(1L).setUsername("admin"));
+
+        assertThat(rolePageQuery().hasCondition()).isFalse();
+        assertThat(filePageQuery().hasCondition()).isFalse();
     }
 
     @Test
@@ -175,8 +193,7 @@ class DataScopeListQueryTest {
 
     @Test
     void selfScopeLimitsLogsToTheCurrentUser() {
-        UserContext.setUser(new LoginUser().setUserId(9L).setUsername("alice").setDeptId(10L)
-                .setDataScope(DataScopeType.SELF.getCode()));
+        UserContext.setUser(selfUser());
 
         assertThat(sql(loginLogPageQuery(), SYS_LOGIN_LOG))
                 .contains("\"username\" IN (SELECT \"username\" FROM \"sys_user\" WHERE \"sys_user\".\"id\" = 9)");
@@ -186,7 +203,7 @@ class DataScopeListQueryTest {
     void superAdminLogQueriesAreNotRestricted() {
         UserContext.setUser(new LoginUser().setUserId(1L).setUsername("admin"));
 
-        assertThat(sql(operLogPageQuery(), SYS_OPER_LOG)).doesNotContain("sys_user");
+        assertThat(sql(operLogPageQuery(), SYS_OPER_LOG)).doesNotContain("dept_id");
         assertThat(sql(loginLogPageQuery(), SYS_LOGIN_LOG)).doesNotContain("sys_user");
     }
 
@@ -216,8 +233,7 @@ class DataScopeListQueryTest {
 
         service.selectFilePage(new SysFileQuery());
 
-        assertThat(sql(captured.get(), SYS_FILE))
-                .containsPattern("\"upload_by\" IN \\(SELECT \"id\" FROM \"sys_user\" WHERE\\s+1 = 0\\s*\\)");
+        assertThat(sql(captured.get(), SYS_FILE)).contains("1 = 0").doesNotContain("sys_user");
     }
 
     @Test
@@ -247,6 +263,22 @@ class DataScopeListQueryTest {
         return spy(new SysUserServiceImpl(mock(SysUserMapper.class), mock(SysDeptMapper.class),
                 mock(SysUserRoleMapper.class), encoder, new SecurityProperties(), mock(ApplicationEventPublisher.class),
                 Validation.buildDefaultValidatorFactory().getValidator(), mock(RoleDelegationPolicy.class)));
+    }
+
+    private QueryWrapper rolePageQuery() {
+        var service = spy(new SysRoleServiceImpl(mock(SysRoleMapper.class), mock(SysRoleMenuMapper.class),
+                mock(SysRoleDeptMapper.class), mock(SysUserRoleMapper.class), mock(ApplicationEventPublisher.class),
+                mock(RoleDelegationPolicy.class)));
+        var captured = capturePage(service);
+        scoped(service).selectRolePage(new RoleQuery());
+        return captured.get();
+    }
+
+    private QueryWrapper filePageQuery() {
+        var service = spy(new SysFileServiceImpl(mock(FileStorageService.class), mock(PlatformTransactionManager.class)));
+        var captured = capturePage(service);
+        scoped(service).selectFilePage(new SysFileQuery());
+        return captured.get();
     }
 
     private QueryWrapper operLogPageQuery() {
@@ -287,6 +319,11 @@ class DataScopeListQueryTest {
         factory.setProxyTargetClass(true);
         factory.addAspect(new DataScopeAspect());
         return factory.getProxy();
+    }
+
+    private static LoginUser selfUser() {
+        return new LoginUser().setUserId(9L).setUsername("alice").setDeptId(10L)
+                .setDataScope(DataScopeType.SELF.getCode());
     }
 
     private static LoginUser deptManager() {

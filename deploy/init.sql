@@ -19,7 +19,7 @@
 -- ----------------------------
 -- Table structure for sys_dept
 -- ----------------------------
-DROP TABLE IF EXISTS "public"."sys_dept";
+DROP TABLE IF EXISTS "public"."sys_dept" CASCADE;
 CREATE TABLE "public"."sys_dept" (
   "id" int8 NOT NULL,
   "parent_id" int8 DEFAULT 0,
@@ -29,13 +29,13 @@ CREATE TABLE "public"."sys_dept" (
   "leader" varchar(50) COLLATE "pg_catalog"."default",
   "phone" varchar(20) COLLATE "pg_catalog"."default",
   "email" varchar(100) COLLATE "pg_catalog"."default",
-  "status" int4 DEFAULT 1,
-  "create_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
+  "status" int4 NOT NULL DEFAULT 1,
+  "create_time" timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "create_by" int8,
   "update_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
   "update_by" int8,
-  "deleted" int4 DEFAULT 0,
-  "version" int8 DEFAULT 0
+  "deleted" int4 NOT NULL DEFAULT 0,
+  "version" int8 NOT NULL DEFAULT 0
 )
 ;
 COMMENT ON COLUMN "public"."sys_dept"."id" IS '部门ID';
@@ -72,14 +72,14 @@ CREATE TABLE "public"."sys_dict_data" (
   "css_class" varchar(100) COLLATE "pg_catalog"."default" DEFAULT ''::character varying,
   "list_class" varchar(100) COLLATE "pg_catalog"."default" DEFAULT ''::character varying,
   "is_default" char(1) COLLATE "pg_catalog"."default" DEFAULT 'N'::bpchar,
-  "status" int4 DEFAULT 1,
+  "status" int4 NOT NULL DEFAULT 1,
   "remark" varchar(500) COLLATE "pg_catalog"."default",
-  "create_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
+  "create_time" timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "create_by" int8,
   "update_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
   "update_by" int8,
-  "deleted" int4 DEFAULT 0,
-  "version" int8 DEFAULT 0
+  "deleted" int4 NOT NULL DEFAULT 0,
+  "version" int8 NOT NULL DEFAULT 0
 )
 ;
 COMMENT ON COLUMN "public"."sys_dict_data"."dict_type" IS '字典类型';
@@ -123,14 +123,14 @@ CREATE TABLE "public"."sys_dict_type" (
   "id" int8 NOT NULL,
   "dict_name" varchar(100) COLLATE "pg_catalog"."default" NOT NULL,
   "dict_type" varchar(100) COLLATE "pg_catalog"."default" NOT NULL,
-  "status" int4 DEFAULT 1,
+  "status" int4 NOT NULL DEFAULT 1,
   "remark" varchar(500) COLLATE "pg_catalog"."default",
-  "create_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
+  "create_time" timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "create_by" int8,
   "update_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
   "update_by" int8,
-  "deleted" int4 DEFAULT 0,
-  "version" int8 DEFAULT 0,
+  "deleted" int4 NOT NULL DEFAULT 0,
+  "version" int8 NOT NULL DEFAULT 0,
   "business" varchar(40) COLLATE "pg_catalog"."default" DEFAULT 'admin'::character varying
 )
 ;
@@ -173,12 +173,12 @@ CREATE TABLE "public"."sys_file" (
   "biz_id" int8,
   "upload_by" int8,
   "upload_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
-  "create_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
+  "create_time" timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "create_by" int8,
   "update_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
   "update_by" int8,
-  "deleted" int4 DEFAULT 0,
-  "version" int8 DEFAULT 0
+  "deleted" int4 NOT NULL DEFAULT 0,
+  "version" int8 NOT NULL DEFAULT 0
 )
 ;
 COMMENT ON COLUMN "public"."sys_file"."original_name" IS '原始文件名';
@@ -214,7 +214,7 @@ CREATE TABLE "public"."sys_login_log" (
   "login_location" varchar(255) COLLATE "pg_catalog"."default" DEFAULT ''::character varying,
   "browser" varchar(50) COLLATE "pg_catalog"."default" DEFAULT ''::character varying,
   "os" varchar(50) COLLATE "pg_catalog"."default" DEFAULT ''::character varying,
-  "status" int4 DEFAULT 0,
+  "status" int4 NOT NULL DEFAULT 0,
   "msg" varchar(255) COLLATE "pg_catalog"."default" DEFAULT ''::character varying,
   "login_time" timestamp(6)
 )
@@ -239,7 +239,7 @@ COMMIT;
 -- ----------------------------
 -- Table structure for sys_menu
 -- ----------------------------
-DROP TABLE IF EXISTS "public"."sys_menu";
+DROP TABLE IF EXISTS "public"."sys_menu" CASCADE;
 CREATE TABLE "public"."sys_menu" (
   "id" int8 NOT NULL,
   "parent_id" int8 DEFAULT 0,
@@ -252,16 +252,16 @@ CREATE TABLE "public"."sys_menu" (
   "menu_type" char(1) COLLATE "pg_catalog"."default" DEFAULT ''::bpchar,
   "order_num" int4 DEFAULT 0,
   "visible" int4 DEFAULT 1,
-  "status" int4 DEFAULT 1,
+  "status" int4 NOT NULL DEFAULT 1,
   "is_frame" int4 DEFAULT 1,
   "is_cache" int4 DEFAULT 0,
   "remark" varchar(500) COLLATE "pg_catalog"."default",
-  "create_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
+  "create_time" timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "create_by" int8,
   "update_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
   "update_by" int8,
-  "deleted" int4 DEFAULT 0,
-  "version" int8 DEFAULT 0
+  "deleted" int4 NOT NULL DEFAULT 0,
+  "version" int8 NOT NULL DEFAULT 0
 )
 ;
 COMMENT ON COLUMN "public"."sys_menu"."id" IS '菜单ID';
@@ -351,7 +351,7 @@ CREATE TABLE "public"."sys_oper_log" (
   "oper_location" varchar(255) COLLATE "pg_catalog"."default" DEFAULT ''::character varying,
   "oper_param" text COLLATE "pg_catalog"."default",
   "json_result" text COLLATE "pg_catalog"."default",
-  "status" int4 DEFAULT 0,
+  "status" int4 NOT NULL DEFAULT 0,
   "error_msg" varchar(2000) COLLATE "pg_catalog"."default" DEFAULT ''::character varying,
   "oper_time" timestamp(6),
   "cost_time" int8 DEFAULT 0
@@ -393,21 +393,21 @@ COMMIT;
 -- ----------------------------
 -- Table structure for sys_role
 -- ----------------------------
-DROP TABLE IF EXISTS "public"."sys_role";
+DROP TABLE IF EXISTS "public"."sys_role" CASCADE;
 CREATE TABLE "public"."sys_role" (
   "id" int8 NOT NULL,
   "role_name" varchar(50) COLLATE "pg_catalog"."default" NOT NULL,
   "role_key" varchar(50) COLLATE "pg_catalog"."default" NOT NULL,
   "order_num" int4 DEFAULT 0,
   "data_scope" int4 DEFAULT 5,
-  "status" int4 DEFAULT 1,
+  "status" int4 NOT NULL DEFAULT 1,
   "remark" varchar(500) COLLATE "pg_catalog"."default",
-  "create_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
+  "create_time" timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "create_by" int8,
   "update_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
   "update_by" int8,
-  "deleted" int4 DEFAULT 0,
-  "version" int8 DEFAULT 0
+  "deleted" int4 NOT NULL DEFAULT 0,
+  "version" int8 NOT NULL DEFAULT 0
 )
 ;
 COMMENT ON COLUMN "public"."sys_role"."id" IS '角色ID';
@@ -505,15 +505,12 @@ INSERT INTO "public"."sys_role_menu" ("role_id", "menu_id") VALUES (1, 1053);
 INSERT INTO "public"."sys_role_menu" ("role_id", "menu_id") VALUES (1, 1054);
 INSERT INTO "public"."sys_role_menu" ("role_id", "menu_id") VALUES (1, 1055);
 INSERT INTO "public"."sys_role_menu" ("role_id", "menu_id") VALUES (1, 1056);
-INSERT INTO "public"."sys_role_menu" ("role_id", "menu_id") VALUES (2, 1);
-INSERT INTO "public"."sys_role_menu" ("role_id", "menu_id") VALUES (2, 100);
-INSERT INTO "public"."sys_role_menu" ("role_id", "menu_id") VALUES (2, 1000);
 COMMIT;
 
 -- ----------------------------
 -- Table structure for sys_user
 -- ----------------------------
-DROP TABLE IF EXISTS "public"."sys_user";
+DROP TABLE IF EXISTS "public"."sys_user" CASCADE;
 CREATE TABLE "public"."sys_user" (
   "id" int8 NOT NULL,
   "username" varchar(50) COLLATE "pg_catalog"."default" NOT NULL,
@@ -524,18 +521,18 @@ CREATE TABLE "public"."sys_user" (
   "avatar" varchar(255) COLLATE "pg_catalog"."default",
   "sex" int4 DEFAULT 0,
   "dept_id" int8,
-  "status" int4 DEFAULT 1,
+  "status" int4 NOT NULL DEFAULT 1,
   "data_scope" int4 DEFAULT 5,
   "login_ip" varchar(128) COLLATE "pg_catalog"."default",
   "login_date" timestamp(6),
   "remark" varchar(500) COLLATE "pg_catalog"."default",
-  "create_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
+  "create_time" timestamp(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "create_by" int8,
   "update_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
   "update_by" int8,
-  "deleted" int4 DEFAULT 0,
-  "version" int8 DEFAULT 0,
-  "login_location" varchar(255) COLLATE "pg_catalog"."default"
+  "deleted" int4 NOT NULL DEFAULT 0,
+  "version" int8 NOT NULL DEFAULT 0,
+  "login_location" varchar(255) COLLATE "pg_catalog"."default" DEFAULT ''::character varying
 )
 ;
 COMMENT ON COLUMN "public"."sys_user"."id" IS '用户ID';
@@ -590,6 +587,11 @@ CREATE INDEX "idx_sys_dept_parent" ON "public"."sys_dept" USING btree (
 );
 
 -- ----------------------------
+-- Uniques structure for table sys_dept（部分唯一索引，只约束未删除行，与 check*Unique 的 deleted = 0 语义一致）
+-- ----------------------------
+CREATE UNIQUE INDEX "uk_sys_dept_parent_name" ON "public"."sys_dept" ("parent_id", "dept_name") WHERE "deleted" = 0;
+
+-- ----------------------------
 -- Primary Key structure for table sys_dept
 -- ----------------------------
 ALTER TABLE "public"."sys_dept" ADD CONSTRAINT "sys_dept_pkey" PRIMARY KEY ("id");
@@ -607,9 +609,9 @@ CREATE INDEX "idx_dict_data_type" ON "public"."sys_dict_data" USING btree (
 ALTER TABLE "public"."sys_dict_data" ADD CONSTRAINT "sys_dict_data_pkey" PRIMARY KEY ("id");
 
 -- ----------------------------
--- Uniques structure for table sys_dict_type
+-- Uniques structure for table sys_dict_type（部分唯一索引，只约束未删除行，与 check*Unique 的 deleted = 0 语义一致）
 -- ----------------------------
-ALTER TABLE "public"."sys_dict_type" ADD CONSTRAINT "uk_sys_dict_type" UNIQUE ("dict_type");
+CREATE UNIQUE INDEX "uk_sys_dict_type" ON "public"."sys_dict_type" ("dict_type") WHERE "deleted" = 0;
 
 -- ----------------------------
 -- Primary Key structure for table sys_dict_type
@@ -655,6 +657,11 @@ CREATE INDEX "idx_sys_menu_parent" ON "public"."sys_menu" USING btree (
 );
 
 -- ----------------------------
+-- Uniques structure for table sys_menu（部分唯一索引，只约束未删除行，与 check*Unique 的 deleted = 0 语义一致）
+-- ----------------------------
+CREATE UNIQUE INDEX "uk_sys_menu_parent_name" ON "public"."sys_menu" ("parent_id", "menu_name") WHERE "deleted" = 0;
+
+-- ----------------------------
 -- Primary Key structure for table sys_menu
 -- ----------------------------
 ALTER TABLE "public"."sys_menu" ADD CONSTRAINT "sys_menu_pkey" PRIMARY KEY ("id");
@@ -681,9 +688,10 @@ CREATE INDEX "idx_oper_log_user" ON "public"."sys_oper_log" USING btree (
 ALTER TABLE "public"."sys_oper_log" ADD CONSTRAINT "sys_oper_log_pkey" PRIMARY KEY ("oper_id");
 
 -- ----------------------------
--- Uniques structure for table sys_role
+-- Uniques structure for table sys_role（部分唯一索引，只约束未删除行，与 check*Unique 的 deleted = 0 语义一致）
 -- ----------------------------
-ALTER TABLE "public"."sys_role" ADD CONSTRAINT "uk_sys_role_key" UNIQUE ("role_key");
+CREATE UNIQUE INDEX "uk_sys_role_key" ON "public"."sys_role" ("role_key") WHERE "deleted" = 0;
+CREATE UNIQUE INDEX "uk_sys_role_name" ON "public"."sys_role" ("role_name") WHERE "deleted" = 0;
 
 -- ----------------------------
 -- Primary Key structure for table sys_role
@@ -711,9 +719,11 @@ CREATE INDEX "idx_sys_user_status" ON "public"."sys_user" USING btree (
 );
 
 -- ----------------------------
--- Uniques structure for table sys_user
+-- Uniques structure for table sys_user（部分唯一索引，只约束未删除行，与 check*Unique 的 deleted = 0 语义一致）
 -- ----------------------------
-ALTER TABLE "public"."sys_user" ADD CONSTRAINT "uk_sys_user_username" UNIQUE ("username");
+CREATE UNIQUE INDEX "uk_sys_user_username" ON "public"."sys_user" ("username") WHERE "deleted" = 0;
+CREATE UNIQUE INDEX "uk_sys_user_phone" ON "public"."sys_user" ("phone") WHERE "deleted" = 0 AND "phone" IS NOT NULL AND "phone" <> '';
+CREATE UNIQUE INDEX "uk_sys_user_email" ON "public"."sys_user" ("email") WHERE "deleted" = 0 AND "email" IS NOT NULL AND "email" <> '';
 
 -- ----------------------------
 -- Primary Key structure for table sys_user
@@ -724,3 +734,13 @@ ALTER TABLE "public"."sys_user" ADD CONSTRAINT "sys_user_pkey" PRIMARY KEY ("id"
 -- Primary Key structure for table sys_user_role
 -- ----------------------------
 ALTER TABLE "public"."sys_user_role" ADD CONSTRAINT "sys_user_role_pkey" PRIMARY KEY ("user_id", "role_id");
+
+-- ----------------------------
+-- Foreign Keys structure（关联行随主表物理删除级联清理；软删除不触发）
+-- ----------------------------
+ALTER TABLE "public"."sys_user_role" ADD CONSTRAINT "fk_sys_user_role_user_id" FOREIGN KEY ("user_id") REFERENCES "public"."sys_user" ("id") ON DELETE CASCADE;
+ALTER TABLE "public"."sys_user_role" ADD CONSTRAINT "fk_sys_user_role_role_id" FOREIGN KEY ("role_id") REFERENCES "public"."sys_role" ("id") ON DELETE CASCADE;
+ALTER TABLE "public"."sys_role_menu" ADD CONSTRAINT "fk_sys_role_menu_role_id" FOREIGN KEY ("role_id") REFERENCES "public"."sys_role" ("id") ON DELETE CASCADE;
+ALTER TABLE "public"."sys_role_menu" ADD CONSTRAINT "fk_sys_role_menu_menu_id" FOREIGN KEY ("menu_id") REFERENCES "public"."sys_menu" ("id") ON DELETE CASCADE;
+ALTER TABLE "public"."sys_role_dept" ADD CONSTRAINT "fk_sys_role_dept_role_id" FOREIGN KEY ("role_id") REFERENCES "public"."sys_role" ("id") ON DELETE CASCADE;
+ALTER TABLE "public"."sys_role_dept" ADD CONSTRAINT "fk_sys_role_dept_dept_id" FOREIGN KEY ("dept_id") REFERENCES "public"."sys_dept" ("id") ON DELETE CASCADE;

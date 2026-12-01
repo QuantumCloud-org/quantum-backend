@@ -7,9 +7,9 @@ import com.alpha.orm.permission.SystemDataScopeContext;
 import com.alpha.framework.context.UserContext;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
-import org.aspectj.lang.annotation.After;
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.core.annotation.AnnotationUtils;
@@ -37,7 +37,7 @@ import java.util.Set;
  * 工作原理：
  * 1. 切面在方法执行前设置 DataPermissionContext
  * 2. 业务代码调用 DataPermissionInterceptor.applyDataScope() 读取上下文并注入 QueryWrapper 条件
- * 3. 切面在方法执行后清理 DataPermissionContext
+ * 3. 切面在方法执行后恢复外层 DataPermissionContext（无外层时清理）
  */
 @Slf4j
 @Aspect
@@ -49,7 +49,25 @@ public class DataScopeAspect {
     public void dataScopePointCut() {
     }
 
-    @Before("dataScopePointCut()")
+    /**
+     * 嵌套的 @DataScope 调用结束后恢复外层上下文，而不是直接清空，
+     * 否则外层方法在内层调用之后的查询会丢失数据权限。
+     */
+    @Around("dataScopePointCut()")
+    public Object around(ProceedingJoinPoint point) throws Throwable {
+        DataPermissionContext.DataPermission previous = DataPermissionContext.get();
+        before(point);
+        try {
+            return point.proceed();
+        } finally {
+            if (previous == null) {
+                DataPermissionContext.clear();
+            } else {
+                DataPermissionContext.set(previous);
+            }
+        }
+    }
+
     public void before(JoinPoint point) {
         DataScope scope = getDataScope(point);
         if (scope == null) {
@@ -91,11 +109,6 @@ public class DataScopeAspect {
         log.debug("数据权限设置 | User: {} | Type: {} | DeptId: {} | DeptIds: {}",
                 userId, permission.getDataScopeType(),
                 permission.getDeptId(), permission.getDeptIds());
-    }
-
-    @After("dataScopePointCut()")
-    public void after() {
-        DataPermissionContext.clear();
     }
 
     /**

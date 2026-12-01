@@ -12,8 +12,11 @@ import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -92,6 +95,50 @@ class DataScopeAspectTest {
         DataPermissionContext.DataPermission permission = DataPermissionContext.get();
         assertThat(permission).isNotNull();
         assertThat(permission.getDataScopeType()).isEqualTo(DataScopeType.ALL);
+    }
+
+    @Test
+    void nestedCallRestoresTheOuterContextAndClearsItAfterTheOutermostCall() {
+        UserContext.setUser(new LoginUser().setUserId(9L).setDeptId(10L).setDataScope(DataScopeType.CUSTOM.getCode()));
+        Inner inner = proxied(new Inner());
+        Outer outer = proxied(new Outer(inner));
+
+        List<DataScopeType> seen = outer.call();
+
+        assertThat(seen).containsExactly(DataScopeType.DEPT_AND_CHILD, DataScopeType.SELF, DataScopeType.DEPT_AND_CHILD);
+        assertThat(DataPermissionContext.get()).isNull();
+    }
+
+    private static <T> T proxied(T target) {
+        AspectJProxyFactory factory = new AspectJProxyFactory(target);
+        factory.setProxyTargetClass(true);
+        factory.addAspect(new DataScopeAspect());
+        return factory.getProxy();
+    }
+
+    static class Inner {
+        @DataScope(type = DataScopeType.SELF)
+        public DataScopeType call() {
+            return DataPermissionContext.get().getDataScopeType();
+        }
+    }
+
+    static class Outer {
+        private final Inner inner;
+
+        Outer(Inner inner) {
+            this.inner = inner;
+        }
+
+        @DataScope(type = DataScopeType.DEPT_AND_CHILD)
+        public List<DataScopeType> call() {
+            List<DataScopeType> seen = new ArrayList<>();
+            seen.add(DataPermissionContext.get().getDataScopeType());
+            seen.add(inner.call());
+            DataPermissionContext.DataPermission after = DataPermissionContext.get();
+            seen.add(after == null ? null : after.getDataScopeType());
+            return seen;
+        }
     }
 
     private JoinPoint joinPointFor(String methodName) throws NoSuchMethodException {

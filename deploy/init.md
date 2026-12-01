@@ -24,3 +24,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO 用户名;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO 用户名;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON FUNCTIONS TO 用户名;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TYPES TO 用户名;
+
+-- 7. 以 用户名 身份导入表结构与种子数据（表 owner 即导入用户）
+-- deploy/init.sql 是唯一 schema 源，不提供增量迁移；重复导入会 DROP 重建全部表并重置种子数据
+\i deploy/init.sql

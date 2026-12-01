@@ -17,40 +17,6 @@
 
 
 -- ----------------------------
--- Table structure for sys_config
--- ----------------------------
-DROP TABLE IF EXISTS "public"."sys_config";
-CREATE TABLE "public"."sys_config" (
-  "id" int8 NOT NULL,
-  "config_name" varchar(100) COLLATE "pg_catalog"."default" NOT NULL,
-  "config_key" varchar(100) COLLATE "pg_catalog"."default" NOT NULL,
-  "config_value" varchar(500) COLLATE "pg_catalog"."default",
-  "config_type" char(1) COLLATE "pg_catalog"."default" DEFAULT 'N'::bpchar,
-  "remark" varchar(500) COLLATE "pg_catalog"."default",
-  "create_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
-  "create_by" int8,
-  "update_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
-  "update_by" int8,
-  "deleted" int4 DEFAULT 0,
-  "version" int8 DEFAULT 0
-)
-;
-ALTER TABLE "public"."sys_config" OWNER TO "admin";
-COMMENT ON COLUMN "public"."sys_config"."id" IS '参数主键';
-COMMENT ON COLUMN "public"."sys_config"."config_name" IS '参数名称';
-COMMENT ON COLUMN "public"."sys_config"."config_key" IS '参数键名';
-COMMENT ON COLUMN "public"."sys_config"."config_value" IS '参数键值';
-COMMENT ON COLUMN "public"."sys_config"."config_type" IS '系统内置（Y-是 N-否）';
-COMMENT ON COLUMN "public"."sys_config"."remark" IS '备注';
-COMMENT ON TABLE "public"."sys_config" IS '系统参数配置表';
-
--- ----------------------------
--- Records of sys_config
--- ----------------------------
-BEGIN;
-COMMIT;
-
--- ----------------------------
 -- Table structure for sys_dept
 -- ----------------------------
 DROP TABLE IF EXISTS "public"."sys_dept";
@@ -72,7 +38,6 @@ CREATE TABLE "public"."sys_dept" (
   "version" int8 DEFAULT 0
 )
 ;
-ALTER TABLE "public"."sys_dept" OWNER TO "admin";
 COMMENT ON COLUMN "public"."sys_dept"."id" IS '部门ID';
 COMMENT ON COLUMN "public"."sys_dept"."parent_id" IS '父部门ID';
 COMMENT ON COLUMN "public"."sys_dept"."ancestors" IS '祖级列表';
@@ -117,7 +82,6 @@ CREATE TABLE "public"."sys_dict_data" (
   "version" int8 DEFAULT 0
 )
 ;
-ALTER TABLE "public"."sys_dict_data" OWNER TO "admin";
 COMMENT ON COLUMN "public"."sys_dict_data"."dict_type" IS '字典类型';
 COMMENT ON COLUMN "public"."sys_dict_data"."dict_label" IS '字典标签';
 COMMENT ON COLUMN "public"."sys_dict_data"."dict_value" IS '字典值';
@@ -170,7 +134,6 @@ CREATE TABLE "public"."sys_dict_type" (
   "business" varchar(40) COLLATE "pg_catalog"."default" DEFAULT 'admin'::character varying
 )
 ;
-ALTER TABLE "public"."sys_dict_type" OWNER TO "admin";
 COMMENT ON COLUMN "public"."sys_dict_type"."dict_name" IS '字典名称';
 COMMENT ON COLUMN "public"."sys_dict_type"."dict_type" IS '字典类型';
 COMMENT ON COLUMN "public"."sys_dict_type"."status" IS '状态（0-停用，1-正常）';
@@ -218,7 +181,6 @@ CREATE TABLE "public"."sys_file" (
   "version" int8 DEFAULT 0
 )
 ;
-ALTER TABLE "public"."sys_file" OWNER TO "admin";
 COMMENT ON COLUMN "public"."sys_file"."original_name" IS '原始文件名';
 COMMENT ON COLUMN "public"."sys_file"."storage_name" IS '存储文件名';
 COMMENT ON COLUMN "public"."sys_file"."file_path" IS '文件路径';
@@ -257,7 +219,6 @@ CREATE TABLE "public"."sys_login_log" (
   "login_time" timestamp(6)
 )
 ;
-ALTER TABLE "public"."sys_login_log" OWNER TO "admin";
 COMMENT ON COLUMN "public"."sys_login_log"."info_id" IS '日志主键';
 COMMENT ON COLUMN "public"."sys_login_log"."username" IS '用户账号';
 COMMENT ON COLUMN "public"."sys_login_log"."ipaddr" IS '登录IP';
@@ -303,7 +264,6 @@ CREATE TABLE "public"."sys_menu" (
   "version" int8 DEFAULT 0
 )
 ;
-ALTER TABLE "public"."sys_menu" OWNER TO "admin";
 COMMENT ON COLUMN "public"."sys_menu"."id" IS '菜单ID';
 COMMENT ON COLUMN "public"."sys_menu"."parent_id" IS '父菜单ID';
 COMMENT ON COLUMN "public"."sys_menu"."menu_name" IS '菜单名称';
@@ -397,7 +357,6 @@ CREATE TABLE "public"."sys_oper_log" (
   "cost_time" int8 DEFAULT 0
 )
 ;
-ALTER TABLE "public"."sys_oper_log" OWNER TO "admin";
 COMMENT ON COLUMN "public"."sys_oper_log"."oper_id" IS '日志主键';
 COMMENT ON COLUMN "public"."sys_oper_log"."title" IS '模块标题';
 COMMENT ON COLUMN "public"."sys_oper_log"."business_type" IS '业务类型（0-其它 1-新增 2-修改 3-删除 4-授权 5-导出 6-导入 7-强退 8-清空）';
@@ -451,7 +410,6 @@ CREATE TABLE "public"."sys_role" (
   "version" int8 DEFAULT 0
 )
 ;
-ALTER TABLE "public"."sys_role" OWNER TO "admin";
 COMMENT ON COLUMN "public"."sys_role"."id" IS '角色ID';
 COMMENT ON COLUMN "public"."sys_role"."role_name" IS '角色名称';
 COMMENT ON COLUMN "public"."sys_role"."role_key" IS '角色标识';
@@ -477,7 +435,6 @@ CREATE TABLE "public"."sys_role_dept" (
   "dept_id" int8 NOT NULL
 )
 ;
-ALTER TABLE "public"."sys_role_dept" OWNER TO "admin";
 COMMENT ON TABLE "public"."sys_role_dept" IS '角色部门关联表（数据权限）';
 
 -- ----------------------------
@@ -495,7 +452,6 @@ CREATE TABLE "public"."sys_role_menu" (
   "menu_id" int8 NOT NULL
 )
 ;
-ALTER TABLE "public"."sys_role_menu" OWNER TO "admin";
 COMMENT ON TABLE "public"."sys_role_menu" IS '角色菜单关联表';
 
 -- ----------------------------
@@ -582,7 +538,6 @@ CREATE TABLE "public"."sys_user" (
   "login_location" varchar(255) COLLATE "pg_catalog"."default"
 )
 ;
-ALTER TABLE "public"."sys_user" OWNER TO "admin";
 COMMENT ON COLUMN "public"."sys_user"."id" IS '用户ID';
 COMMENT ON COLUMN "public"."sys_user"."username" IS '用户名';
 COMMENT ON COLUMN "public"."sys_user"."password" IS '密码';
@@ -618,7 +573,6 @@ CREATE TABLE "public"."sys_user_role" (
   "role_id" int8 NOT NULL
 )
 ;
-ALTER TABLE "public"."sys_user_role" OWNER TO "admin";
 COMMENT ON TABLE "public"."sys_user_role" IS '用户角色关联表';
 
 -- ----------------------------
@@ -627,16 +581,6 @@ COMMENT ON TABLE "public"."sys_user_role" IS '用户角色关联表';
 BEGIN;
 INSERT INTO "public"."sys_user_role" ("user_id", "role_id") VALUES (1, 1);
 COMMIT;
-
--- ----------------------------
--- Uniques structure for table sys_config
--- ----------------------------
-ALTER TABLE "public"."sys_config" ADD CONSTRAINT "uk_sys_config_key" UNIQUE ("config_key");
-
--- ----------------------------
--- Primary Key structure for table sys_config
--- ----------------------------
-ALTER TABLE "public"."sys_config" ADD CONSTRAINT "sys_config_pkey" PRIMARY KEY ("id");
 
 -- ----------------------------
 -- Indexes structure for table sys_dept

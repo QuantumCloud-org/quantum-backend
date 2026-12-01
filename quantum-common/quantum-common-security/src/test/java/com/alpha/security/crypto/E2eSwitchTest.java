@@ -57,6 +57,14 @@ class E2eSwitchTest {
     }
 
     @Test
+    void propertiesToStringNeverContainsTheSigningKey() {
+        var properties = new E2eProperties();
+        properties.setSigningPrivateKey("MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg-secret");
+
+        assertThat(properties.toString()).doesNotContain("secret").doesNotContain("MIGHAgEA");
+    }
+
+    @Test
     void prodWithoutSigningKeyFailsToStart() {
         assertThatThrownBy(() -> new E2eCryptoService(new LocalCacheClient(), new E2eProperties(), prod()))
                 .isInstanceOf(IllegalStateException.class)

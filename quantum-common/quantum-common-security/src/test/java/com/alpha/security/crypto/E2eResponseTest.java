@@ -101,6 +101,77 @@ class E2eResponseTest {
     }
 
     @Test
+    void oversizedResponseBecomesAnEncryptedSystemError() throws Exception {
+        fx.properties.setMaxResponseBytes(1024);
+        var request = fx.encrypted("GET", "/system/user/export-json", null, null);
+
+        var response = send(request, (req, res) -> {
+            res.getWriter().write("{\"secret\":\"" + "x".repeat(1024) + "\"}");
+        });
+
+        assertThat(response.getStatus()).isEqualTo(500);
+        assertThat(response.getContentAsString()).doesNotContain("secret");
+        String plaintext = fx.decrypt(response, E2eFixture.nonceOf(request));
+        assertThat(plaintext).contains("\"code\":" + ResultCode.SYSTEM_ERROR.getCode()).doesNotContain("secret");
+    }
+
+    @Test
+    void responseAtTheCapIsDelivered() throws Exception {
+        fx.properties.setMaxResponseBytes(1024);
+        var request = fx.encrypted("GET", "/system/user/list", null, null);
+        String body = "{\"a\":\"" + "x".repeat(1024 - 8) + "\"}";
+
+        var response = send(request, (req, res) -> res.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8)));
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(fx.decrypt(response, E2eFixture.nonceOf(request))).isEqualTo(body);
+    }
+
+    @Test
+    void responseCapDefaultsToEightMegabytes() {
+        assertThat(new E2eProperties().getMaxResponseBytes()).isEqualTo(8 * 1024 * 1024);
+    }
+
+    @Test
+    void errorThrownDownstreamIsWrittenEncryptedBeforeItPropagates() throws Exception {
+        var request = fx.encrypted("GET", "/system/user/list", null, null);
+        var response = new MockHttpServletResponse();
+
+        assertThatThrownBy(() -> fx.filter.doFilter(request, response, (req, res) -> {
+            res.getWriter().write("{\"partial\":");
+            throw new StackOverflowError("deep");
+        })).isInstanceOf(StackOverflowError.class);
+
+        assertThat(response.getStatus()).isEqualTo(500);
+        assertThat(response.isCommitted()).isTrue();
+        String plaintext = fx.decrypt(response, E2eFixture.nonceOf(request));
+        assertThat(plaintext).contains("\"code\":" + ResultCode.SYSTEM_ERROR.getCode()).doesNotContain("partial").doesNotContain("deep");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {302, 301, 307})
+    void redirectIsEncryptedWithoutAPlaintextLocation(int status) throws Exception {
+        var request = fx.encrypted("GET", "/system/user/list", null, null);
+        String location = "https://app.example.com/next?token=abc";
+
+        var response = send(request, (req, res) -> {
+            var http = (HttpServletResponse) res;
+            if (status == 302) {
+                http.sendRedirect(location);
+            } else {
+                http.sendRedirect(location, status);
+            }
+        });
+
+        assertThat(response.getStatus()).isEqualTo(status);
+        assertThat(response.getHeader("Location")).isNull();
+        assertThat(response.getRedirectedUrl()).isNull();
+        assertThat(response.getContentAsString()).doesNotContain("token=abc");
+        assertThat(fx.decrypt(response, E2eFixture.nonceOf(request)))
+                .contains("\"code\":" + status).contains("\"data\":\"" + location + "\"");
+    }
+
+    @Test
     void emptyBodyIsStillEncrypted() throws Exception {
         var request = fx.encrypted("POST", "/auth/logout", null, null);
 
@@ -135,6 +206,7 @@ class E2eResponseTest {
             "/error", "/auth/captcha"})
     void whitelistedPathsStayPlaintext(String path) throws Exception {
         var request = new MockHttpServletRequest("POST", path);
+        request.setServletPath(path);
         var called = new AtomicBoolean();
 
         var response = send(request, (req, res) -> {
@@ -151,11 +223,68 @@ class E2eResponseTest {
     void whitelistIsMatchedWithoutTheContextPath() throws Exception {
         var request = new MockHttpServletRequest("POST", "/api/crypto/handshake");
         request.setContextPath("/api");
+        request.setServletPath("/crypto/handshake");
         var called = new AtomicBoolean();
 
         send(request, (req, res) -> called.set(true));
 
         assertThat(called).isTrue();
+    }
+
+    /** 白名单按容器规范化后的 servletPath + pathInfo 匹配，与实际路由目标一致。 */
+    @Test
+    void whitelistIsMatchedOnTheNormalizedServletPath() throws Exception {
+        var request = new MockHttpServletRequest("POST", "/%63rypto/handshake");
+        request.setServletPath("/crypto/handshake");
+        var called = new AtomicBoolean();
+
+        send(request, (req, res) -> called.set(true));
+
+        assertThat(called).isTrue();
+    }
+
+    @Test
+    void rawUriOutsideTheWhitelistDoesNotLeakIntoIt() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/crypto/x");
+        request.setServletPath("/system/user/list");
+        var called = new AtomicBoolean();
+
+        var response = send(request, (req, res) -> called.set(true));
+
+        assertThat(called).isFalse();
+        assertThat(response.getContentAsString()).contains("\"code\":" + ResultCode.E2E_REQUIRED.getCode());
+    }
+
+    /** 非规范 URI 在白名单判断之前直接拒绝（不依赖 StrictHttpFirewall 的配置）。 */
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "/crypto/..;/system/user/list", "/crypto;x=1/handshake", "/crypto/%2e%2e/system/user/list",
+            "/crypto/%2E%2E/system/user/list", "/crypto%2fhandshake", "/crypto%2F..%2Fsystem", "/crypto/%5c../system",
+            "/crypto/%5C../system", "//crypto/handshake", "/crypto//handshake", "/crypto/./handshake",
+            "/crypto/../system/user/list", "/crypto/.."})
+    void nonNormalizedUriIsRejectedBeforeTheWhitelist(String uri) throws Exception {
+        var request = new MockHttpServletRequest("GET", uri);
+        request.setServletPath("/crypto/handshake");
+        var called = new AtomicBoolean();
+
+        var response = send(request, (req, res) -> called.set(true));
+
+        assertThat(called).isFalse();
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getHeader("X-E2E")).isNull();
+        assertThat(response.getContentAsString()).contains("\"code\":" + ResultCode.E2E_INVALID.getCode());
+    }
+
+    @Test
+    void nonNormalizedUriIsRejectedEvenWhenEncrypted() throws Exception {
+        var request = fx.encrypted("GET", "/system/user/list", null, null);
+        request.setRequestURI("/crypto/..;/system/user/list");
+        var called = new AtomicBoolean();
+
+        var response = send(request, (req, res) -> called.set(true));
+
+        assertThat(called).isFalse();
+        assertThat(response.getContentAsString()).contains("\"code\":" + ResultCode.E2E_INVALID.getCode());
     }
 
     @ParameterizedTest
@@ -166,7 +295,10 @@ class E2eResponseTest {
     void everythingElseMustBeEncrypted(String path) throws Exception {
         var called = new AtomicBoolean();
 
-        var response = send(new MockHttpServletRequest("GET", path), (req, res) -> called.set(true));
+        var request = new MockHttpServletRequest("GET", path);
+        request.setServletPath(path);
+
+        var response = send(request, (req, res) -> called.set(true));
 
         assertThat(called).isFalse();
         assertThat(response.getContentAsString()).contains("\"code\":" + ResultCode.E2E_REQUIRED.getCode());

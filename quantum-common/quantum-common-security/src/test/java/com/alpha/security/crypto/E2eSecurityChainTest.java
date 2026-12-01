@@ -15,6 +15,8 @@ import com.alpha.security.handler.AuthenticationEntryPointImpl;
 import com.alpha.security.handler.LogoutSuccessHandlerImpl;
 import com.alpha.security.token.TokenService;
 import jakarta.servlet.Filter;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.access.ExceptionTranslationFilter;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
+import org.springframework.security.web.firewall.FirewalledRequest;
+import org.springframework.security.web.firewall.HttpFirewall;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.filter.CorsFilter;
 import tools.jackson.databind.json.JsonMapper;
@@ -108,6 +112,7 @@ class E2eSecurityChainTest {
     @Test
     void handshakeIsAnonymousAndPlaintext() throws Exception {
         var request = new MockHttpServletRequest("POST", "/crypto/handshake");
+        request.setServletPath("/crypto/handshake");
         request.setContentType("application/json");
         request.setContent("{\"v\":1,\"clientPub\":\"x\"}".getBytes());
         var response = new MockHttpServletResponse();
@@ -118,6 +123,54 @@ class E2eSecurityChainTest {
         assertThat(terminal.getRequest()).isNotNull();
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(response.getHeader("X-E2E")).isNull();
+    }
+
+    /** 回归：默认 StrictHttpFirewall 先拒绝 `..;` 路径，不会以明文到达下游。 */
+    @Test
+    void pathParameterTraversalIsRefusedByTheChain() throws Exception {
+        var response = new MockHttpServletResponse();
+        var terminal = new MockFilterChain();
+
+        chain().doFilter(traversal(), response, terminal);
+
+        assertThat(terminal.getRequest()).isNull();
+        assertThat(response.getStatus()).isEqualTo(400);
+    }
+
+    /** 回归：即使防火墙被放宽，E2E 过滤器也独立拒绝非规范 URI，不会按 /crypto/** 白名单明文放行。 */
+    @Test
+    void pathParameterTraversalIsRefusedEvenWithARelaxedFirewall() throws Exception {
+        context.getBean(FilterChainProxy.class).setFirewall(new HttpFirewall() {
+            @Override
+            public FirewalledRequest getFirewalledRequest(HttpServletRequest request) {
+                return new FirewalledRequest(request) {
+                    @Override
+                    public void reset() {
+                    }
+                };
+            }
+
+            @Override
+            public HttpServletResponse getFirewalledResponse(HttpServletResponse response) {
+                return response;
+            }
+        });
+        var response = new MockHttpServletResponse();
+        var terminal = new MockFilterChain();
+
+        chain().doFilter(traversal(), response, terminal);
+
+        assertThat(terminal.getRequest()).isNull();
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getHeader("X-E2E")).isNull();
+        assertThat(response.getContentAsString()).contains("\"code\":" + ResultCode.E2E_INVALID.getCode());
+    }
+
+    /** Tomcat 对 `/crypto/..;/system/user/list` 去掉路径参数并规范化后路由到 /system/user/list。 */
+    private static MockHttpServletRequest traversal() {
+        var request = new MockHttpServletRequest("GET", "/crypto/..;/system/user/list");
+        request.setServletPath("/system/user/list");
+        return request;
     }
 
     private Filter chain() {

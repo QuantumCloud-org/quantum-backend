@@ -21,25 +21,27 @@ import java.util.concurrent.TimeUnit;
 @ConditionalOnProperty(name = "cache.mode", havingValue = "local")
 public class LocalCacheClient implements CacheClient {
 
+    private static final Expiry<String, Entry> PER_ENTRY_TTL = new Expiry<>() {
+        @Override
+        public long expireAfterCreate(String key, Entry entry, long now) {
+            return remaining(entry, now);
+        }
+
+        @Override
+        public long expireAfterUpdate(String key, Entry entry, long now, long duration) {
+            return remaining(entry, now);
+        }
+
+        @Override
+        public long expireAfterRead(String key, Entry entry, long now, long duration) {
+            return duration;
+        }
+    };
+
     private final Cache<String, Entry> cache = Caffeine.newBuilder()
             .maximumSize(50_000)
             .scheduler(Scheduler.systemScheduler())
-            .expireAfter(new Expiry<String, Entry>() {
-                @Override
-                public long expireAfterCreate(String key, Entry entry, long now) {
-                    return remaining(entry, now);
-                }
-
-                @Override
-                public long expireAfterUpdate(String key, Entry entry, long now, long duration) {
-                    return remaining(entry, now);
-                }
-
-                @Override
-                public long expireAfterRead(String key, Entry entry, long now, long duration) {
-                    return duration;
-                }
-            })
+            .expireAfter(PER_ENTRY_TTL)
             .build();
 
     private final Cache<String, TokenBucket> limiters = Caffeine.newBuilder()
@@ -50,6 +52,12 @@ public class LocalCacheClient implements CacheClient {
 
     // Generation loss invalidates the affected sessions. Keep it independent of general cache traffic.
     private final Cache<String, Entry> sessionGenerations = Caffeine.newBuilder().maximumSize(50_000).build();
+
+    // An evicted or admission-rejected E2E nonce reopens replay within its TTL. Nonces only leave by expiry.
+    private final Cache<String, Entry> nonces = Caffeine.newBuilder()
+            .scheduler(Scheduler.systemScheduler())
+            .expireAfter(PER_ENTRY_TTL)
+            .build();
 
     @Override
     public <T> void set(String key, T value, Duration ttl) {
@@ -221,6 +229,9 @@ public class LocalCacheClient implements CacheClient {
     }
 
     private Cache<String, Entry> store(String key) {
+        if (key.startsWith(CacheKeyConstant.CRYPTO_NONCE)) {
+            return nonces;
+        }
         return key.startsWith(CacheKeyConstant.AUTH_SESSION_GENERATION) ? sessionGenerations : cache;
     }
 

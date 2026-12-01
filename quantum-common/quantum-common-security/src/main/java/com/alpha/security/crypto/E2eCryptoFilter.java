@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 应用层端到端加密过滤器（线协议 v1）
@@ -48,7 +49,7 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
     /** 密文体上限（明文 2MB 上限由 RequestWrapperFilter 负责） */
     static final int MAX_CIPHERTEXT_BYTES = 3 * 1024 * 1024;
 
-    /** 按去掉 context-path 的请求 URI 匹配（与 PasswordChangeRequiredFilter 相同的规范化方式） */
+    /** 按容器规范化后的 servletPath + pathInfo 匹配（即实际路由目标）；非规范的原始 URI 在匹配之前已被拒绝 */
     static final List<String> PLAINTEXT_PATHS = List.of(
             "/crypto/**",
             "/system/file/upload",
@@ -86,6 +87,10 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+        if (isNonNormalized(request.getRequestURI())) {
+            reject(request, response, HttpServletResponse.SC_BAD_REQUEST, ResultCode.E2E_INVALID.getCode(), ResultCode.E2E_INVALID.getMessage());
+            return;
+        }
         if (request.getHeader(HEADER_KID) == null) {
             reject(request, response, HttpServletResponse.SC_BAD_REQUEST, ResultCode.E2E_REQUIRED.getCode(), ResultCode.E2E_REQUIRED.getMessage());
             return;
@@ -100,12 +105,23 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
             reject(request, response, ResultCode.CONTENT_TOO_LARGE.getCode(), ResultCode.CONTENT_TOO_LARGE.getCode(), ResultCode.CONTENT_TOO_LARGE.getMessage());
             return;
         }
-        E2eResponseWrapper wrapped = new E2eResponseWrapper(response, jsonWriter);
+        E2eResponseWrapper wrapped = new E2eResponseWrapper(response, jsonWriter, properties.getMaxResponseBytes());
         try {
             filterChain.doFilter(verified.request(), wrapped);
         } catch (IOException | ServletException | RuntimeException e) {
             // 不交给容器错误页（/error 会明文写出），改写为加密的系统错误
             log.error("【E2E】加密请求处理异常 | {} {}", request.getMethod(), request.getRequestURI(), e);
+            wrapped.failWithSystemError();
+        } catch (Error e) {
+            // Error 仍交给容器，但先写出并提交加密的系统错误，容器无法再明文写出错误页
+            log.error("【E2E】加密请求处理错误 | {} {}", request.getMethod(), request.getRequestURI(), e);
+            wrapped.failWithSystemError();
+            writeEncrypted(request, response, wrapped, verified);
+            response.flushBuffer();
+            throw e;
+        }
+        if (wrapped.overflowed()) {
+            log.error("【E2E】响应超过加密缓冲上限 {} 字节 | {} {}", properties.getMaxResponseBytes(), request.getMethod(), request.getRequestURI());
             wrapped.failWithSystemError();
         }
         writeEncrypted(request, response, wrapped, verified);
@@ -116,8 +132,26 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
         if (!properties.isEnabled()) {
             return true;
         }
-        String path = path(request);
+        if (isNonNormalized(request.getRequestURI())) {
+            return false;
+        }
+        String path = normalizedPath(request);
         return PLAINTEXT_PATHS.stream().anyMatch(pattern -> PATH_MATCHER.match(pattern, path));
+    }
+
+    /**
+     * 原始 URI 含路径参数、编码分隔符/点、空段或点段时，容器的路由目标可能与原始 URI 不同（如 /crypto/..;/system/user/list），
+     * 一律拒绝，不依赖 StrictHttpFirewall 的配置。
+     */
+    static boolean isNonNormalized(String uri) {
+        String lower = uri.toLowerCase(Locale.ROOT);
+        return lower.contains(";") || lower.contains("%2f") || lower.contains("%5c") || lower.contains("%2e")
+                || lower.contains("//") || lower.contains("/./") || lower.contains("/../") || lower.endsWith("/..");
+    }
+
+    private static String normalizedPath(HttpServletRequest request) {
+        String pathInfo = request.getPathInfo();
+        return pathInfo == null ? request.getServletPath() : request.getServletPath() + pathInfo;
     }
 
     private void writeEncrypted(HttpServletRequest request, HttpServletResponse response, E2eResponseWrapper wrapped, Verified verified) throws IOException {

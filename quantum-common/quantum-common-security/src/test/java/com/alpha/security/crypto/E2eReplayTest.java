@@ -73,6 +73,22 @@ class E2eReplayTest {
         assertRejected(send(request), ResultCode.E2E_INVALID);
     }
 
+    /** local 缓存模式下，大量 nonce 塞满通用缓存也不能把未过期的 nonce 挤掉（否则可重放）。 */
+    @Test
+    void nonceIsNotEvictedByCapacityPressure() {
+        for (int i = 0; i < 60_000; i++) {
+            fx.service.registerNonce(fx.kid, "flood-" + i);
+        }
+        String nonce = b64(random(16));
+        assertThat(fx.service.registerNonce(fx.kid, nonce)).isTrue();
+        for (int i = 60_000; i < 120_000; i++) {
+            fx.service.registerNonce(fx.kid, "flood-" + i);
+        }
+
+        assertThat(fx.service.registerNonce(fx.kid, nonce)).isFalse();
+        assertThat(fx.service.registerNonce(fx.kid, "flood-0")).isFalse();
+    }
+
     @Test
     void expiredKidAsksTheClientToHandshakeAgain() throws Exception {
         fx.cache.delete(CacheKeyConstant.CRYPTO_SESSION + fx.kid);

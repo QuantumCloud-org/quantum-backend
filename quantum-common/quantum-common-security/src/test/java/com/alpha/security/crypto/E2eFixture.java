@@ -74,6 +74,7 @@ final class E2eFixture {
             String ct = b64(E2eTestClient.gcm(Cipher.ENCRYPT_MODE, key, iv, plaintext, aad));
 
             var request = new MockHttpServletRequest(method, path);
+            request.setServletPath(path);
             request.setQueryString(query);
             request.addHeader("X-E2E-Kid", kid);
             request.addHeader("X-E2E-Ts", String.valueOf(ts));

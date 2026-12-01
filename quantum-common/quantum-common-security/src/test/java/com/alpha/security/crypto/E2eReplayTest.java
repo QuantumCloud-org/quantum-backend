@@ -1,0 +1,123 @@
+package com.alpha.security.crypto;
+
+import com.alpha.cache.constant.CacheKeyConstant;
+import com.alpha.framework.enums.ResultCode;
+import jakarta.servlet.FilterChain;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+import java.time.Duration;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static com.alpha.security.crypto.E2eTestClient.b64;
+import static com.alpha.security.crypto.E2eTestClient.random;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** AC3：重放 → 40013；ts 超窗 → 40010；kid 过期 → 40011；未加密非白名单 → 40012。 */
+class E2eReplayTest {
+
+    private final E2eFixture fx = new E2eFixture();
+    private final AtomicInteger downstreamCalls = new AtomicInteger();
+    private final FilterChain chain = (request, response) -> downstreamCalls.incrementAndGet();
+
+    @Test
+    void sameNonceIsAcceptedOnceThenRejectedAsReplay() throws Exception {
+        long ts = System.currentTimeMillis();
+        String nonce = b64(random(16));
+
+        var first = send(fx.encrypted("POST", "/system/user", null, "{\"a\":1}", ts, nonce));
+        var replay = send(fx.encrypted("POST", "/system/user", null, "{\"a\":1}", ts, nonce));
+
+        assertThat(first.getStatus()).isEqualTo(200);
+        assertRejected(replay, ResultCode.E2E_REPLAY);
+        assertThat(downstreamCalls).hasValue(1);
+    }
+
+    @Test
+    void nonceIsOnlyConsumedByAnAuthenticRequest() throws Exception {
+        long ts = System.currentTimeMillis();
+        String nonce = b64(random(16));
+        var forged = fx.encrypted("GET", "/system/user/list", null, null, ts, nonce);
+        forged.setRequestURI("/system/role/list");
+
+        assertRejected(send(forged), ResultCode.E2E_INVALID);
+        assertThat(send(fx.encrypted("GET", "/system/user/list", null, null, ts, nonce)).getStatus()).isEqualTo(200);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {-61_000, 61_000, -3_600_000})
+    void timestampOutsideTheSixtySecondWindowIsRejected(long offset) throws Exception {
+        var request = fx.encrypted("GET", "/system/user/list", null, null, System.currentTimeMillis() + offset, b64(random(16)));
+
+        assertRejected(send(request), ResultCode.E2E_INVALID);
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {-55_000, 55_000})
+    void timestampInsideTheWindowIsAccepted(long offset) throws Exception {
+        var request = fx.encrypted("GET", "/system/user/list", null, null, System.currentTimeMillis() + offset, b64(random(16)));
+
+        assertThat(send(request).getStatus()).isEqualTo(200);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"abc", "", "-1", "1.5e12"})
+    void malformedTimestampIsRejected(String ts) throws Exception {
+        var request = fx.encrypted("GET", "/system/user/list", null, null);
+        request.removeHeader("X-E2E-Ts");
+        request.addHeader("X-E2E-Ts", ts);
+
+        assertRejected(send(request), ResultCode.E2E_INVALID);
+    }
+
+    @Test
+    void expiredKidAsksTheClientToHandshakeAgain() throws Exception {
+        fx.cache.delete(CacheKeyConstant.CRYPTO_SESSION + fx.kid);
+
+        assertRejected(send(fx.encrypted("GET", "/system/user/list", null, null)), ResultCode.E2E_KEY_EXPIRED);
+    }
+
+    @Test
+    void malformedKidIsInvalidRatherThanExpired() throws Exception {
+        var request = fx.encrypted("GET", "/system/user/list", null, null);
+        request.removeHeader("X-E2E-Kid");
+        request.addHeader("X-E2E-Kid", "not a kid");
+
+        assertRejected(send(request), ResultCode.E2E_INVALID);
+    }
+
+    @Test
+    void successfulRequestSlidesTheSessionTtl() throws Exception {
+        String key = CacheKeyConstant.CRYPTO_SESSION + fx.kid;
+        fx.cache.expire(key, Duration.ofSeconds(5));
+
+        send(fx.encrypted("GET", "/system/user/list", null, null));
+
+        assertThat(fx.cache.getExpire(key)).isGreaterThan(Duration.ofMinutes(29).toSeconds());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS"})
+    void unencryptedRequestToAProtectedPathIsRequiredToEncrypt(String method) throws Exception {
+        var request = new MockHttpServletRequest(method, "/auth/login");
+        request.setContentType("application/json");
+        request.setContent("{\"username\":\"alice\"}".getBytes());
+
+        assertRejected(send(request), ResultCode.E2E_REQUIRED);
+    }
+
+    private MockHttpServletResponse send(MockHttpServletRequest request) throws Exception {
+        var response = new MockHttpServletResponse();
+        fx.filter.doFilter(request, response, chain);
+        return response;
+    }
+
+    private static void assertRejected(MockHttpServletResponse response, ResultCode code) throws Exception {
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getHeader("X-E2E")).isNull();
+        assertThat(response.getContentAsString()).contains("\"code\":" + code.getCode());
+    }
+}

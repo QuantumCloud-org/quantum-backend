@@ -37,6 +37,9 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
     static final String HEADER_IV = "X-E2E-Iv";
     static final String HEADER_CT = "X-E2E-Ct";
 
+    /** 客户端时间戳允许偏差 */
+    static final long MAX_CLOCK_SKEW_MILLIS = 60_000;
+
     /** 密文体上限（明文 2MB 上限由 RequestWrapperFilter 负责） */
     static final int MAX_CIPHERTEXT_BYTES = 3 * 1024 * 1024;
 
@@ -54,6 +57,10 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+        if (request.getHeader(HEADER_KID) == null) {
+            reject(request, response, HttpServletResponse.SC_BAD_REQUEST, ResultCode.E2E_REQUIRED.getCode(), ResultCode.E2E_REQUIRED.getMessage());
+            return;
+        }
         Verified verified;
         try {
             verified = verify(request);
@@ -85,6 +92,9 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
         if (!session.deviceId().equals(request.getHeader(CryptoController.HEADER_DEVICE_ID))) {
             throw E2eCryptoService.invalid();
         }
+        if (Math.abs(System.currentTimeMillis() - Long.parseLong(ts)) > MAX_CLOCK_SKEW_MILLIS) {
+            throw E2eCryptoService.invalid();
+        }
 
         byte[] aad = aad(request, ts, nonce, kid);
         byte[] body = readBody(request);
@@ -98,6 +108,11 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
             plaintext = open(session.key(), ivBytes, ciphertextFromBody(request, body), aad);
             requireJson(plaintext);
         }
+        // 只有通过 GCM 认证的请求才登记 nonce，伪造请求无法预占他人的 nonce
+        if (!cryptoService.registerNonce(kid, nonce)) {
+            throw new BizException(ResultCode.E2E_REPLAY);
+        }
+        cryptoService.touch(kid);
         return new Verified(new E2eRequestWrapper(request, plaintext), session.key(), nonce);
     }
 

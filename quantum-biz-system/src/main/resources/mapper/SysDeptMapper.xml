@@ -51,8 +51,10 @@
     <!-- 更新子部门的祖级列表 -->
     <update id="updateChildrenAncestors">
         UPDATE sys_dept
-        SET ancestors = REPLACE(ancestors, #{oldAncestors}, #{newAncestors})
-        WHERE ancestors LIKE (#{oldAncestors} || ',%')
+        SET ancestors = #{newAncestors} || substr(ancestors, length(#{oldAncestors}) + 1),
+            update_time = CURRENT_TIMESTAMP
+        WHERE (ancestors = #{oldAncestors} OR ancestors LIKE (#{oldAncestors} || ',%'))
+        AND deleted = 0
     </update>
 
 

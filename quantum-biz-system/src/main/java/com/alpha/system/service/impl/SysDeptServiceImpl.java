@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -118,7 +119,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
                     throw new BizException("父部门不存在");
                 }
                 // 不能设置子部门为父部门
-                if (newParent.getAncestors().contains(String.valueOf(dept.getId()))) {
+                if (Arrays.asList(newParent.getAncestors().split(",")).contains(String.valueOf(dept.getId()))) {
                     throw new BizException("不能设置子部门为父部门");
                 }
                 newAncestors = newParent.getAncestors() + "," + dept.getParentId();

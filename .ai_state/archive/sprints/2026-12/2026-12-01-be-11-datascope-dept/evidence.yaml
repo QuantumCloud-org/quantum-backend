@@ -1,0 +1,13 @@
+sprint: "2026-12-01-be-11-datascope-dept"
+shipped: "2026-12-01T07:08:35.722Z"
+tree_sha: "0aaa3f666591b18134d1435ae13ee1874facfea9"
+review: {run: "d13bd908-4bf6-4f73-acc8-4fb5d300a10e", verdict: "PASS"}
+final: {id: "52a0b78e071e", command: "mvn -q -o -DskipTests compile", kind: "build", exit: 0}
+acceptance:
+  - {id: AC1, text: "新建角色/上传文件写入创建人 deptId，请求体中的 deptId 被忽略。验证: athena run --covers AC1,AC4 -- mvn -q -o -pl quantum-biz-system -am test -Dtest='SysRoleServiceImplRoleMappingTest,Sy", evidence: ["a6cb49c2990f"]}
+  - {id: AC2, text: "角色/文件/操作日志列表按 dept_id ∈ 可见部门过滤，SELF 按 create_by；ALL/超管不过滤。验证: athena run --covers AC2,AC5 -- mvn -q -o -pl quantum-common/quantum-common-orm,quantum-common/quan", evidence: ["2a29dbc7e577"]}
+  - {id: AC3, text: "SysUser 无 dataScope 字段；登录解析无用户级兜底，无角色范围 → SELF。验证: athena run --covers AC3 -- mvn -q -o -pl quantum-biz-system -am test -Dtest='UserDetailsServiceImplDataScopeT", evidence: ["d40dd874012f"]}
+  - {id: AC4, text: "RoleDelegationPolicy 防越权保持。验证: 同 AC1", evidence: ["a6cb49c2990f"]}
+  - {id: AC5, text: "操作日志写入操作人 deptId。验证: 同 AC2", evidence: ["2a29dbc7e577"]}
+  - {id: AC6, text: "selectDeptTree 无上下文返回空且不抛异常。验证: athena run --covers AC6 -- mvn -q -o -pl quantum-biz-system -am test -Dtest=SysDeptServiceImplTest -Dsurefire.failIfNoSpecifiedT", evidence: ["b2f8aa234937"]}
+  - {id: AC7, text: "编译。验证: athena run --covers AC7 -- mvn -q -o -DskipTests compile", evidence: ["52a0b78e071e"]}

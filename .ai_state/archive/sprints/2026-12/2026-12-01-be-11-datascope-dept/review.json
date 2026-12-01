@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "run": "d13bd908-4bf6-4f73-acc8-4fb5d300a10e",
+  "scope": "implementation",
+  "base_commit": "98483c9",
+  "tree_sha": "0aaa3f666591b18134d1435ae13ee1874facfea9",
+  "ignore": [],
+  "packet_sha": "a88dc251e79439b09fee15c024ffb3c4ca0df0b334bee6254b3988e4009d5c11",
+  "ac_sha": "8e6988562c35c2d7e6f3ec12c4e55a8cd1a8dbaa2cb30d95f6c7e824963d0ccb",
+  "output_sha": "c38838f90b71a58ac1ff5f50c6caaeef698dca9d3058149d37378b18c8c292ab",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "packet:—",
+      "text": "The packet's source tree 0aaa3f66 includes the uncommitted local change to quantum-server/src/main/resources/application-dev.yml. That file is not in any commit 98483c9..24e8beb and is outside this slice. The packet should take the tree from the commit range or exclude it, otherwise the evidence and review cover the user's local config by mistake.",
+      "tag": "contract"
+    },
+    {
+      "sev": "P3",
+      "loc": "deploy/init.sql:346",
+      "text": "Adding the sys_oper_log.oper_user_id column and changing quantum-server/src/test/java/com/alpha/server/InitSqlContractTest.java both fall outside the design's allowed write set (biz-system/orm/logging/security/mcp). log.md says why (oper_user_id replaces the username match, batched schema changes), but design.md was not updated. The change itself is sound: the column is int8, has an index, and is filtered with a parameterised value.",
+      "tag": "guard-scope"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-biz-system/src/test/java/com/alpha/system/service/impl/DataScopeListQueryTest.java:1",
+      "text": "superAdminRoleAndFilePagesAreNotRestricted only checks the role and file pages. No test checks that the super admin or an ALL-scope non-admin sees the oper log page unfiltered. The code goes through the same applyDataScope ALL early-return, so the risk is low.",
+      "tag": "test-gap"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-01T07:08:35.568Z"
+}

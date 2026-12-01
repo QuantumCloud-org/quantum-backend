@@ -12,12 +12,13 @@ items:
     done: {"after":"11930fa","review":"e0fb4d84-d870-4601-910a-a957705f0abf"}
   - slug: be-7-schema-flyway
     title: "init.sql 结构修正：部分唯一索引 + 关联表FK + NOT NULL + 索引 + workerId + 种子修正"
-    status: pending
-    sprint: ""
+    status: "paused"
+    sprint: "2026-12-01-be-7-schema-flyway"
     path: System
     depends_on: [be-1-p0-fixes]
     write_set: ["deploy/**", "quantum-common/quantum-common-orm/**"]
     ac: ["AC1 migrations/ 并入 init.sql 后删除；用户在开发库手动执行新 init.sql（2026-12-01 约定），之后主 agent 连开发库做运行时验证", "AC2 软删除后可重建同名（P0-3）有测试", "AC3 缺失索引补齐、低选择性索引删除"]
+    deferred: {"reason":"paused","resume_when":"用户导入新 init.sql 到开发库后做 AC7 运行时验证"}
   - slug: be-2-arch-rules
     title: "ArchUnit + dependency:analyze + pom 依赖修正"
     status: pending
@@ -65,7 +66,7 @@ items:
     path: Refactor
     depends_on: []
     write_set: ["quantum-server/src/main/resources/**"]
-    ac: ["AC1 无 MySQL 参数，reWriteBatchedInserts", "AC2 statement/lock/idle-in-tx 超时"]
+    ac: ["AC1 无 MySQL 参数，reWriteBatchedInserts", "AC2 statement/lock/idle-in-tx 超时", "AC3 雪花 workerId/dataCenterId 可配置：quantum-common-orm 注册 SnowFlakeIDKeyGenerator(workerId, dataCenterId)（Flex 默认按 MAC 推导，不读配置）"]
   - slug: x-1-e2e-crypto-be
     title: "E2E 加密后端侧（握手端点 + CryptoFilter）"
     status: pending
@@ -98,3 +99,28 @@ items:
     depends_on: []
     write_set: [".ai_state/**"]
     ac: ["AC1 2026-07-30 sprint 关闭", "AC2 blockers-and-roadmap 同步"]
+  - slug: be-11-datascope-dept
+    title: "数据范围统一为 dept_id + create_by：角色/文件归属部门，删除用户级 data_scope（D15）"
+    status: "done"
+    sprint: "2026-12-01-be-11-datascope-dept"
+    path: Refactor
+    depends_on: [be-7-schema-flyway]
+    write_set: ["quantum-biz-system/**", "quantum-common/quantum-common-orm/**", "quantum-common/quantum-common-security/**"]
+    ac: ["AC1 新建角色/文件 dept_id 取创建人部门", "AC2 角色/文件列表按 dept_id 过滤，SELF 按 create_by；VisibleUsers 子查询对这两表移除", "AC3 SysUser.dataScope 与 resolveFallbackUserScope 删除，无角色范围时为 SELF", "AC4 RoleDelegationPolicy 防越权保持", "AC5 操作日志写入 dept_id 并按 dept_id 过滤（D17）", "AC6 SysUser.dataScope 字段删除；SysDeptServiceImpl.selectDeptTree 无上下文时不 NPE"]
+    done: {"after":"24e8beb","review":"d13bd908-4bf6-4f73-acc8-4fb5d300a10e"}
+  - slug: be-12-file-dedupe
+    title: "文件 SHA-256 去重：同内容只存一份，引用计数删除，秒传检查接口（D16）"
+    status: pending
+    sprint: ""
+    path: Feature
+    depends_on: [be-7-schema-flyway]
+    write_set: ["quantum-biz-system/**", "quantum-common/quantum-common-file/**"]
+    ac: ["AC1 上传流式计算 SHA-256 写入 sys_file.sha256", "AC2 SHA-256+size 命中已存对象时不再写存储，新行复用 file_path；同 biz 命中直接返回已有记录", "AC3 删除记录时仅在无其他存活行引用该对象时删除物理文件", "AC4 GET /system/file/check?sha256=&size= 命中返回可复用信息，供前端秒传", "AC5 原 md5 列与 idx_sys_file_md5 及 SysFile.md5 写入删除，只留 sha256"]
+  - slug: be-13-password-policy
+    title: "首次登录强制改密 + 自助改密接口（D19）"
+    status: pending
+    sprint: ""
+    path: Feature
+    depends_on: [be-7-schema-flyway]
+    write_set: ["quantum-biz-system/**", "quantum-common/quantum-common-security/**", "deploy/init.sql"]
+    ac: ["AC1 用户带 pwd_reset_required 标记，初始/管理员重置后为真", "AC2 标记为真时除改密/登出/当前用户外接口返回专用错误码", "AC3 PUT /system/user/profile/password 校验旧密码+强度，成功后清标记并使其他会话失效"]

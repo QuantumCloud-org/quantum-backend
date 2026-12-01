@@ -11,3 +11,4 @@
 | D-002 | debt | — | P3 LoginServiceImpl:108 SESSION_TRANSITION 不写登录日志，审计缺这次尝试（复审） | 2026-11-deps-upgrade-audit | — | open |
 | E-001 | env | — | Redis 192.168.31.10:16397 从本机不可达（Surge TUN 代答，PG 经 Tailscale 可达），dev 已按用户指定改为 16397，需排查网络 | 2026-11-deps-upgrade-audit | 2026-12-01 | closed |
 | D-003 | debt | — | init.sql 声明的 sys_config 表在在线库缺失，代码无引用，未创建 | 2026-11-deps-upgrade-audit | — | open |
+| G-006 | gate | — | review packet source tree 含工作区未提交的用户本地文件（application-dev.yml），应按提交区间或排除非写集未跟踪改动 | 2026-12-01 | — | open |

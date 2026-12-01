@@ -23,13 +23,25 @@ status: confirmed
 | D4 | 只在关联表（user_role / role_menu）加 FK |
 | D5 | 保留显式 `Result`，删 ResponseAdvice 自动包装 |
 | D6 | 前端 env 文件改 Vite 标准名 + loadEnv |
-| D7 | 前端 CI 用 GitHub Actions（远端 github.com/QuantumCloud-org） |
+| D7 | ~~前端 CI~~ 作废（用户 2026-12-01：不加 CI，检查手动执行） |
 | D8 | ~~凭证外部化~~ 作废（用户 2026-12-01：dev 明文凭证先保持现状） |
 | D9 | 开 React Compiler（单刀） |
 | D10 | 开虚拟线程；审计池保持有界 |
 | D11 | Spring Boot 4.1.2 → 4.2.0 |
 | D12 | GraalVM 25.0.0 → 最新 25.0.x 由用户本机安装（待用户） |
 | D13 | 不做：radix-ui 统一包、TS 7、vitest browser |
+| D14 | ~~a 方案~~ 被 D15 取代： 角色列表按数据范围过滤（用户 2026-12-01）：采用 be-1 已实现的「创建人在可见用户范围内」；/role/all 分配下拉不过滤；日志按用户名关联可见用户（Q2 维持） |
+| D15 | 数据范围按「部门 + 角色」：范围只由角色决定（删 sys_user.data_scope）；数据归属统一为 dept_id + create_by；sys_role / sys_file 加 dept_id（用户 2026-12-01 选 c，取代 D14 的 a 方案） |
+| D16 | 文件去重（用户 2026-12-01 改用 SHA-256，取代 MD5）：服务端为准（流式 SHA-256 + size 判重，同内容只存一份，引用计数删除）；前端上传前算 SHA-256 秒传（用户 2026-12-01） |
+| D17 | 操作日志加 dept_id（写入时取操作人当时部门）按统一规则过滤；登录日志维持按用户名 |
+| D18 | 删除未使用的 sys_config 表 |
+| D19 | 新增首次登录强制改密 + 自助改密（be-13 / fe-10） |
+| D20 | timestamptz 不做，维持 D3（JDBC 固定时区） |
+| D21 | E2E 加密 dev 默认开启，配置开关可关 |
+| D22 | ~~后端 CI~~ 作废（用户 2026-12-01：不加 CI，检查手动执行） |
+| D23 | 演示页（sign-up/otp/forgot-password/dashboard 随机数据）保留并标注为示例，并入 fe-4 |
+| D24 | 会话末整体审查用 Opus（用户本会话全用 Opus） |
+| D25 | package.json 名改 quantum-front（fe-4） |
 
 ## E2E 加密方案（X-1）
 - 握手：ECDH P-256（WebCrypto）→ HKDF → AES-256-GCM 会话密钥；后端存 Redis 绑定登录会话；前端仅内存，每标签页各自握手。
@@ -39,7 +51,7 @@ status: confirmed
 - GET：query 不加密，method+path+query 入 AAD。
 - 白名单：文件 upload/batch/download/preview、user import/export、/mcp/**、/oauth/**、/.well-known/**、/actuator/**、swagger、/error、握手端点。
 - 登录 / refresh：先握手再加密。
-- 开关 `security.crypto.enabled`：prod 开、dev 可关；解密失败专用错误码 → 前端重新握手，不与 401 混用。
+- 开关 `security.crypto.enabled`：默认开（含 dev，D21），调试可关；解密失败专用错误码 → 前端重新握手，不与 401 混用。
 
 ## 传输加固（X-2）
 forward-headers-strategy 使 HSTS 生效；SPA CSP + 字体自托管；refresh cookie 默认 Secure；MCP issuer https；删 X-XSS-Protection，加 Referrer-Policy / Permissions-Policy。
@@ -60,7 +72,7 @@ forward-headers-strategy 使 HSTS 生效；SPA CSP + 字体自托管；refresh c
 
 ## 用户视角验收
 - P0 全部有回归测试证明修复。
-- 关键架构规则有自动化检查（ArchUnit / eslint no-restricted-imports / CI）。
+- 关键架构规则有自动化检查（ArchUnit / eslint no-restricted-imports，手动执行，无 CI）。
 - 打开加密后浏览器 Network 面板业务接口载荷为密文，功能全通；文件与 MCP 不受影响。
 - 按钮按压有阻尼回弹；系统开启「减少动态效果」时动效关闭。
 - 现有功能、数据兼容与对外契约保持。

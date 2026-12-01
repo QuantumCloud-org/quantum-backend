@@ -15,7 +15,7 @@ harness_target_outside_repo: false # 依赖升级切片改动全在 repo 内 (ro
 
 # === 路由审议 (v9.9.0) ===
 route_confidence: 0.96            # 0-1, 入口路由审议置信度 (主 agent 审议 Step 3 写)
-route_history: ["2026-12-01 shipped 2026-12-01-be-1-p0-fixes","2026-12-01 Bugfix 2026-12-governance/be-1-p0-fixes","2026-11-18 shipped 2026-11-deps-upgrade-audit","2026-11-18 System 2026-11-deps-upgrade-audit","2026-07-05 Quick: merge origin/main + local workspace, run athena-init, test, push main","2026-07-06 Refactor: implement 7 cross-module backend security hardening fixes","2026-07-06 Refactor: harden import contract and consolidate data-scope runtime source","2026-07-06 System: design AI capability architecture for Claude review","2026-07-06 Feature: S2 scaffold-module-gen end-to-end loop verify (生成物临时, 验后回滚)","2026-07-07 System/design-only: quantum-mcp S3 preflight design + state closeout"]
+route_history: ["2026-12-01 shipped 2026-12-01-be-11-datascope-dept","2026-12-01 Refactor 2026-12-governance/be-11-datascope-dept","2026-12-01 System 2026-12-governance/be-7-schema-flyway","2026-12-01 shipped 2026-12-01-be-1-p0-fixes","2026-12-01 Bugfix 2026-12-governance/be-1-p0-fixes","2026-11-18 shipped 2026-11-deps-upgrade-audit","2026-11-18 System 2026-11-deps-upgrade-audit","2026-07-05 Quick: merge origin/main + local workspace, run athena-init, test, push main","2026-07-06 Refactor: implement 7 cross-module backend security hardening fixes","2026-07-06 Refactor: harden import contract and consolidate data-scope runtime source"]
 plan_model: ""                    # "" | "fable" — System/Refactor 的 plan/design 审议切 fable-5 (贵, opt-in)
 
 # === 平台与版本 ===

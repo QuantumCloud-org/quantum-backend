@@ -10,6 +10,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.List;
+import java.util.function.Supplier;
 
 import static com.alpha.system.domain.table.SysFileTableDef.SYS_FILE;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -116,6 +120,79 @@ class SysFileDedupeTest {
 
         verify(storage).delete("files/fresh");
         verify(storage, never()).delete("files/shared");
+    }
+
+    @Test
+    void deletingARowWhoseObjectIsStillReferencedKeepsTheObject() {
+        doReturn(List.of(row(7L, "avatar", 1L))).when(service).listByIds(List.of(7L));
+        doReturn(true).when(service).removeByIds(List.of(7L));
+        doReturn(true).when(service).exists(any(QueryWrapper.class));
+
+        assertThat(inTransaction(() -> service.deleteByIds(List.of(7L)))).isEqualTo(1);
+
+        verify(service).exists(any(QueryWrapper.class));
+        verify(storage, never()).delete(any());
+    }
+
+    @Test
+    void deletingTheLastReferenceRemovesTheObjectOnlyAfterCommit() {
+        doReturn(List.of(row(7L, "avatar", 1L))).when(service).listByIds(List.of(7L));
+        doReturn(true).when(service).removeByIds(List.of(7L));
+        doReturn(false).when(service).exists(any(QueryWrapper.class));
+        when(storage.delete("files/shared")).thenReturn(true);
+
+        inTransaction(() -> {
+            service.deleteByIds(List.of(7L));
+            verify(storage, never()).delete(any());
+            return null;
+        });
+
+        verify(storage).delete("files/shared");
+    }
+
+    @Test
+    void deleteByPathKeepsAnObjectStillReferencedByAnotherLiveRow() {
+        doReturn(List.of(row(7L, "avatar", 1L))).when(service).list(any(QueryWrapper.class));
+        doReturn(true).when(service).removeByIds(List.of(7L));
+        doReturn(true).when(service).exists(any(QueryWrapper.class));
+
+        assertThat(inTransaction(() -> service.deleteByPath("files/shared"))).isTrue();
+
+        verify(storage, never()).delete(any());
+    }
+
+    @Test
+    void deleteByPathRemovesAnUnreferencedObjectOnlyAfterCommit() {
+        doReturn(List.of(row(7L, "avatar", 1L))).when(service).list(any(QueryWrapper.class));
+        doReturn(true).when(service).removeByIds(List.of(7L));
+        doReturn(false).when(service).exists(any(QueryWrapper.class));
+        when(storage.delete("files/shared")).thenReturn(true);
+
+        inTransaction(() -> {
+            service.deleteByPath("files/shared");
+            verify(storage, never()).delete(any());
+            return null;
+        });
+
+        verify(storage).delete("files/shared");
+    }
+
+    @Test
+    void rolledBackDeleteKeepsTheObject() {
+        doReturn(List.of(row(7L, "avatar", 1L))).when(service).listByIds(List.of(7L));
+        doReturn(true).when(service).removeByIds(List.of(7L));
+        doReturn(false).when(service).exists(any(QueryWrapper.class));
+
+        assertThatThrownBy(() -> inTransaction(() -> {
+            service.deleteByIds(List.of(7L));
+            throw new IllegalStateException("later step failed");
+        })).hasMessage("later step failed");
+
+        verify(storage, never()).delete(any());
+    }
+
+    private <T> T inTransaction(Supplier<T> work) {
+        return new TransactionTemplate(new SysFileServiceImplTest.NoOpTransactions()).execute(status -> work.get());
     }
 
     private static FileInfo fresh() {

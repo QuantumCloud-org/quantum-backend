@@ -28,7 +28,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 import static com.alpha.system.domain.table.SysFileTableDef.SYS_FILE;
 
@@ -83,13 +85,20 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
         }
     }
 
+    /**
+     * 同内容（sha256 + size）已有存活行时复用其存储对象，刚写入的对象在提交后删除；
+     * 并发同内容上传可能各存一份，后续上传会收敛到其中一份。
+     */
     private List<SysFile> persistStored(List<FileInfo> stored, String normalizedBiz, Long bizId, AtomicBoolean began) {
+        List<FileInfo> duplicates = new ArrayList<>();
         return new TransactionTemplate(transactionManager).execute(status -> {
             began.set(true);
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCompletion(int completion) {
-                    if (completion == STATUS_ROLLED_BACK) {
+                    if (completion == STATUS_COMMITTED) {
+                        duplicates.forEach(SysFileServiceImpl.this::cleanupUploadedFile);
+                    } else if (completion == STATUS_ROLLED_BACK) {
                         stored.forEach(SysFileServiceImpl.this::cleanupUploadedFile);
                     } else if (completion == STATUS_UNKNOWN) {
                         stored.forEach(info -> log.warn("上传事务结果未知，保留文件待对账 | path={} | biz={}:{}",
@@ -99,10 +108,53 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
             });
             List<SysFile> result = new ArrayList<>(stored.size());
             for (FileInfo info : stored) {
-                result.add(saveFromFileInfo(info, normalizedBiz, bizId));
+                SysFile copy = findCopy(() -> sameContent(info.getSha256(), info.getSize()), normalizedBiz, bizId);
+                if (copy == null) {
+                    result.add(saveFromFileInfo(info, normalizedBiz, bizId));
+                } else {
+                    duplicates.add(info);
+                    result.add(attach(copy, info, normalizedBiz, bizId));
+                }
             }
             return result;
         });
+    }
+
+    /**
+     * 先找同业务的副本（可直接返回），再找任意副本（复用其存储对象）
+     */
+    private SysFile findCopy(Supplier<QueryWrapper> sameContent, String bizType, Long bizId) {
+        QueryWrapper sameBiz = sameContent.get()
+                .and(SYS_FILE.BIZ_TYPE.eq(bizType))
+                .and(bizId == null ? SYS_FILE.BIZ_ID.isNull() : SYS_FILE.BIZ_ID.eq(bizId));
+        SysFile copy = getOne(sameBiz.limit(1));
+        return copy != null ? copy : getOne(sameContent.get().limit(1));
+    }
+
+    private static QueryWrapper sameContent(String sha256, Long size) {
+        return QueryWrapper.create().where(SYS_FILE.SHA256.eq(sha256)).and(SYS_FILE.SIZE.eq(size));
+    }
+
+    /**
+     * 同业务已挂载则返回原记录，否则新建一行指向副本的存储对象
+     */
+    private SysFile attach(SysFile copy, FileInfo info, String bizType, Long bizId) {
+        if (bizType.equals(copy.getBizType()) && Objects.equals(bizId, copy.getBizId())) {
+            return copy;
+        }
+        FileInfo shared = new FileInfo()
+                .setOriginalName(info.getOriginalName())
+                .setSize(info.getSize())
+                .setExtension(info.getExtension())
+                .setContentType(info.getContentType())
+                .setSha256(info.getSha256())
+                .setUploadTime(info.getUploadTime())
+                .setStorageName(copy.getStorageName())
+                .setFilePath(copy.getFilePath())
+                .setUrl(copy.getUrl())
+                .setStorageType(copy.getStorageType())
+                .setBucket(copy.getBucket());
+        return saveFromFileInfo(shared, bizType, bizId);
     }
 
     @Override

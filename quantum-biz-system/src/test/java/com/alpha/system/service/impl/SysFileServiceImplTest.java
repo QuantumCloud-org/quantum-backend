@@ -51,6 +51,7 @@ class SysFileServiceImplTest {
     void begin() {
         TransactionSynchronizationManager.initSynchronization();
         when(transactions.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+        doReturn(null).when(service).getOne(any(QueryWrapper.class));
     }
 
     @AfterEach
@@ -241,7 +242,9 @@ class SysFileServiceImplTest {
 
     private SysFileServiceImpl serviceWithRealTransactions() {
         TransactionSynchronizationManager.clearSynchronization();
-        return spy(new SysFileServiceImpl(storage, new NoOpTransactions()));
+        var service = spy(new SysFileServiceImpl(storage, new NoOpTransactions()));
+        doReturn(null).when(service).getOne(any(QueryWrapper.class));
+        return service;
     }
 
     private static FileInfo stored(String path) {
@@ -253,7 +256,7 @@ class SysFileServiceImplTest {
     /**
      * 不连数据库，但保留 Spring 真实的事务边界与同步回调语义。
      */
-    private static class NoOpTransactions extends AbstractPlatformTransactionManager {
+    static class NoOpTransactions extends AbstractPlatformTransactionManager {
         @Override
         protected Object doGetTransaction() {
             return new Object();

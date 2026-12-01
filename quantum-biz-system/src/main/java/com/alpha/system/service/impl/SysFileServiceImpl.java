@@ -44,35 +44,51 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     private final PlatformTransactionManager transactionManager;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public SysFile upload(MultipartFile file, String bizType, Long bizId, String path) {
-        String normalizedBiz = normalizeBizType(bizType);
-        FileInfo info = fileStorageService.upload(file, path);
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if (status == STATUS_ROLLED_BACK) {
-                    cleanupUploadedFile(info);
-                } else if (status == STATUS_UNKNOWN) {
-                    log.warn("上传事务结果未知，保留文件待对账 | path={} | biz={}:{}",
-                            info.getFilePath(), normalizedBiz, bizId);
-                }
-            }
-        });
-        return saveFromFileInfo(info, normalizedBiz, bizId);
+        return storeAndPersist(List.of(file), bizType, bizId, path).getFirst();
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public List<SysFile> uploadBatch(List<MultipartFile> files, String bizType, Long bizId, String path) {
         if (files == null || files.isEmpty()) {
             throw new BizException("文件列表不能为空");
         }
-        List<SysFile> result = new ArrayList<>(files.size());
-        for (MultipartFile f : files) {
-            result.add(upload(f, bizType, bizId, path));
+        return storeAndPersist(files, bizType, bizId, path);
+    }
+
+    /**
+     * 存储 IO（单文件可达数十 MB）放在事务外，避免全程占用数据库连接；
+     * 元数据在一个短事务里落库，回滚时补偿删除本次已存的全部对象。
+     */
+    private List<SysFile> storeAndPersist(List<MultipartFile> files, String bizType, Long bizId, String path) {
+        String normalizedBiz = normalizeBizType(bizType);
+        List<FileInfo> stored = new ArrayList<>(files.size());
+        try {
+            for (MultipartFile f : files) {
+                stored.add(fileStorageService.upload(f, path));
+            }
+        } catch (RuntimeException e) {
+            stored.forEach(this::cleanupUploadedFile);
+            throw e;
         }
-        return result;
+        return new TransactionTemplate(transactionManager).execute(status -> {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int completion) {
+                    if (completion == STATUS_ROLLED_BACK) {
+                        stored.forEach(SysFileServiceImpl.this::cleanupUploadedFile);
+                    } else if (completion == STATUS_UNKNOWN) {
+                        stored.forEach(info -> log.warn("上传事务结果未知，保留文件待对账 | path={} | biz={}:{}",
+                                info.getFilePath(), normalizedBiz, bizId));
+                    }
+                }
+            });
+            List<SysFile> result = new ArrayList<>(stored.size());
+            for (FileInfo info : stored) {
+                result.add(saveFromFileInfo(info, normalizedBiz, bizId));
+            }
+            return result;
+        });
     }
 
     @Override

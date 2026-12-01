@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -22,9 +24,12 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static com.alpha.system.domain.table.SysFileTableDef.SYS_FILE;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -44,7 +49,75 @@ class SysFileServiceImplTest {
 
     @AfterEach
     void clear() {
-        TransactionSynchronizationManager.clearSynchronization();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void storesObjectsOutsideTheTransactionThatPersistsTheirMetadata() {
+        var service = serviceWithRealTransactions();
+        var input = new MockMultipartFile("file", new byte[]{1});
+        var storedInTransaction = new AtomicReference<Boolean>();
+        var savedInTransaction = new AtomicReference<Boolean>();
+        when(storage.upload(input, "files")).thenAnswer(call -> {
+            storedInTransaction.set(TransactionSynchronizationManager.isActualTransactionActive());
+            return stored("files/uploaded");
+        });
+        doAnswer(call -> {
+            savedInTransaction.set(TransactionSynchronizationManager.isActualTransactionActive());
+            return true;
+        }).when(service).save(any(SysFile.class));
+
+        assertThat(service.upload(input, "other", 5L, "files").getFilePath()).isEqualTo("files/uploaded");
+
+        assertThat(storedInTransaction.get()).isFalse();
+        assertThat(savedInTransaction.get()).isTrue();
+        verify(storage, never()).delete(any());
+    }
+
+    @Test
+    void deletesTheStoredObjectWhenPersistingMetadataFails() {
+        var service = serviceWithRealTransactions();
+        var input = new MockMultipartFile("file", new byte[]{1});
+        when(storage.upload(input, "files")).thenReturn(stored("files/uploaded"));
+        when(storage.delete("files/uploaded")).thenReturn(true);
+        doThrow(new IllegalStateException("db down")).when(service).save(any(SysFile.class));
+
+        assertThatThrownBy(() -> service.upload(input, "other", 5L, "files")).hasMessage("db down");
+
+        verify(storage).delete("files/uploaded");
+    }
+
+    @Test
+    void batchDeletesEveryStoredObjectWhenAnyMetadataRowFails() {
+        var service = serviceWithRealTransactions();
+        var first = new MockMultipartFile("a", new byte[]{1});
+        var second = new MockMultipartFile("b", new byte[]{2});
+        when(storage.upload(first, "files")).thenReturn(stored("files/a"));
+        when(storage.upload(second, "files")).thenReturn(stored("files/b"));
+        doReturn(true).doThrow(new IllegalStateException("db down")).when(service).save(any(SysFile.class));
+
+        assertThatThrownBy(() -> service.uploadBatch(List.of(first, second), "other", 5L, "files"))
+                .hasMessage("db down");
+
+        verify(storage).delete("files/a");
+        verify(storage).delete("files/b");
+    }
+
+    @Test
+    void batchDeletesAlreadyStoredObjectsWhenALaterStorageCallFails() {
+        var service = serviceWithRealTransactions();
+        var first = new MockMultipartFile("a", new byte[]{1});
+        var second = new MockMultipartFile("b", new byte[]{2});
+        when(storage.upload(first, "files")).thenReturn(stored("files/a"));
+        when(storage.upload(second, "files")).thenThrow(new IllegalStateException("storage down"));
+
+        assertThatThrownBy(() -> service.uploadBatch(List.of(first, second), "other", 5L, "files"))
+                .hasMessage("storage down");
+
+        verify(storage).delete("files/a");
+        verify(service, never()).save(any(SysFile.class));
     }
 
     @Test
@@ -117,6 +190,39 @@ class SysFileServiceImplTest {
         when(storage.delete("files/uploaded")).thenReturn(true);
         doReturn(true).when(service).save(any(SysFile.class));
         service.upload(input, "other", 5L, "files");
+    }
+
+    private SysFileServiceImpl serviceWithRealTransactions() {
+        TransactionSynchronizationManager.clearSynchronization();
+        return spy(new SysFileServiceImpl(storage, new NoOpTransactions()));
+    }
+
+    private static FileInfo stored(String path) {
+        var info = new FileInfo();
+        info.setFilePath(path);
+        return info;
+    }
+
+    /**
+     * 不连数据库，但保留 Spring 真实的事务边界与同步回调语义。
+     */
+    private static class NoOpTransactions extends AbstractPlatformTransactionManager {
+        @Override
+        protected Object doGetTransaction() {
+            return new Object();
+        }
+
+        @Override
+        protected void doBegin(Object transaction, TransactionDefinition definition) {
+        }
+
+        @Override
+        protected void doCommit(DefaultTransactionStatus status) {
+        }
+
+        @Override
+        protected void doRollback(DefaultTransactionStatus status) {
+        }
     }
 
     private void complete(int status) {

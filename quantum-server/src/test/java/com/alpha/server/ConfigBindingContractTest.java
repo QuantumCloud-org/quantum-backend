@@ -4,8 +4,15 @@ import com.alpha.orm.config.MybatisFlexAuditProperties;
 import com.alpha.security.config.SecurityProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
+import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.io.ClassPathResource;
 
+import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -84,5 +91,24 @@ class ConfigBindingContractTest {
     @Test
     void noCommonsLang3() {
         assertThat(SourceScan.linesContaining("org.apache.commons.lang3")).isEmpty();
+    }
+
+    /** 传输层基线：refresh cookie 默认 Secure（localhost 属安全上下文，本地 http 联调不受影响）。 */
+    @Test
+    void refreshCookieIsSecureByDefault() throws IOException {
+        assertThat(new SecurityProperties().isRefreshCookieSecure()).isTrue();
+        assertThat(baseline().bind("security", SecurityProperties.class).get().isRefreshCookieSecure()).isTrue();
+    }
+
+    /** 转发头只经 TrustedForwardedProtoFilter 按受信代理采信，不交给 framework/native 无条件解析。 */
+    @Test
+    void forwardHeadersStrategyIsPinnedToNone() throws IOException {
+        assertThat(baseline().bind("server.forward-headers-strategy", String.class).get()).isEqualTo("none");
+    }
+
+    /** 只加载基线 application.yml；占位符只在其自身内解析，取默认值而不受本机环境变量影响。 */
+    private static Binder baseline() throws IOException {
+        List<PropertySource<?>> sources = new YamlPropertySourceLoader().load("application.yml", new ClassPathResource("application.yml"));
+        return new Binder(ConfigurationPropertySources.from(sources), new PropertySourcesPlaceholdersResolver(sources));
     }
 }

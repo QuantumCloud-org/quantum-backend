@@ -94,7 +94,8 @@ security:
   cors-allowed-origins:
     - http://localhost:5173
     - http://127.0.0.1:5173
-  refresh-cookie-secure: false
+  # 基线 Secure；经非 localhost 的 http 地址联调时在本地 profile 覆盖为 false
+  refresh-cookie-secure: true
   refresh-cookie-path: /api/auth
   xss-enabled: true
   # 允许传 HTML 的富文本字段接口

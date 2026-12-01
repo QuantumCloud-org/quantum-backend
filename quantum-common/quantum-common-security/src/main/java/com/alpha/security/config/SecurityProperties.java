@@ -71,9 +71,9 @@ public class SecurityProperties {
     private List<String> corsAllowedOrigins = List.of("http://localhost:5173");
 
     /**
-     * Refresh Token Cookie 是否设置 Secure 标记
+     * Refresh Token Cookie 是否设置 Secure 标记（默认开启；浏览器把 http://localhost 视为安全上下文，本地联调不受影响）
      */
-    private boolean refreshCookieSecure = false;
+    private boolean refreshCookieSecure = true;
 
     /** Browser-visible path shared by login, logout and refresh. */
     private String refreshCookiePath = "/api/auth";

@@ -191,6 +191,15 @@ class InitSqlContractTest {
     }
 
     @Test
+    void operLogRecordsTheOperatorDeptButLoginLogDoesNot() throws IOException {
+        String sql = initSql();
+        Map<String, String> tables = tableBodies(sql);
+        assertThat(tables.get("sys_oper_log")).containsPattern("\"dept_id\" int8");
+        assertIndexLeadsWith(sql, "sys_oper_log", "dept_id");
+        assertThat(tables.get("sys_login_log")).doesNotContain("dept_id");
+    }
+
+    @Test
     void seedRolesBelongToTheRootDept() throws IOException {
         String sql = initSql();
         Map<String, String> ancestorsById = new LinkedHashMap<>();

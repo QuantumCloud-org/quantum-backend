@@ -110,6 +110,9 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        if (!properties.isEnabled()) {
+            return true;
+        }
         String path = path(request);
         return PLAINTEXT_PATHS.stream().anyMatch(pattern -> PATH_MATCHER.match(pattern, path));
     }

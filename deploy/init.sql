@@ -166,7 +166,7 @@ CREATE TABLE "public"."sys_file" (
   "size" int8 DEFAULT 0,
   "extension" varchar(20) COLLATE "pg_catalog"."default",
   "content_type" varchar(100) COLLATE "pg_catalog"."default",
-  "md5" varchar(32) COLLATE "pg_catalog"."default",
+  "md5" char(32) COLLATE "pg_catalog"."default",
   "storage_type" varchar(20) COLLATE "pg_catalog"."default" DEFAULT 'local'::character varying,
   "bucket" varchar(100) COLLATE "pg_catalog"."default",
   "biz_type" varchar(50) COLLATE "pg_catalog"."default",
@@ -178,7 +178,8 @@ CREATE TABLE "public"."sys_file" (
   "update_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
   "update_by" int8,
   "deleted" int4 NOT NULL DEFAULT 0,
-  "version" int8 NOT NULL DEFAULT 0
+  "version" int8 NOT NULL DEFAULT 0,
+  "dept_id" int8
 )
 ;
 COMMENT ON COLUMN "public"."sys_file"."original_name" IS '原始文件名';
@@ -195,6 +196,7 @@ COMMENT ON COLUMN "public"."sys_file"."biz_type" IS '业务类型';
 COMMENT ON COLUMN "public"."sys_file"."biz_id" IS '业务ID';
 COMMENT ON COLUMN "public"."sys_file"."upload_by" IS '上传人ID';
 COMMENT ON COLUMN "public"."sys_file"."upload_time" IS '上传时间';
+COMMENT ON COLUMN "public"."sys_file"."dept_id" IS '所属部门ID';
 COMMENT ON TABLE "public"."sys_file" IS '文件信息表';
 
 -- ----------------------------
@@ -407,7 +409,8 @@ CREATE TABLE "public"."sys_role" (
   "update_time" timestamp(6) DEFAULT CURRENT_TIMESTAMP,
   "update_by" int8,
   "deleted" int4 NOT NULL DEFAULT 0,
-  "version" int8 NOT NULL DEFAULT 0
+  "version" int8 NOT NULL DEFAULT 0,
+  "dept_id" int8
 )
 ;
 COMMENT ON COLUMN "public"."sys_role"."id" IS '角色ID';
@@ -417,13 +420,14 @@ COMMENT ON COLUMN "public"."sys_role"."order_num" IS '显示顺序';
 COMMENT ON COLUMN "public"."sys_role"."data_scope" IS '数据权限（1-全部 2-本部门 3-本部门及子部门 4-自定义 5-仅本人）';
 COMMENT ON COLUMN "public"."sys_role"."status" IS '状态（0-禁用，1-正常）';
 COMMENT ON COLUMN "public"."sys_role"."remark" IS '备注';
+COMMENT ON COLUMN "public"."sys_role"."dept_id" IS '所属部门ID';
 COMMENT ON TABLE "public"."sys_role" IS '角色表';
 
 -- ----------------------------
 -- Records of sys_role
 -- ----------------------------
 BEGIN;
-INSERT INTO "public"."sys_role" ("id", "role_name", "role_key", "order_num", "data_scope", "status", "remark", "create_time", "create_by", "update_time", "update_by", "deleted", "version") VALUES (1, '超级管理员', 'admin', 1, 1, 1, '超级管理员', '2026-04-13 02:44:26.563811', NULL, '2026-04-13 02:44:26.563811', NULL, 0, 0);
+INSERT INTO "public"."sys_role" ("id", "role_name", "role_key", "order_num", "data_scope", "status", "remark", "create_time", "create_by", "update_time", "update_by", "deleted", "version", "dept_id") VALUES (1, '超级管理员', 'admin', 1, 1, 1, '超级管理员', '2026-04-13 02:44:26.563811', NULL, '2026-04-13 02:44:26.563811', NULL, 0, 0, 0);
 COMMIT;
 
 -- ----------------------------
@@ -522,7 +526,6 @@ CREATE TABLE "public"."sys_user" (
   "sex" int4 DEFAULT 0,
   "dept_id" int8,
   "status" int4 NOT NULL DEFAULT 1,
-  "data_scope" int4 DEFAULT 5,
   "login_ip" varchar(128) COLLATE "pg_catalog"."default",
   "login_date" timestamp(6),
   "remark" varchar(500) COLLATE "pg_catalog"."default",
@@ -545,7 +548,6 @@ COMMENT ON COLUMN "public"."sys_user"."avatar" IS '头像';
 COMMENT ON COLUMN "public"."sys_user"."sex" IS '性别（0-未知，1-男，2-女）';
 COMMENT ON COLUMN "public"."sys_user"."dept_id" IS '部门ID';
 COMMENT ON COLUMN "public"."sys_user"."status" IS '状态（0-禁用，1-正常）';
-COMMENT ON COLUMN "public"."sys_user"."data_scope" IS '数据权限（1-全部 2-本部门 3-本部门及子部门 4-自定义 5-仅本人）';
 COMMENT ON COLUMN "public"."sys_user"."login_ip" IS '最后登录IP';
 COMMENT ON COLUMN "public"."sys_user"."login_date" IS '最后登录时间';
 COMMENT ON COLUMN "public"."sys_user"."remark" IS '备注';
@@ -558,7 +560,7 @@ COMMENT ON TABLE "public"."sys_user" IS '用户表';
 -- Records of sys_user
 -- ----------------------------
 BEGIN;
-INSERT INTO "public"."sys_user" ("id", "username", "password", "nickname", "email", "phone", "avatar", "sex", "dept_id", "status", "data_scope", "login_ip", "login_date", "remark", "create_time", "create_by", "update_time", "update_by", "deleted", "version", "login_location") VALUES (1, 'admin', '$2a$10$SOFfiNmzNMCinUqLkQihve9fJ2W0vTyp7SP/KO/51RpthQusxM6EG', '超级管理员', '123@alpha.com', '13800000209', NULL, 1, 0, 1, 1, '127.0.0.1', '2026-05-18 12:52:56.552743', NULL, '2026-04-13 02:44:26.535737', NULL, '2026-05-18 12:52:56.710253', 1, 0, 220, '内网IP');
+INSERT INTO "public"."sys_user" ("id", "username", "password", "nickname", "email", "phone", "avatar", "sex", "dept_id", "status", "login_ip", "login_date", "remark", "create_time", "create_by", "update_time", "update_by", "deleted", "version", "login_location") VALUES (1, 'admin', '$2a$10$SOFfiNmzNMCinUqLkQihve9fJ2W0vTyp7SP/KO/51RpthQusxM6EG', '超级管理员', '123@alpha.com', '13800000209', NULL, 1, 0, 1, '127.0.0.1', '2026-05-18 12:52:56.552743', NULL, '2026-04-13 02:44:26.535737', NULL, '2026-05-18 12:52:56.710253', 1, 0, 220, '内网IP');
 COMMIT;
 
 -- ----------------------------
@@ -625,8 +627,10 @@ CREATE INDEX "idx_sys_file_biz" ON "public"."sys_file" USING btree (
   "biz_type" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST,
   "biz_id" "pg_catalog"."int8_ops" ASC NULLS LAST
 );
-CREATE INDEX "idx_sys_file_md5" ON "public"."sys_file" USING btree (
-  "md5" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST
+-- 非唯一：不同 biz_type/biz_id 的多行可共享同一存储对象
+CREATE INDEX "idx_sys_file_md5" ON "public"."sys_file" USING btree ("md5") WHERE "deleted" = 0;
+CREATE INDEX "idx_sys_file_dept" ON "public"."sys_file" USING btree (
+  "dept_id" "pg_catalog"."int8_ops" ASC NULLS LAST
 );
 CREATE INDEX "idx_sys_file_path" ON "public"."sys_file" USING btree (
   "file_path" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST
@@ -689,6 +693,13 @@ ALTER TABLE "public"."sys_oper_log" ADD CONSTRAINT "sys_oper_log_pkey" PRIMARY K
 -- ----------------------------
 CREATE UNIQUE INDEX "uk_sys_role_key" ON "public"."sys_role" ("role_key") WHERE "deleted" = 0;
 CREATE UNIQUE INDEX "uk_sys_role_name" ON "public"."sys_role" ("role_name") WHERE "deleted" = 0;
+
+-- ----------------------------
+-- Indexes structure for table sys_role
+-- ----------------------------
+CREATE INDEX "idx_sys_role_dept" ON "public"."sys_role" USING btree (
+  "dept_id" "pg_catalog"."int8_ops" ASC NULLS LAST
+);
 
 -- ----------------------------
 -- Primary Key structure for table sys_role

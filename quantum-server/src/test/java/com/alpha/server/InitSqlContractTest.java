@@ -180,6 +180,45 @@ class InitSqlContractTest {
         }
     }
 
+    @Test
+    void rolesAndFilesCarryAnOwningDept() throws IOException {
+        String sql = initSql();
+        Map<String, String> tables = tableBodies(sql);
+        assertThat(tables.get("sys_role")).containsPattern("\"dept_id\" int8");
+        assertThat(tables.get("sys_file")).containsPattern("\"dept_id\" int8");
+        assertIndexLeadsWith(sql, "sys_role", "dept_id");
+        assertIndexLeadsWith(sql, "sys_file", "dept_id");
+    }
+
+    @Test
+    void seedRolesBelongToTheRootDept() throws IOException {
+        String sql = initSql();
+        Map<String, String> ancestorsById = new LinkedHashMap<>();
+        rows(sql, "sys_dept").forEach(d -> ancestorsById.put(d.get("id"), d.get("ancestors")));
+        List<Map<String, String>> roles = rows(sql, "sys_role");
+        assertThat(roles).isNotEmpty();
+        for (Map<String, String> role : roles) {
+            assertThat(ancestorsById).as("dept of role " + role.get("id")).containsKey(role.get("dept_id"));
+            assertThat(ancestorsById.get(role.get("dept_id"))).isEqualTo("0");
+        }
+    }
+
+    @Test
+    void fileMd5IsFixedWidthWithALiveRowLookupIndex() throws IOException {
+        String sql = initSql();
+        assertThat(tableBodies(sql).get("sys_file")).containsPattern("\"md5\" char\\(32\\)");
+        assertThat(sql).containsPattern("CREATE INDEX \"\\w+\" ON \"public\".\"sys_file\" USING btree \\(\"md5\"\\) WHERE \"deleted\" = 0;");
+        assertThat(sql).doesNotContainPattern("CREATE UNIQUE INDEX \"\\w+\" ON \"public\".\"sys_file\"");
+    }
+
+    @Test
+    void userHasNoOwnDataScopeBecauseRolesAreTheOnlySource() throws IOException {
+        String sql = initSql();
+        assertThat(tableBodies(sql).get("sys_user")).doesNotContain("data_scope");
+        assertThat(sql).doesNotContain("\"sys_user\".\"data_scope\"");
+        assertThat(rows(sql, "sys_user")).isNotEmpty().allSatisfy(u -> assertThat(u).doesNotContainKey("data_scope"));
+    }
+
     private static void assertIndexLeadsWith(String sql, String table, String column) {
         String pattern = "CREATE INDEX \"\\w+\" ON \"public\".\"" + table + "\" USING btree \\(\\s*\"" + column + "\"";
         assertThat(sql).as(table + "." + column).containsPattern(pattern);

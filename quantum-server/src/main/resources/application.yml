@@ -2,6 +2,10 @@
 server:
   port: 8080
   shutdown: graceful
+  # 不用 framework/native：二者不按 security.trusted-proxies 区分来源（framework 还会用 X-Forwarded-For 最左值改写 remoteAddr），
+  # 会让 IpUtil 的受信代理解析失效；X-Forwarded-Proto 由 TrustedForwardedProtoFilter 只对受信代理采信。
+  # 显式 none 也避免在 Kubernetes 等云平台上被自动开启 Tomcat RemoteIpValve。
+  forward-headers-strategy: none
   servlet:
     context-path: /
   compression:

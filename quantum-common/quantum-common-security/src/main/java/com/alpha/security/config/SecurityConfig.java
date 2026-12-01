@@ -8,6 +8,7 @@ import com.alpha.security.filter.RateLimitFilter;
 import com.alpha.security.filter.RepeatSubmitFilter;
 import com.alpha.security.filter.RequestWrapperFilter;
 import com.alpha.security.filter.TokenAuthenticationFilter;
+import com.alpha.security.filter.TrustedForwardedProtoFilter;
 import com.alpha.security.handler.AccessDeniedHandlerImpl;
 import com.alpha.security.handler.AuthenticationEntryPointImpl;
 import com.alpha.security.handler.LogoutSuccessHandlerImpl;
@@ -16,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -135,6 +137,19 @@ public class SecurityConfig {
         return new E2eCryptoFilter(cryptoService, e2eProperties, writer, mapper);
     }
 
+    @Bean
+    public TrustedForwardedProtoFilter trustedForwardedProtoFilter() {
+        return new TrustedForwardedProtoFilter();
+    }
+
+    /** 受信代理的 X-Forwarded-Proto 须在所有 Security 过滤链（含 MCP 链）之前还原，HSTS 才能按 isSecure 下发。 */
+    @Bean
+    public FilterRegistrationBean<TrustedForwardedProtoFilter> trustedForwardedProtoFilterRegistration(TrustedForwardedProtoFilter filter) {
+        FilterRegistrationBean<TrustedForwardedProtoFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        return registration;
+    }
+
     /*
      * 以下四个 FilterRegistrationBean 用于禁用 Servlet 容器对 Filter Bean 的自动注册。
      *
@@ -207,6 +222,10 @@ public class SecurityConfig {
                 .headers(headers -> headers
                         // 允许 iframe（如需要）
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
+                        // HSTS：仅在 isSecure 时下发（TLS 在反代终止时由 TrustedForwardedProtoFilter 还原）
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .maxAgeInSeconds(31_536_000)
+                                .includeSubDomains(true))
                         // XSS 保护
                         .xssProtection(xss -> xss.headerValue(XXssProtectionHeaderWriter.HeaderValue.ENABLED_MODE_BLOCK))
                         // 内容类型嗅探保护

@@ -144,19 +144,14 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
 
     static QueryCondition visibleTypeCondition() {
         var condition = SYS_DICT_TYPE.DELETED.eq(0);
-        if (!isAdmin()) {
+        if (!UserContext.isAdmin()) {
             condition = condition.and(SYS_DICT_TYPE.BUSINESS.ne("admin").or(SYS_DICT_TYPE.BUSINESS.isNull()));
         }
         return condition;
     }
 
-    static boolean isAdmin() {
-        var user = UserContext.getUser();
-        return user != null && user.isAdmin();
-    }
-
     private static void assertWritableBusiness(String business) {
-        if ("admin".equals(business) && !isAdmin()) {
+        if ("admin".equals(business) && !UserContext.isAdmin()) {
             throw new BizException(ResultCode.ACCESS_DENIED, "无权操作管理员字典");
         }
     }

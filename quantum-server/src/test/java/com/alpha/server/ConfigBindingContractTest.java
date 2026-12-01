@@ -13,6 +13,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * 配置只经 @ConfigurationProperties 读取：security / mybatis-flex 前缀不再有散落的 @Value，
  * 绑定类默认值与原 @Value 默认值一致。
+ * <p>
+ * 同时守住其余单点收敛：超管判断只在 LoginUser / UserContext，业务代码不引用未声明的 commons-lang3。
  */
 class ConfigBindingContractTest {
 
@@ -70,5 +72,17 @@ class ConfigBindingContractTest {
         assertThat(bound.getAudit().isEnabled()).isFalse();
         assertThat(bound.getAudit().isLogAllSql()).isTrue();
         assertThat(bound.getSqlPrint().isEnabled()).isFalse();
+    }
+
+    @Test
+    void adminCheckLivesOnlyInLoginUserAndUserContext() {
+        assertThat(SourceScan.linesContaining("boolean isAdmin("))
+                .allSatisfy(hit -> assertThat(hit).containsAnyOf("LoginUser.java", "UserContext.java"));
+        assertThat(SourceScan.linesContaining("com.alpha.framework.entity.LoginUser.is")).isEmpty();
+    }
+
+    @Test
+    void noCommonsLang3() {
+        assertThat(SourceScan.linesContaining("org.apache.commons.lang3")).isEmpty();
     }
 }

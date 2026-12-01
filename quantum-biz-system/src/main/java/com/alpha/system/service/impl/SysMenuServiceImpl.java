@@ -2,6 +2,7 @@ package com.alpha.system.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
 import com.alpha.system.domain.SysMenu;
@@ -15,10 +16,10 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import com.alpha.system.security.UserCacheRefreshEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -91,7 +92,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     public List<SysMenu> selectMenuTreeByUserId(Long userId) {
         List<SysMenu> menus;
         // 管理员显示所有菜单
-        if (com.alpha.framework.entity.LoginUser.isSuperAdmin(userId)) {
+        if (LoginUser.isSuperAdmin(userId)) {
             QueryWrapper wrapper = QueryWrapper.create()
                     .where(SYS_MENU.MENU_TYPE.in(TYPE_DIR, TYPE_MENU))
                     .and(SYS_MENU.STATUS.eq(1))
@@ -365,7 +366,10 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      * 内链域名特殊字符替换
      */
     private String innerLinkReplaceEach(String path) {
-        return StringUtils.replaceEach(path, new String[]{"http://", "https://", "www.", "."}, new String[]{"", "", "", "/"});
+        String result = StringUtils.replace(path, "http://", "");
+        result = StringUtils.replace(result, "https://", "");
+        result = StringUtils.replace(result, "www.", "");
+        return StringUtils.replace(result, ".", "/");
     }
 
     private Long normalizeParentId(Long parentId) {

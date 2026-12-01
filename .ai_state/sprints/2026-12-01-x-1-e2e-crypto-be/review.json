@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "run": "ab713898-eb72-4da7-8f80-170316c7e074",
+  "scope": "implementation",
+  "base_commit": "02ccb6f",
+  "tree_sha": "11c8c60cff262d7b962eed24089eeb46e5215a70",
+  "ignore": [],
+  "packet_sha": "ff4a15775833ef96b394530f777404fc60f5825752df95a56bab9327763d87d4",
+  "ac_sha": "19b25d6a7c6aa8f35d380f29a0b9216d20c9b0cd6f192f87ac2e697cb69d6080",
+  "output_sha": "054c45be2644bdea0c05527734f8ebd3a5194d750ad0039e0cead7b4cfc7d55f",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-security/src/main/java/com/alpha/security/crypto/E2eCryptoFilter.java:120",
+      "text": "whitelist is matched with AntPathMatcher against the raw getRequestURI() (line 186), so its resistance to path tricks comes entirely from Spring Security's default StrictHttpFirewall. No firewall is customized today, so `;`, `%2e`, `%2f`, `//` and `..` are rejected before this filter and I found no bypass. But no E2E test pins this. If the firewall is ever relaxed (e.g. setAllowSemicolon), `GET /crypto/..;/system/user/list` would match `/crypto/**` while Tomcat/MVC route it to /system/user/list, giving a plaintext channel. Add a chain-level regression test, or match on the normalized servletPath+pathInfo and reject non-normalized URIs.",
+      "tag": "test-gap"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-security/src/main/java/com/alpha/security/crypto/E2eResponseWrapper.java:27",
+      "text": "response buffer is an unbounded ByteArrayOutputStream. Before sealing, buffer, toByteArray copy, ciphertext, base64 String and bytes are all live at once, about 5-6x the plaintext per in-flight response. There is no cap or 500 fallback for oversized bodies (design names no limit, so this is debt, not a deviation).",
+      "tag": "other"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-security/src/main/java/com/alpha/security/crypto/E2eCryptoService.java:111",
+      "text": "the nonce registry is only as strong as the CacheClient. In the default cache.mode=local (application.yml:65; prod uses redis), LocalCacheClient is a Caffeine cache with maximumSize 50_000 shared with sessions and other keys. Size eviction or TinyLFU admission rejection can drop a nonce entry within its 120s TTL, which reopens replay; a holder of any valid session can push about 50k nonces in under 120s because RateLimitFilter runs after the E2E filter. Prod/Redis is unaffected. Consider a dedicated unbounded-by-size TTL store for nonces in local mode.",
+      "tag": "security"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-security/src/main/java/com/alpha/security/crypto/E2eCryptoFilter.java:106",
+      "text": "the catch covers IOException/ServletException/RuntimeException only. A java.lang.Error (e.g. StackOverflowError) escapes to the container /error forward, and OncePerRequestFilter skips ERROR dispatch by default, so the error JSON goes out in plaintext. sendRedirect is also not overridden in E2eResponseWrapper, so a redirect goes out plaintext. Both carry only status/Location, not business data. Related and design-accepted: /auth/refresh still returns the access token in a plaintext Authorization response header (AuthController:105); request headers already carry it in plaintext too.",
+      "tag": "security"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-security/src/main/java/com/alpha/security/crypto/E2eProperties.java:12",
+      "text": "Lombok @Data generates a toString() that includes signingPrivateKey. Nothing logs it today, and actuator configprops is not exposed. Add @ToString.Exclude on signingPrivateKey so the key cannot reach logs by accident later.",
+      "tag": "security"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-01T09:12:27.715Z"
+}

@@ -186,7 +186,7 @@ public class MultiLevelCacheConfig {
             }
 
             // 缓存击穿保护：分布式锁
-            String lockKey = CacheKeyConstant.CACHE_LOCK + redisKey;
+            String lockKey = CacheKeyConstant.cacheLockKey(redisKey);
             RLock lock = redissonClient.getLock(lockKey);
 
             try {

@@ -69,4 +69,11 @@ public final class CacheKeyConstant {
     public static String springCachePrefix(String cacheName) {
         return "quantum:cache:" + cacheName + ":";
     }
+
+    /**
+     * 多级缓存击穿保护锁 key：去掉缓存 key 自带的 {@code quantum:}，保证只有一层命名空间
+     */
+    public static String cacheLockKey(String cacheKey) {
+        return CACHE_LOCK + cacheKey.substring("quantum:".length());
+    }
 }

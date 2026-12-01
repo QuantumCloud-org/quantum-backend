@@ -49,6 +49,13 @@ class CacheKeyRegistryTest {
     }
 
     @Test
+    void cacheLockKeyKeepsASingleNamespace() {
+        String lockKey = CacheKeyConstant.cacheLockKey(CacheKeyConstant.springCachePrefix(CacheKeyConstant.SYS_DICT) + "k");
+        assertThat(lockKey).isEqualTo("quantum:lock:cache:sys:dict:k");
+        assertThat(lockKey.split("quantum:", -1)).hasSize(2);
+    }
+
+    @Test
     void sourcesBuildKeysOnlyFromTheRegistry() {
         Map<String, List<String>> hits = LEGACY_KEY_LITERALS.stream().collect(Collectors.toMap(Function.identity(), literal ->
                 SourceScan.linesContaining(literal).stream()

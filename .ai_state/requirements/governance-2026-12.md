@@ -1,0 +1,66 @@
+---
+req: governance-2026-12
+created: 2026-12-01
+repos: [quantum-front, quantum-backend]
+status: confirmed
+---
+# 2026-12 全栈治理：降熵 / 现代化 / E2E 加密 / 动效
+
+## 原始动机（用户 2026-12-01）
+- 对照 satnaing/shadcn-admin 更新前端组件与基础包；quantum-backend 同步做同类检查。
+- 架构降熵：SSOT、单一标准实现、深模块、高内聚低耦合、变更局部性、删除优先、可机检约束（用户贴入的治理纲要）。
+- 前后端 E2E 加密（前端 API 层 ↔ 后端网关=Spring Security 过滤链）+ 传输加密。
+- 剔除过期写法：后端 JDK 25 写法（构建 JDK：GraalVM 25，见 memory backend-toolchain）；前端按 Chrome Modern Web Guidance 1.0 + `modern-web-guidance legacy-scan`。
+- SQL 优化；前端按钮 / 点击动效与阻尼感。
+- 执行者：本会话全部用 Opus（用户 2026-12-01 裁定，不用 codex；review 用独立 Opus 实例）。
+
+## 已裁定（用户 2026-12-01「好的」= 全部按推荐）
+| # | 裁定 |
+|---|---|
+| D1 | 修 DataScope 失效；非管理员可见数据收窄属预期行为 |
+| D2 | ~~引入 Flyway~~ 作废（用户 2026-12-01：本项目是基础开发框架，无线上库，不做迁移）。`deploy/init.sql` 为唯一 schema 源，结构修正直接改 init.sql；migrations/ 并入后删除 |
+| D3 | 先 JDBC `options=-c TimeZone=Asia/Shanghai` 固定时区；timestamptz 延后 |
+| D4 | 只在关联表（user_role / role_menu）加 FK |
+| D5 | 保留显式 `Result`，删 ResponseAdvice 自动包装 |
+| D6 | 前端 env 文件改 Vite 标准名 + loadEnv |
+| D7 | 前端 CI 用 GitHub Actions（远端 github.com/QuantumCloud-org） |
+| D8 | ~~凭证外部化~~ 作废（用户 2026-12-01：dev 明文凭证先保持现状） |
+| D9 | 开 React Compiler（单刀） |
+| D10 | 开虚拟线程；审计池保持有界 |
+| D11 | Spring Boot 4.1.2 → 4.2.0 |
+| D12 | GraalVM 25.0.0 → 最新 25.0.x 由用户本机安装（待用户） |
+| D13 | 不做：radix-ui 统一包、TS 7、vitest browser |
+
+## E2E 加密方案（X-1）
+- 握手：ECDH P-256（WebCrypto）→ HKDF → AES-256-GCM 会话密钥；后端存 Redis 绑定登录会话；前端仅内存，每标签页各自握手。
+- 载荷：请求/响应体 JSON 信封 `{v, kid, iv, ct}`；每次发送（含 401 重放、409 重试）重新生成 nonce/IV。
+- 防重放：nonce + 时间戳，Redis setIfAbsent；窗口容纳 15s 超时 + 时钟偏差。
+- 后端：`CryptoFilter` 置于 RequestWrapperFilter 之前（RateLimit 之后）；解密后明文下传；响应在过滤器层统一加密（覆盖 GlobalExceptionHandler ResponseEntity / ServletJsonWriter / 认证鉴权 handler / /error）。
+- GET：query 不加密，method+path+query 入 AAD。
+- 白名单：文件 upload/batch/download/preview、user import/export、/mcp/**、/oauth/**、/.well-known/**、/actuator/**、swagger、/error、握手端点。
+- 登录 / refresh：先握手再加密。
+- 开关 `security.crypto.enabled`：prod 开、dev 可关；解密失败专用错误码 → 前端重新握手，不与 401 混用。
+
+## 传输加固（X-2）
+forward-headers-strategy 使 HSTS 生效；SPA CSP + 字体自托管；refresh cookie 默认 Secure；MCP issuer https；删 X-XSS-Protection，加 Referrer-Policy / Permissions-Policy。
+
+## 扫描发现（证据见各 roadmap item 的 design；扫描日 2026-12-01）
+### P0
+- P0-1 DataScope 未生效：`applyDataScope` 仅测试调用（DataPermissionInterceptor.java）。
+- P0-2 上传事务包住存储 IO 占连接（SysFileServiceImpl.java:44）。
+- P0-3 软删除 vs 全局唯一约束（init.sql:668,742,772）。
+- P0-4 部门子树空集合 IN 丢条件（SysUserServiceImpl.java:489，待实测）。
+- P0-5 ancestors REPLACE 子串误伤 + contains 祖先误判（SysDeptMapper.xml:52、SysDeptServiceImpl.java:115）。
+- P0-6 @CacheEvict 先于提交（SysDictType/DataServiceImpl）；部门变更不刷在线用户 deptIds。
+- P0-7 前端读 `data.msg`，后端字段是 `message`（oper-log/index.tsx:143 等 4 处）。
+- P0-8 登录密码明文提交（X-1 解决）。
+
+### 刀单
+见 `.ai_state/roadmap/2026-12-governance/items.yaml`（前端仓与后端仓各一份）。
+
+## 用户视角验收
+- P0 全部有回归测试证明修复。
+- 关键架构规则有自动化检查（ArchUnit / eslint no-restricted-imports / CI）。
+- 打开加密后浏览器 Network 面板业务接口载荷为密文，功能全通；文件与 MCP 不受影响。
+- 按钮按压有阻尼回弹；系统开启「减少动态效果」时动效关闭。
+- 现有功能、数据兼容与对外契约保持。

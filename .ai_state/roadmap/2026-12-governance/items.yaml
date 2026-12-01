@@ -1,0 +1,100 @@
+roadmap_slug: 2026-12-governance
+created: 2026-12-01
+items:
+  - slug: be-1-p0-fixes
+    title: "P0 修复：DataScope/上传事务/空IN/ancestors/缓存提交后清除/部门刷新会话"
+    status: "done"
+    sprint: "2026-12-01-be-1-p0-fixes"
+    path: Bugfix
+    depends_on: []
+    write_set: ["quantum-common/quantum-common-orm/**", "quantum-biz-system/**", "quantum-common/quantum-common-security/**"]
+    ac: ["AC1 DataScope 在部门/角色/用户/文件/日志列表生效，有测试", "AC2 上传存储 IO 不在事务内", "AC3 空子部门集合不丢过滤", "AC4 ancestors 精确前缀替换 + 祖先判断按段比较", "AC5 dict 缓存 afterCommit 清除", "AC6 部门变更刷新在线用户"]
+    done: {"after":"11930fa","review":"e0fb4d84-d870-4601-910a-a957705f0abf"}
+  - slug: be-7-schema-flyway
+    title: "init.sql 结构修正：部分唯一索引 + 关联表FK + NOT NULL + 索引 + workerId + 种子修正"
+    status: pending
+    sprint: ""
+    path: System
+    depends_on: [be-1-p0-fixes]
+    write_set: ["deploy/**", "quantum-common/quantum-common-orm/**"]
+    ac: ["AC1 migrations/ 并入 init.sql 后删除；用户在开发库手动执行新 init.sql（2026-12-01 约定），之后主 agent 连开发库做运行时验证", "AC2 软删除后可重建同名（P0-3）有测试", "AC3 缺失索引补齐、低选择性索引删除"]
+  - slug: be-2-arch-rules
+    title: "ArchUnit + dependency:analyze + pom 依赖修正"
+    status: pending
+    sprint: ""
+    path: Refactor
+    depends_on: [be-1-p0-fixes]
+    write_set: ["pom.xml", "**/pom.xml", "quantum-server/src/test/**", "quantum-biz-system/**"]
+    ac: ["AC1 ArchUnit：controller 不依赖 mapper、common 不依赖业务、mapping 必有权限声明或公开标记", "AC2 SysRoleController 不再注入 Mapper", "AC3 analyze 无未声明/未使用依赖"]
+  - slug: be-3-dedupe
+    title: "单一 Result / Properties 收敛 / Redis key 注册表 / 超管判断单点"
+    status: pending
+    sprint: ""
+    path: Refactor
+    depends_on: [be-2-arch-rules]
+    write_set: ["quantum-common/**", "quantum-biz-system/**", "quantum-mcp/**"]
+    ac: ["AC1 ResponseAdvice 删除，void 接口显式 Result", "AC2 captcha/mybatis-flex 配置走 Properties", "AC3 key 前缀集中 + 唯一性测试", "AC4 isAdmin 单点"]
+  - slug: be-4-hutool
+    title: "Hutool 收敛到 JDK + 单模块；XSS 换 jsoup"
+    status: pending
+    sprint: ""
+    path: Refactor
+    depends_on: [be-3-dedupe]
+    write_set: ["**/src/main/java/**", "**/pom.xml"]
+    ac: ["AC1 无 hutool-all", "AC2 XssCleaner 基于 jsoup 且测试覆盖原用例"]
+  - slug: be-5-jdk25
+    title: "JDK 25 写法 + 虚拟线程"
+    status: pending
+    sprint: ""
+    path: Refactor
+    depends_on: [be-4-hutool]
+    write_set: ["**/src/main/java/**", "quantum-server/src/main/resources/**", "pom.xml"]
+    ac: ["AC1 请求 DTO 为 record", "AC2 无 Collectors.toList/Date（nimbus 边界除外）", "AC3 spring.threads.virtual.enabled=true，测试绿"]
+  - slug: be-6-sql
+    title: "N+1 / SELECT * / IN 上限 / EXISTS / 日志表查询与保留期"
+    status: pending
+    sprint: ""
+    path: Refactor
+    depends_on: [be-7-schema-flyway]
+    write_set: ["quantum-biz-system/**", "quantum-mcp/**", "quantum-common/quantum-common-security/**"]
+    ac: ["AC1 列出的 6 处 N+1 消除", "AC2 mapper XML 无 SELECT *", "AC3 日志保留期分批删除 + 分布式锁"]
+  - slug: be-8-pool-secrets
+    title: "PG 连接参数 / 超时 / Hikari"
+    status: pending
+    sprint: ""
+    path: Refactor
+    depends_on: []
+    write_set: ["quantum-server/src/main/resources/**"]
+    ac: ["AC1 无 MySQL 参数，reWriteBatchedInserts", "AC2 statement/lock/idle-in-tx 超时"]
+  - slug: x-1-e2e-crypto-be
+    title: "E2E 加密后端侧（握手端点 + CryptoFilter）"
+    status: pending
+    sprint: ""
+    path: System
+    depends_on: [be-3-dedupe]
+    write_set: ["quantum-common/quantum-common-security/**", "quantum-server/src/main/resources/**"]
+    ac: ["AC1 握手 + AES-GCM 信封往返测试", "AC2 防重放拒绝重复 nonce", "AC3 异常路径响应同样加密", "AC4 白名单明文"]
+  - slug: x-2-transport-be
+    title: "传输加固后端侧"
+    status: pending
+    sprint: ""
+    path: Refactor
+    depends_on: []
+    write_set: ["quantum-common/quantum-common-security/**", "quantum-server/src/main/resources/**"]
+    ac: ["AC1 forward-headers 生效 HSTS", "AC2 cookie 默认 Secure", "AC3 安全头更新", "AC4 MCP issuer https"]
+  - slug: be-9-deps
+    title: "Boot 4.2.0 + 依赖补丁"
+    status: pending
+    sprint: ""
+    path: Refactor
+    depends_on: [be-5-jdk25]
+    write_set: ["pom.xml"]
+    ac: ["AC1 versions:display-property-updates 无落后", "AC2 mvn verify 绿"]
+  - slug: be-10-ledger
+    title: "记账：关停滞 sprint、迁 10.2.1、文档同步"
+    status: pending
+    sprint: ""
+    path: Quick
+    depends_on: []
+    write_set: [".ai_state/**"]
+    ac: ["AC1 2026-07-30 sprint 关闭", "AC2 blockers-and-roadmap 同步"]

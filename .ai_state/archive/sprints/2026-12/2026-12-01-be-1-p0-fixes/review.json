@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "run": "e0fb4d84-d870-4601-910a-a957705f0abf",
+  "scope": "implementation",
+  "base_commit": "637bc95",
+  "tree_sha": "e61dac371c97f5b885f5c4c11d3996a7ea4d4989",
+  "ignore": [],
+  "packet_sha": "b4efec56c63a8b72b75517cc6c36bf2c33bd2f30a0369c682cba89bd50b77913",
+  "ac_sha": "5388620c45a963e76805066e584014ac670eae88f30efbf276bdf7c1cd350c7a",
+  "output_sha": "17d120ece76a84fe20e2f57614e2c4a5436102cb1b03b4647bef251614c8ed6a",
+  "verdict": "CONCERNS",
+  "findings": [
+    {
+      "sev": "P2",
+      "loc": "quantum-biz-system/src/main/java/com/alpha/system/service/impl/SysFileServiceImpl.java:74",
+      "text": "补偿删除在 TransactionTemplate 回调里注册，所以只覆盖进入事务之后的失败。如果失败发生在开启事务时（连接池耗尽或 DB 不可达，doBegin 抛 CannotCreateTransactionException），synchronization 还没注册，已存的对象既不落库也不会被删，成为孤儿文件。复现：mock transactionManager.getTransaction 抛 CannotCreateTransactionException，再调 upload，可见 fileStorageService.delete 从未调用。修法：把 execute 包进 try/catch(RuntimeException)，若未进入回调则清理 stored。",
+      "tag": "other"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-orm/src/main/java/com/alpha/orm/interceptor/DataPermissionInterceptor.java:38",
+      "text": "没有 DataPermissionContext 时（自调用或代理被绕过），applyDataScope、VisibleUsers.restrict、applyVisibility 都不加条件，直接放行，属于 fail-open。旧的 restrictUserVisibility 不依赖切面，能独立 fail-closed。现状查过：7 个 @DataScope 方法的调用方都是 Controller 或 McpToolService 注入的代理，没有自调用路径；Boot 默认用 CGLIB，signature.getMethod() 能拿到注解。所以目前不可利用，只是少了一层纵深防御。",
+      "tag": "default-behavior"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-biz-system/src/test/java/com/alpha/system/mapper/SysDeptMapperContractTest.java:12",
+      "text": "AC4 的 SQL 只做了文本断言，没在真实 PG 上执行。substr/length 的边界、\"0,1\" 与 \"0,10\" 的区分、未知类型参数的 length(?) 解析都没有运行时证据。人工推演：old 等于 原ancestors + \",\" + id，配合 `= old OR LIKE old || ',%'`，前缀边界是对的。",
+      "tag": "test-gap"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-biz-system/src/main/java/com/alpha/system/service/impl/SysDeptServiceImpl.java:227",
+      "text": "ancestorIds 对 ancestors 直接 Long.valueOf，遇到脏数据（含空格或空段，如 \"0, 1\"）会抛 NumberFormatException，把整个部门增删改事务一起回滚。为刷新会话这个副作用阻断主写路径，代价偏高；建议 trim 并跳过非法段。",
+      "tag": "other"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-biz-system/src/main/java/com/alpha/system/service/impl/DictCacheEviction.java:33",
+      "text": "没有活动事务时，registerSynchronization 会抛 IllegalStateException，写操作直接失败，属于 fail-loud。6 个调用方目前都是经 Controller 代理调用的 @Transactional 方法，没有现存问题；以后有非事务调用方时，可改成按 isSynchronizationActive() 判断，不在事务中就立即清除。",
+      "tag": "other"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-01T06:26:42.152Z"
+}

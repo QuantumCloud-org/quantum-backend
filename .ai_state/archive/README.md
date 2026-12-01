@@ -5,3 +5,4 @@
 | 旧路径 | 新路径 |
 |---|---|
 | sprints/2026-11-deps-upgrade-audit/ | archive/sprints/2026-11/2026-11-deps-upgrade-audit/ |
+| sprints/2026-12-01-be-1-p0-fixes/ | archive/sprints/2026-12/2026-12-01-be-1-p0-fixes/ |

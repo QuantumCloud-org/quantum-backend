@@ -1,0 +1,13 @@
+sprint: "2026-12-01-be-1-p0-fixes"
+shipped: "2026-12-01T06:26:51.979Z"
+tree_sha: "e61dac371c97f5b885f5c4c11d3996a7ea4d4989"
+review: {run: "e0fb4d84-d870-4601-910a-a957705f0abf", verdict: "CONCERNS"}
+final: {id: "5fd886f4933a", command: "mvn -q -o -DskipTests compile", kind: "build", exit: 0}
+acceptance:
+  - {id: AC1, text: "B1 部门/角色/文件/操作日志/登录日志/用户列表按数据范围过滤，旧 `restrictUserVisibility` 删除。验证: athena run --covers AC1 -- mvn -q -pl quantum-common/quantum-common-orm,quantum-biz-system -", evidence: ["1b93fbd8ae54"]}
+  - {id: AC2, text: "B2 存储调用发生时无活动事务；落库失败触发补偿删除。验证: athena run --covers AC2 -- mvn -q -pl quantum-biz-system -am test -Dtest=SysFileServiceImplTest -Dsurefire.failIfNoSpecifiedTests", evidence: ["6e4a739556a1"]}
+  - {id: AC3, text: "B3 空子部门集合返回空页。验证: 同 AC1 中 SysUserServiceImplSecurityTest", evidence: ["1b93fbd8ae54"]}
+  - {id: AC4, text: "B4 ancestors 替换与祖先判断不误伤相似前缀。验证: athena run --covers AC4 -- mvn -q -pl quantum-biz-system -am test -Dtest='SysDeptServiceImplTest,SysDeptMapper*Test' -Dsurefire.", evidence: ["b72e915af9b8"]}
+  - {id: AC5, text: "B5 缓存清除注册为 afterCommit；B6 部门变更发布刷新事件。验证: athena run --covers AC5,AC6 -- mvn -q -pl quantum-biz-system -am test -Dtest='SysDict*Test,SysDeptServiceImplTest' -Dsu", evidence: ["ae2622d6e75c"]}
+  - {id: AC6, text: "B6 见 AC5。", evidence: ["ae2622d6e75c"]}
+  - {id: AC7, text: "编译通过（typecheck）。验证: athena run --covers AC7 -- mvn -q -DskipTests compile", evidence: ["5fd886f4933a"]}

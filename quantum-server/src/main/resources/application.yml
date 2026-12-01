@@ -72,8 +72,9 @@ cache:
 ai:
   mcp:
     enabled: false
-    issuer: ${AI_MCP_ISSUER:http://localhost:8080}
-    resource: ${AI_MCP_RESOURCE:http://localhost:8080/mcp}
+    # 基线 https；本地联调启用 MCP 时经 AI_MCP_ISSUER / AI_MCP_RESOURCE 或本地 profile 覆盖为 http://localhost
+    issuer: ${AI_MCP_ISSUER:https://localhost:8080}
+    resource: ${AI_MCP_RESOURCE:https://localhost:8080/mcp}
     endpoint: /mcp
     authorization-code-ttl: 5m
     access-token-ttl: 15m

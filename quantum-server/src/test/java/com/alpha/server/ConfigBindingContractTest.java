@@ -100,6 +100,14 @@ class ConfigBindingContractTest {
         assertThat(baseline().bind("security", SecurityProperties.class).get().isRefreshCookieSecure()).isTrue();
     }
 
+    /** 传输层基线：MCP OAuth issuer / resource 默认 https（未注入 AI_MCP_* 时）。 */
+    @Test
+    void mcpIssuerDefaultsToHttps() throws IOException {
+        Binder baseline = baseline();
+        assertThat(baseline.bind("ai.mcp.issuer", String.class).get()).startsWith("https://");
+        assertThat(baseline.bind("ai.mcp.resource", String.class).get()).startsWith("https://");
+    }
+
     /** 转发头只经 TrustedForwardedProtoFilter 按受信代理采信，不交给 framework/native 无条件解析。 */
     @Test
     void forwardHeadersStrategyIsPinnedToNone() throws IOException {

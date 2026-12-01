@@ -16,6 +16,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +35,7 @@ import static com.alpha.system.domain.table.SysDictTypeTableDef.SYS_DICT_TYPE;
 public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDictType> implements ISysDictTypeService {
 
     private final SysDictDataMapper dictDataMapper;
+    private final CacheManager cacheManager;
 
     @Override
     public Page<SysDictType> selectDictTypePage(DictTypeQuery query) {
@@ -54,7 +56,6 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @CacheEvict(value = CacheKeyConstant.SYS_DICT, allEntries = true)
     public Long insertDictType(SysDictType dictType) {
         assertWritableBusiness(dictType.getBusiness());
         if (!checkDictTypeUnique(dictType.getDictType(), null)) {
@@ -62,12 +63,12 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
         }
 
         save(dictType);
+        DictCacheEviction.clearAfterCommit(cacheManager);
         return dictType.getId();
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @CacheEvict(value = CacheKeyConstant.SYS_DICT, allEntries = true)
     public boolean updateDictType(SysDictType dictType) {
         SysDictType oldDict = getById(dictType.getId());
         if (oldDict == null) {
@@ -85,12 +86,12 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
         if (!updateById(dictType)) {
             throw new BizException(ResultCode.DATA_CONFLICT, "字典类型已变更，请刷新后重试");
         }
+        DictCacheEviction.clearAfterCommit(cacheManager);
         return true;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @CacheEvict(value = CacheKeyConstant.SYS_DICT, allEntries = true)
     public boolean deleteDictTypeByIds(List<Long> dictIds) {
         for (Long dictId : dictIds) {
             SysDictType dictType = getById(dictId);
@@ -103,6 +104,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
             dictDataMapper.deleteByQuery(wrapper);
         }
 
+        DictCacheEviction.clearAfterCommit(cacheManager);
         return removeByIds(dictIds);
     }
 

@@ -45,7 +45,12 @@ class SysDictDataVisibilityTest {
         when(types.selectCountByQuery(any())).thenReturn(1L);
         when(types.selectListByQueryAs(any(), eq(String.class))).thenReturn(List.of("external", "shared"));
 
-        assertThat(service.deleteDictDataByIds(ids)).isTrue();
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            assertThat(service.deleteDictDataByIds(ids)).isTrue();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
 
         verify(types).selectListByQueryAs(any(), eq(String.class));
         verify(types, never()).selectCountByQuery(any());

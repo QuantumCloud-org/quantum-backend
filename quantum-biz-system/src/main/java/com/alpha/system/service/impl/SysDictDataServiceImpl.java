@@ -8,8 +8,6 @@ import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
 import com.mybatisflex.core.query.QueryCondition;
 import org.springframework.cache.CacheManager;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import com.alpha.system.mapper.SysDictDataMapper;
 import com.alpha.system.dto.request.DictDataQuery;
 import com.alpha.system.service.ISysDictDataService;
@@ -17,7 +15,6 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,10 +62,10 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @CacheEvict(value = CacheKeyConstant.SYS_DICT, key = "#dictData.dictType")
     public Long insertDictData(SysDictData dictData) {
         assertWritableType(dictData.getDictType());
         save(dictData);
+        DictCacheEviction.evictAfterCommit(cacheManager, dictData.getDictType());
         return dictData.getId();
     }
 
@@ -84,13 +81,12 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
         if (!updateById(dictData)) {
             throw new BizException(ResultCode.DATA_CONFLICT, "字典数据已变更，请刷新后重试");
         }
-        evictAfterCommit(old.getDictType(), dictData.getDictType());
+        DictCacheEviction.evictAfterCommit(cacheManager, old.getDictType(), dictData.getDictType());
         return true;
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    @CacheEvict(value = CacheKeyConstant.SYS_DICT, allEntries = true)
     public boolean deleteDictDataByIds(List<Long> dictCodes) {
         var types = listByIds(dictCodes).stream().map(SysDictData::getDictType).collect(Collectors.toSet());
         if (!types.isEmpty()) {
@@ -102,6 +98,7 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
                 throw new BizException(ResultCode.ACCESS_DENIED, "无权操作该字典类型");
             }
         }
+        DictCacheEviction.evictAfterCommit(cacheManager, types.toArray(String[]::new));
         return removeByIds(dictCodes);
     }
 
@@ -139,18 +136,5 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
         if (!canReadType(dictType)) {
             throw new BizException(ResultCode.ACCESS_DENIED, "无权操作该字典类型");
         }
-    }
-
-    private void evictAfterCommit(String oldType, String newType) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                var cache = cacheManager.getCache(CacheKeyConstant.SYS_DICT);
-                cache.evict(oldType);
-                if (!oldType.equals(newType)) {
-                    cache.evict(newType);
-                }
-            }
-        });
     }
 }

@@ -60,6 +60,8 @@ logging:
 
 security:
   captcha-required: true
+  # 本地经局域网 IP / 非 localhost 的 http 访问时 Secure cookie 不会回传（基线默认 true）
+  refresh-cookie-secure: false
   token:
     secret: dev-jwt-secret-2026-04-06-please-change-before-prod-0123456789abcdef
     verify-client-info: false

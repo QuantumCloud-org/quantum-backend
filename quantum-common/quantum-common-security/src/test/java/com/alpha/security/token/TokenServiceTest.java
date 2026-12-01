@@ -1,8 +1,8 @@
 package com.alpha.security.token;
 
+import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
 import com.alpha.cache.util.LocalCacheClient;
-import com.alpha.framework.constant.CommonConstants;
 import com.alpha.framework.entity.LoginUser;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -73,8 +73,8 @@ class TokenServiceTest {
                 .claim("generation", "test-generation").subject("2")
                 .expirationTime(Date.from(Instant.now().plusSeconds(30))).build();
         var jwt = parsedJwt(JWSAlgorithm.HS512, claims);
-        String key = CommonConstants.REDIS_TOKEN_PREFIX + "access:" + TOKEN_ID;
-        String sessionKey = CommonConstants.REDIS_TOKEN_PREFIX + "web-session:web-test";
+        String key = CacheKeyConstant.AUTH_ACCESS_TOKEN + TOKEN_ID;
+        String sessionKey = CacheKeyConstant.AUTH_WEB_SESSION + "web-test";
         String generationKey = SessionGeneration.key(2L);
         var keys = List.of(key, sessionKey, generationKey);
         when(cache.getAll(keys)).thenReturn(Map.of(key,
@@ -91,8 +91,8 @@ class TokenServiceTest {
 
     @Test
     void loadsPermissionsOnceForMultipleSessions() {
-        String prefix = CommonConstants.REDIS_TOKEN_PREFIX + "access:";
-        when(cache.<String>zRangeByScore(org.mockito.ArgumentMatchers.eq(CommonConstants.USER_TOKEN_PREFIX + "live:" + 2L),
+        String prefix = CacheKeyConstant.AUTH_ACCESS_TOKEN;
+        when(cache.<String>zRangeByScore(org.mockito.ArgumentMatchers.eq(CacheKeyConstant.AUTH_USER_TOKENS + 2L),
                 org.mockito.ArgumentMatchers.anyDouble(), org.mockito.ArgumentMatchers.eq(Double.POSITIVE_INFINITY)))
                 .thenReturn(List.of("one", "two"));
         when(cache.<LoginUser>getAll(org.mockito.ArgumentMatchers.anyCollection())).thenReturn(java.util.Map.of(
@@ -125,7 +125,7 @@ class TokenServiceTest {
         var generations = new SessionGeneration(local);
         var tokens = new TokenService(local, properties, username -> activeUser(), generations);
         var old = tokens.createToken(activeUser(), generations.open(2L), null, null, null, false);
-        local.delete(CommonConstants.USER_TOKEN_PREFIX + "live:" + 2L);
+        local.delete(CacheKeyConstant.AUTH_USER_TOKENS + 2L);
         assertThat(tokens.validateToken(old.getAccessToken())).isNotNull();
 
         tokens.kickOut(2L);
@@ -156,7 +156,7 @@ class TokenServiceTest {
 
         @Override
         public <T> void set(String key, T value, Duration ttl) {
-            if (key.startsWith(CommonConstants.REDIS_TOKEN_PREFIX + "access:") && onAccessRegistration != null) {
+            if (key.startsWith(CacheKeyConstant.AUTH_ACCESS_TOKEN) && onAccessRegistration != null) {
                 var action = onAccessRegistration;
                 onAccessRegistration = null;
                 action.run();
@@ -167,7 +167,7 @@ class TokenServiceTest {
 
     private void assertRejectedForAccess(JWSAlgorithm algorithm, JWTClaimsSet claims) throws Exception {
         var jwt = parsedJwt(algorithm, claims);
-        when(cache.get(CommonConstants.REDIS_TOKEN_PREFIX + "access:" + TOKEN_ID))
+        when(cache.get(CacheKeyConstant.AUTH_ACCESS_TOKEN + TOKEN_ID))
                 .thenReturn(new LoginUser().setStatus(1));
 
         try (var parser = mockStatic(SignedJWT.class)) {

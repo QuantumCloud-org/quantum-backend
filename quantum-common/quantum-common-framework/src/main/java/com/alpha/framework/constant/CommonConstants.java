@@ -78,27 +78,6 @@ public final class CommonConstants {
      */
     public static final String MDC_USERNAME = "username";
 
-    // ==================== Redis Key 前缀 ====================
-
-    /**
-     * Token 缓存前缀
-     */
-    public static final String REDIS_TOKEN_PREFIX = "auth:token:";
-
-    /**
-     * 用户 Token 映射前缀
-     */
-    public static final String USER_TOKEN_PREFIX = "auth:user:tokens:";
-
-    /**
-     * 在线用户 Token 索引集合
-     */
-    public static final String ONLINE_TOKENS_KEY = "online:tokens";
-
-
-
-
-
     // ==================== 系统常量 ====================
 
     /**

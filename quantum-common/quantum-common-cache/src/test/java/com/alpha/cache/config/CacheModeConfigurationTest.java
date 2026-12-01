@@ -1,6 +1,6 @@
 package com.alpha.cache.config;
 
-import com.alpha.cache.constant.CacheConstants;
+import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
 import com.alpha.cache.util.LocalCacheClient;
 import com.alpha.cache.util.RedisUtil;
@@ -32,7 +32,7 @@ class CacheModeConfigurationTest {
     @Test
     void redisModeCanBuildItsCacheWithTheStarterConfiguration() {
         var client = mock(RedissonClient.class);
-        when(client.getTopic(eq(CacheConstants.SYNC_TOPIC), any(TypedJsonJacksonCodec.class)))
+        when(client.getTopic(eq(CacheKeyConstant.CACHE_SYNC_TOPIC), any(TypedJsonJacksonCodec.class)))
                 .thenReturn(mock(RTopic.class));
         context.withPropertyValues("cache.mode=redis")
                 .withBean("redisson", RedissonClient.class, () -> client)

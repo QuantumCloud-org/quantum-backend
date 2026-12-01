@@ -1,5 +1,6 @@
 package com.alpha.security.filter;
 
+import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.Result;
@@ -31,7 +32,7 @@ import java.io.IOException;
 @ConditionalOnProperty(prefix = "security", name = "rate-limit-enabled", havingValue = "true", matchIfMissing = true)
 public class RateLimitFilter extends OncePerRequestFilter {
 
-    private static final String RATE_LIMIT_KEY = "rate:limit:";
+    private static final String RATE_LIMIT_KEY = CacheKeyConstant.SECURITY_RATE_LIMIT;
 
     private final CacheClient cacheClient;
     private final ServletJsonWriter jsonWriter;

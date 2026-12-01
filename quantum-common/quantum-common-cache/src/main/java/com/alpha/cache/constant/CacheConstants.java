@@ -13,16 +13,6 @@ public final class CacheConstants {
     }
 
     /**
-     * Redis Key 前缀
-     */
-    public static final String REDIS_KEY_PREFIX = "cache:";
-
-    /**
-     * Pub/Sub 同步 Topic
-     */
-    public static final String SYNC_TOPIC = "cache:sync:topic";
-
-    /**
      * 最大容量
      */
     public static final long CAFFEINE_MAX_SIZE = 1000L;

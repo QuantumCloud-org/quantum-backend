@@ -1,6 +1,7 @@
 package com.alpha.cache.config;
 
 import com.alpha.cache.constant.CacheConstants;
+import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.RedisUtil;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -66,7 +67,7 @@ public class MultiLevelCacheConfig {
             this.instanceId = UUID.randomUUID().toString().substring(0, 8);
             this.redisUtil = redisUtil;
             this.redissonClient = redissonClient;
-            this.syncTopic = redissonClient.getTopic(CacheConstants.SYNC_TOPIC, SYNC_CODEC);
+            this.syncTopic = redissonClient.getTopic(CacheKeyConstant.CACHE_SYNC_TOPIC, SYNC_CODEC);
             subscribeSyncMessage();
         }
 
@@ -102,7 +103,7 @@ public class MultiLevelCacheConfig {
                     log.debug("同步清除本地缓存: {} -> {}", msg.cacheName(), msg.key());
                 }
             });
-            log.info("缓存同步订阅完成, topic={}, instanceId={}", CacheConstants.SYNC_TOPIC, instanceId);
+            log.info("缓存同步订阅完成, topic={}, instanceId={}", CacheKeyConstant.CACHE_SYNC_TOPIC, instanceId);
         }
     }
 
@@ -139,7 +140,7 @@ public class MultiLevelCacheConfig {
             this.redissonClient = redissonClient;
             this.syncTopic = syncTopic;
             this.instanceId = instanceId;
-            this.keyPrefix = CacheConstants.REDIS_KEY_PREFIX + name + ":";
+            this.keyPrefix = CacheKeyConstant.springCachePrefix(name);
             this.localCache = Caffeine.newBuilder()
                     .maximumSize(CacheConstants.getCaffeineMaxSize(name))
                     .expireAfterWrite(CacheConstants.getCaffeineExpire(name))
@@ -185,7 +186,7 @@ public class MultiLevelCacheConfig {
             }
 
             // 缓存击穿保护：分布式锁
-            String lockKey = "lock:" + redisKey;
+            String lockKey = CacheKeyConstant.CACHE_LOCK + redisKey;
             RLock lock = redissonClient.getLock(lockKey);
 
             try {

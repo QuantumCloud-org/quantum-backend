@@ -1,5 +1,6 @@
 package com.alpha.mcp.oauth;
 
+import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.enums.ResultCode;
@@ -23,11 +24,11 @@ import java.util.function.Predicate;
 @RequiredArgsConstructor
 public class OAuthTokenService {
 
-    private static final String CODE_PREFIX = "quantum:oauth:code:";
-    private static final String ACCESS_PREFIX = "quantum:oauth:access:";
-    private static final String REFRESH_PREFIX = "quantum:oauth:refresh:";
-    private static final String USED_REFRESH_PREFIX = "quantum:oauth:refresh-used:";
-    private static final String USER_PREFIX = "quantum:oauth:user-refresh:";
+    private static final String CODE_PREFIX = CacheKeyConstant.OAUTH_CODE;
+    private static final String ACCESS_PREFIX = CacheKeyConstant.OAUTH_ACCESS;
+    private static final String REFRESH_PREFIX = CacheKeyConstant.OAUTH_REFRESH;
+    private static final String USED_REFRESH_PREFIX = CacheKeyConstant.OAUTH_REFRESH_USED;
+    private static final String USER_PREFIX = CacheKeyConstant.OAUTH_USER_REFRESH;
     private final CacheClient cacheClient;
     private final McpProperties properties;
     private final UserDetailsServiceImpl userDetails;

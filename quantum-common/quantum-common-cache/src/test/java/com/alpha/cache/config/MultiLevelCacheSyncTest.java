@@ -4,7 +4,6 @@ import com.alpha.cache.config.MultiLevelCacheConfig.MultiLevelCache;
 import com.alpha.cache.config.MultiLevelCacheConfig.MultiLevelCacheManager;
 import com.alpha.cache.config.MultiLevelCacheConfig.SyncMessage;
 import com.alpha.cache.constant.CacheKeyConstant;
-import com.alpha.cache.constant.CacheConstants;
 import com.alpha.cache.util.RedisUtil;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RBucket;
@@ -32,7 +31,7 @@ class MultiLevelCacheSyncTest {
         var redisson = mock(RedissonClient.class);
         var data = new RedisUtil(redisson);
         List<Subscription> subscriptions = new ArrayList<>();
-        var channel = CacheConstants.SYNC_TOPIC;
+        var channel = CacheKeyConstant.CACHE_SYNC_TOPIC;
         when(redisson.getBucket(anyString())).thenReturn(mock(RBucket.class));
         when(redisson.getKeys()).thenReturn(mock(RKeys.class));
         when(redisson.getTopic(channel)).thenAnswer(call -> topic(new RedisConfig.CacheJsonCodec(), subscriptions));
@@ -77,7 +76,7 @@ class MultiLevelCacheSyncTest {
         try {
             for (var subscription : subscriptions) {
                 var decoded = subscription.codec().getValueDecoder().decode(encoded.duplicate(), null);
-                subscription.listener().onMessage(CacheConstants.SYNC_TOPIC, SyncMessage.class.cast(decoded));
+                subscription.listener().onMessage(CacheKeyConstant.CACHE_SYNC_TOPIC, SyncMessage.class.cast(decoded));
             }
         } finally {
             encoded.release();

@@ -2,8 +2,8 @@ package com.alpha.security.token;
 
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
+import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
-import com.alpha.framework.constant.CommonConstants;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
@@ -39,13 +39,13 @@ import java.util.Objects;
 @Service
 public class TokenService {
 
-    private static final String ACCESS_TOKEN_PREFIX = CommonConstants.REDIS_TOKEN_PREFIX + "access:";
-    private static final String SESSION_PREFIX = CommonConstants.REDIS_TOKEN_PREFIX + "web-session:";
-    private static final String ACCESS_SESSION_PREFIX = CommonConstants.REDIS_TOKEN_PREFIX + "access-session:";
+    private static final String ACCESS_TOKEN_PREFIX = CacheKeyConstant.AUTH_ACCESS_TOKEN;
+    private static final String SESSION_PREFIX = CacheKeyConstant.AUTH_WEB_SESSION;
+    private static final String ACCESS_SESSION_PREFIX = CacheKeyConstant.AUTH_ACCESS_SESSION;
     private static final String ACCESS = "access";
     private static final String REFRESH = "refresh";
-    private static final String ONLINE_INDEX = "online:tokens:expires";
-    private static final String USER_TOKEN_PREFIX = CommonConstants.USER_TOKEN_PREFIX + "live:";
+    private static final String ONLINE_INDEX = CacheKeyConstant.AUTH_ONLINE_TOKENS;
+    private static final String USER_TOKEN_PREFIX = CacheKeyConstant.AUTH_USER_TOKENS;
 
     private final CacheClient cacheClient;
     private final TokenProperties tokenProperties;

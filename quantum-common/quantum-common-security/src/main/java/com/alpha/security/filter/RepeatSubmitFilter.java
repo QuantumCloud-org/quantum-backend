@@ -2,6 +2,7 @@ package com.alpha.security.filter;
 
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.DigestUtil;
+import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.Result;
@@ -38,7 +39,7 @@ import java.time.Duration;
 public class RepeatSubmitFilter extends OncePerRequestFilter {
 
     private static final PathPatternRequestMatcher REFRESH = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/auth/refresh");
-    private static final String REPEAT_SUBMIT_KEY = "repeat:submit:";
+    private static final String REPEAT_SUBMIT_KEY = CacheKeyConstant.SECURITY_REPEAT_SUBMIT;
 
     private final CacheClient cacheClient;
     private final ServletJsonWriter jsonWriter;

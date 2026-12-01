@@ -1,0 +1,11 @@
+sprint: "2026-12-01-be-3-dedupe"
+shipped: "2026-12-01T08:34:41.717Z"
+tree_sha: "b8c1e17030cc1b0b5384ad4b9125a462ba1dca68"
+review: {run: "de5bdccb-c5c5-4052-87d7-fea2af4f4921", verdict: "PASS"}
+final: {id: "0536995cb9db", command: "mvn -q -o -DskipTests compile", kind: "build", exit: 0}
+acceptance:
+  - {id: AC1, text: "无 ResponseAdvice / NoResultWrap；所有 @*Mapping 返回 Result 或 ResponseEntity/void-流式（下载）。验证: athena run --covers AC1 -- mvn -q -o -pl quantum-server -am test -Dtest=", evidence: ["a15d8a13bad4"]}
+  - {id: AC2, text: "captcha/mybatis-flex 配置经 Properties 读取，代码中无 `@Value(\"${security.` / `@Value(\"${mybatis-flex.`。验证: athena run --covers AC2,AC3,AC4 -- mvn -q -o -pl quantum-serve", evidence: ["59526516cace"]}
+  - {id: AC3, text: "缓存 key 前缀全部来自 CacheKeyConstant，前缀唯一，无双冒号。验证: 同 AC2", evidence: ["59526516cace"]}
+  - {id: AC4, text: "无私有 isAdmin 重写与 commons-lang3 引用。验证: 同 AC2", evidence: ["59526516cace"]}
+  - {id: AC5, text: "编译。验证: athena run --covers AC5 -- mvn -q -o -DskipTests compile", evidence: ["0536995cb9db"]}

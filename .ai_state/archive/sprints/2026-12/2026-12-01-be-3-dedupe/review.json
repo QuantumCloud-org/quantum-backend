@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "run": "de5bdccb-c5c5-4052-87d7-fea2af4f4921",
+  "scope": "implementation",
+  "base_commit": "5f41bbb",
+  "tree_sha": "b8c1e17030cc1b0b5384ad4b9125a462ba1dca68",
+  "ignore": [],
+  "packet_sha": "bd1deebc56f3939dee7421e75996f04ef92219f43961345f8b9b1a4fd49fbcff",
+  "ac_sha": "a7a3ab1eb81ca5fece078aef5ba08a7167ecd5994a9d6b117f5651ca19410c02",
+  "output_sha": "d1ca5bf3529adb20991f5c2039e43309b5c185c07b89104ceea270400fd9f4b2",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "quantum-biz-system/src/main/java/com/alpha/system/service/impl/SysMenuServiceImpl.java:369",
+      "text": "顺序 StringUtils.replace 与 commons-lang3 replaceEach 在“删除后拼出新匹配”的输入上结果不同：path=\"wwhttp://w.x\"，replaceEach 得 \"www/x\"，顺序替换先去 http:// 得 \"www.x\" 再去 www. 得 \"x\"。常规 URL（http://www.a.com、https://a.b）两者一致，只影响管理员录入的异常内链路径；可补一条等价性单测，或改成单遍扫描。",
+      "tag": "other"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-01T08:34:41.543Z"
+}

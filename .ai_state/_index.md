@@ -15,7 +15,7 @@ harness_target_outside_repo: false # 依赖升级切片改动全在 repo 内 (ro
 
 # === 路由审议 (v9.9.0) ===
 route_confidence: 0.96            # 0-1, 入口路由审议置信度 (主 agent 审议 Step 3 写)
-route_history: ["2026-12-01 shipped 2026-12-01-be-15-file-hardening","2026-12-01 Bugfix 2026-12-governance/be-15-file-hardening","2026-12-01 Feature 2026-12-governance/be-13-password-policy","2026-12-01 shipped 2026-12-01-be-12-file-dedupe","2026-12-01 shipped 2026-12-01-be-7-schema-flyway","2026-12-01 Feature 2026-12-governance/be-12-file-dedupe","2026-12-01 shipped 2026-12-01-be-11-datascope-dept","2026-12-01 Refactor 2026-12-governance/be-11-datascope-dept","2026-12-01 System 2026-12-governance/be-7-schema-flyway","2026-12-01 shipped 2026-12-01-be-1-p0-fixes"]
+route_history: ["2026-12-01 shipped 2026-12-01-be-3-dedupe","2026-12-01 Refactor 2026-12-governance/be-3-dedupe","2026-12-01 shipped 2026-12-01-be-15-file-hardening","2026-12-01 Bugfix 2026-12-governance/be-15-file-hardening","2026-12-01 Feature 2026-12-governance/be-13-password-policy","2026-12-01 shipped 2026-12-01-be-12-file-dedupe","2026-12-01 shipped 2026-12-01-be-7-schema-flyway","2026-12-01 Feature 2026-12-governance/be-12-file-dedupe","2026-12-01 shipped 2026-12-01-be-11-datascope-dept","2026-12-01 Refactor 2026-12-governance/be-11-datascope-dept"]
 plan_model: ""                    # "" | "fable" — System/Refactor 的 plan/design 审议切 fable-5 (贵, opt-in)
 
 # === 平台与版本 ===

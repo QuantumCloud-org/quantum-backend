@@ -30,12 +30,13 @@ items:
     ac: ["AC2 SysRoleController 不再注入 Mapper", "AC3 analyze 无未声明/未使用依赖"]
   - slug: be-3-dedupe
     title: "单一 Result / Properties 收敛 / Redis key 注册表 / 超管判断单点"
-    status: pending
-    sprint: ""
+    status: "done"
+    sprint: "2026-12-01-be-3-dedupe"
     path: Refactor
     depends_on: [be-2-arch-rules]
     write_set: ["quantum-common/**", "quantum-biz-system/**", "quantum-mcp/**"]
     ac: ["AC1 ResponseAdvice 删除，void 接口显式 Result", "AC2 captcha/mybatis-flex 配置走 Properties", "AC3 key 前缀集中 + 唯一性测试", "AC4 isAdmin 单点"]
+    done: {"after":"add638a","review":"de5bdccb-c5c5-4052-87d7-fea2af4f4921"}
   - slug: be-4-hutool
     title: "Hutool 收敛到 JDK + 单模块；XSS 换 jsoup"
     status: pending

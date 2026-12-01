@@ -116,6 +116,18 @@ class TransportSecurityTest {
         assertThat(registration.getOrder()).isEqualTo(Ordered.HIGHEST_PRECEDENCE);
     }
 
+    @Test
+    void responseCarriesModernSecurityHeaders() throws Exception {
+        var response = send(request(PROXY, "https"), new MockFilterChain());
+
+        assertThat(response.getHeader("X-XSS-Protection")).isNull();
+        assertThat(response.getHeader("Referrer-Policy")).isEqualTo("strict-origin-when-cross-origin");
+        assertThat(response.getHeader("Permissions-Policy")).isEqualTo("camera=(), microphone=(), geolocation=()");
+        assertThat(response.getHeader("Content-Security-Policy")).contains("default-src 'self'");
+        assertThat(response.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(response.getHeader("X-Frame-Options")).isEqualTo("SAMEORIGIN");
+    }
+
     private static MockHttpServletRequest request(String remoteAddr, String forwardedProto) {
         var request = new MockHttpServletRequest("GET", "/crypto/server-key");
         request.setServletPath("/crypto/server-key");

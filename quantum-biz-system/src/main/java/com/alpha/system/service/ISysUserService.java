@@ -64,6 +64,11 @@ public interface ISysUserService extends IService<SysUser> {
     boolean resetPassword(Long userId, Long version, String password);
 
     /**
+     * 修改本人密码：校验旧密码与强度，成功后清除强制改密标记并使该用户所有会话失效
+     */
+    void changePassword(Long userId, String oldPassword, String newPassword);
+
+    /**
      * 修改用户状态
      */
     boolean updateStatus(Long userId, Long version, Integer status);

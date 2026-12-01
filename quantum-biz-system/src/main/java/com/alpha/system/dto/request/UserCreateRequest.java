@@ -34,7 +34,7 @@ public class UserCreateRequest implements Serializable {
      * 密码
      */
     @NotBlank(message = "密码不能为空")
-    @Size(min = 8, max = 20, message = "密码长度必须在8-20之间")
+    @Size(min = PasswordConstraints.MIN_LENGTH, max = PasswordConstraints.MAX_LENGTH, message = PasswordConstraints.LENGTH_MESSAGE)
     private String password;
 
     /**

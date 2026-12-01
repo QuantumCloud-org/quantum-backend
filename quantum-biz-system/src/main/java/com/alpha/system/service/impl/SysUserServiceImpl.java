@@ -269,6 +269,32 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    public void changePassword(Long userId, String oldPassword, String newPassword) {
+        validatePassword(newPassword);
+        SysUser existUser = getById(userId);
+        if (existUser == null) {
+            throw new BizException("用户不存在");
+        }
+        if (!BcryptPasswords.withinByteLimit(oldPassword) || !passwordEncoder.matches(oldPassword, existUser.getPassword())) {
+            throw new BizException("旧密码不正确");
+        }
+        if (oldPassword.equals(newPassword)) {
+            throw new BizException("新密码不能与旧密码相同");
+        }
+        SysUser user = new SysUser();
+        user.setId(userId);
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setPwdResetRequired(0);
+        user.setVersion(existUser.getVersion());
+        if (!updateById(user)) {
+            throw new BizException(ResultCode.DATA_CONFLICT, "用户信息已变更，请刷新后重试");
+        }
+        // 复用强制下线：旧密码签发的全部会话（含 MCP 授权）随会话代际一并失效
+        eventPublisher.publishEvent(new ForceLogoutEvent(Set.of(userId)));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
     public boolean updateStatus(Long userId, Long version, Integer status) {
         if (!CommonConstants.STATUS_DISABLE.equals(status) && !CommonConstants.STATUS_NORMAL.equals(status)) {
             throw new BizException("状态值无效，仅支持0(禁用)和1(正常)");

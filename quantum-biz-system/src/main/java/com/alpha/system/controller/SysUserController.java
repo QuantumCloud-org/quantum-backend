@@ -3,6 +3,7 @@ package com.alpha.system.controller;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alpha.file.util.ExcelUtil;
+import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.Result;
 import com.alpha.framework.exception.BizException;
 import com.alpha.logging.annotation.SystemLog;
@@ -11,6 +12,7 @@ import com.alpha.orm.entity.PageResult;
 import com.alpha.security.annotation.RequiresPermission;
 import com.alpha.system.convert.UserConvert;
 import com.alpha.system.domain.SysUser;
+import com.alpha.system.dto.request.ChangePasswordRequest;
 import com.alpha.system.dto.request.ResetPasswordRequest;
 import com.alpha.system.dto.request.UserCreateRequest;
 import com.alpha.system.dto.request.UserImportRequest;
@@ -111,6 +113,14 @@ public class SysUserController {
     @PutMapping("/resetPwd")
     public Result<Void> resetPwd(@Validated @RequestBody ResetPasswordRequest request) {
         userService.resetPassword(request.getUserId(), request.getVersion(), request.getPassword());
+        return Result.ok();
+    }
+
+    @Operation(summary = "修改本人密码")
+    @SystemLog(title = "个人中心", businessType = BusinessType.UPDATE)
+    @PutMapping("/profile/password")
+    public Result<Void> changePassword(@Validated @RequestBody ChangePasswordRequest request) {
+        userService.changePassword(UserContext.getUserId(), request.getOldPassword(), request.getNewPassword());
         return Result.ok();
     }
 

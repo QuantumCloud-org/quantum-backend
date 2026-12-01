@@ -1,11 +1,14 @@
 package com.alpha.logging.aspect;
 
+import com.alpha.framework.context.UserContext;
+import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.util.JsonUtil;
 import com.alpha.logging.annotation.SystemLog;
 import com.alpha.logging.event.OperLogEvent;
 import com.alpha.logging.properties.OperLogProperties;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.ObjectMapper;
@@ -21,6 +24,26 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 class LogAspectTest {
+
+    @AfterEach
+    void tearDown() {
+        UserContext.clear();
+    }
+
+    @Test
+    void recordsTheOperatorsDeptOnTheRequestThread() throws Exception {
+        var events = new ArrayList<Object>();
+        var aspect = new LogAspect(new JsonUtil(JsonMapper.builder().build()), events::add, new OperLogProperties());
+        aspect.initSensitiveAwareMapper();
+        UserContext.setUser(new LoginUser().setUserId(9L).setUsername("alice").setDeptId(10L));
+
+        aspect.afterReturning(point(new String[0], new Object[0]), systemLog(), null);
+        UserContext.clear();
+
+        var entry = ((OperLogEvent) events.getFirst()).getOperLog();
+        assertThat(entry.getOperName()).isEqualTo("alice");
+        assertThat(entry.getDeptId()).isEqualTo(10L);
+    }
 
     @Test
     void masksSensitiveArgumentNamesAndValuesThatCouldNotBeSanitized() throws Exception {

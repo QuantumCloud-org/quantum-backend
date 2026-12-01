@@ -175,6 +175,8 @@ public class LogAspect {
         if (UserContext.isAuthenticated()) {
             operLog.setOperName(UserContext.getUsername());
             operLog.setDeptName(UserContext.getDeptName());
+            // 落库在异步线程，部门须在请求线程取
+            operLog.setDeptId(UserContext.getDeptId());
         }
     }
 

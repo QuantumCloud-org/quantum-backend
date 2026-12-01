@@ -95,6 +95,7 @@ public class UserDetailsServiceImpl implements UserDetailsService, UserDetailsPa
                 .setDeptId(user.getDeptId())
                 .setDeptName(deptName)
                 .setStatus(user.getStatus())
+                .setPwdResetRequired(Integer.valueOf(1).equals(user.getPwdResetRequired()))
                 .setRoles(roles)
                 .setPermissions(permissions)
                 .setDataScope(dataScope.type().getCode())

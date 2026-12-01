@@ -108,4 +108,7 @@ public class UserVO implements Serializable {
     /** 实时审计日志清空权限，由认证信息接口提供。 */
     private Boolean canClearAuditLogs;
 
+    /** 是否须先修改密码，由认证信息接口提供。 */
+    private Boolean pwdResetRequired;
+
 }

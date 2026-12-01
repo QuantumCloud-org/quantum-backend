@@ -44,6 +44,8 @@ public enum ResultCode {
     ACCESS_DENIED(403, "无权限访问"),
     ACCOUNT_LOCKED(403, "账号已锁定"),
     ACCOUNT_DISABLED(403, "账号已禁用"),
+    /** HTTP 403；独立业务码供前端区分并跳转改密页，而不是当作无权限处理 */
+    PASSWORD_CHANGE_REQUIRED(40301, "请先修改初始密码"),
 
     // 404 Not Found: 资源不存在
     DATA_NOT_FOUND(404, "数据不存在"),

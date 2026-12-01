@@ -122,6 +122,7 @@ public class AuthController {
         }
         UserVO userVO = userConvert.toVO(user);
         userVO.setCanClearAuditLogs(LoginUser.isSuperAdmin(userId));
+        userVO.setPwdResetRequired(Integer.valueOf(1).equals(user.getPwdResetRequired()));
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof LoginUser loginUser) {

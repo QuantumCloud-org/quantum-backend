@@ -64,6 +64,11 @@ public class LoginUser implements UserDetails, Serializable {
     private Integer status;
 
     /**
+     * 是否须先修改密码（管理员代设的密码），为 true 时仅放行改密等少数接口
+     */
+    private boolean pwdResetRequired;
+
+    /**
      * 角色集合
      */
     private Set<String> roles;

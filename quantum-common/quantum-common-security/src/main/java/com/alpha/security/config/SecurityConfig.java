@@ -1,5 +1,6 @@
 package com.alpha.security.config;
 
+import com.alpha.security.filter.PasswordChangeRequiredFilter;
 import com.alpha.security.filter.RateLimitFilter;
 import com.alpha.security.filter.RepeatSubmitFilter;
 import com.alpha.security.filter.RequestWrapperFilter;
@@ -167,7 +168,8 @@ public class SecurityConfig {
      * 安全过滤链
      */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, RequestWrapperFilter requestWrapper) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, RequestWrapperFilter requestWrapper,
+                                                   com.alpha.framework.util.ServletJsonWriter jsonWriter) throws Exception {
         // 白名单路径
         String[] whitelist = securityProperties.getWhitelist().toArray(new String[0]);
 
@@ -230,14 +232,16 @@ public class SecurityConfig {
                         .clearAuthentication(true)
                         .invalidateHttpSession(true))
 
-                // 添加自定义过滤器（执行顺序：TokenAuth → RateLimit → RequestWrapper → RepeatSubmit）
+                // 添加自定义过滤器（执行顺序：TokenAuth → PasswordChangeRequired → RateLimit → RequestWrapper → RepeatSubmit）
                 // 1. TokenAuthenticationFilter 最先执行（认证）
                 .addFilterBefore(tokenAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class)
-                // 2. RateLimitFilter 在 TokenAuth 之后（此时已有用户信息）
-                .addFilterAfter(rateLimitFilter, TokenAuthenticationFilter.class)
-                // 3. RequestWrapperFilter 在 RateLimit 之后（包装请求体，供 RepeatSubmit 读取 body）
+                // 2. PasswordChangeRequiredFilter 在 TokenAuth 之后（须先改密的会话只放行改密相关接口）
+                .addFilterAfter(new PasswordChangeRequiredFilter(jsonWriter), TokenAuthenticationFilter.class)
+                // 3. RateLimitFilter 在强制改密拦截之后（此时已有用户信息）
+                .addFilterAfter(rateLimitFilter, PasswordChangeRequiredFilter.class)
+                // 4. RequestWrapperFilter 在 RateLimit 之后（包装请求体，供 RepeatSubmit 读取 body）
                 .addFilterAfter(requestWrapper, RateLimitFilter.class)
-                // 4. RepeatSubmitFilter 在 RequestWrapper 之后（此时可读取 body MD5）
+                // 5. RepeatSubmitFilter 在 RequestWrapper 之后（此时可读取 body MD5）
                 .addFilterAfter(repeatSubmitFilter, RequestWrapperFilter.class);
 
         log.info("【SecurityConfig】配置完成 | 白名单: {}", Arrays.toString(whitelist));

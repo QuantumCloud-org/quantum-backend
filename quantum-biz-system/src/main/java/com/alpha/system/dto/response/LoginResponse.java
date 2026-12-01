@@ -51,6 +51,11 @@ public class LoginResponse {
     private LocalDateTime expireTime;
 
     /**
+     * 是否须先修改密码
+     */
+    private boolean pwdResetRequired;
+
+    /**
      * 从 LoginUser 和 TokenInfo 构建
      */
     public static LoginResponse of(LoginUser loginUser, TokenInfo tokenInfo) {
@@ -62,6 +67,7 @@ public class LoginResponse {
                 .setExpiresIn(tokenInfo.getExpiresIn())
                 .setSessionId(tokenInfo.getSessionId())
                 .setRefreshToken(tokenInfo.getRefreshToken())
-                .setExpireTime(tokenInfo.getExpireTime());
+                .setExpireTime(tokenInfo.getExpireTime())
+                .setPwdResetRequired(loginUser.isPwdResetRequired());
     }
 }

@@ -74,6 +74,11 @@ public class SysUser extends BaseEntity implements Serializable {
     private Integer status;
 
     /**
+     * 是否须在下次登录后修改密码（0-否 1-是）
+     */
+    private Integer pwdResetRequired;
+
+    /**
      * 登录IP
      */
     private String loginIp;

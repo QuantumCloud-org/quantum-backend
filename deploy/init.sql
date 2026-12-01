@@ -505,6 +505,7 @@ CREATE TABLE "public"."sys_user" (
   "sex" int4 DEFAULT 0,
   "dept_id" int8,
   "status" int4 NOT NULL DEFAULT 1,
+  "pwd_reset_required" int2 NOT NULL DEFAULT 0,
   "login_ip" varchar(128) COLLATE "pg_catalog"."default",
   "login_date" timestamp(6),
   "remark" varchar(500) COLLATE "pg_catalog"."default",
@@ -527,6 +528,7 @@ COMMENT ON COLUMN "public"."sys_user"."avatar" IS '头像';
 COMMENT ON COLUMN "public"."sys_user"."sex" IS '性别（0-未知，1-男，2-女）';
 COMMENT ON COLUMN "public"."sys_user"."dept_id" IS '部门ID';
 COMMENT ON COLUMN "public"."sys_user"."status" IS '状态（0-禁用，1-正常）';
+COMMENT ON COLUMN "public"."sys_user"."pwd_reset_required" IS '下次登录须修改密码（0-否，1-是）';
 COMMENT ON COLUMN "public"."sys_user"."login_ip" IS '最后登录IP';
 COMMENT ON COLUMN "public"."sys_user"."login_date" IS '最后登录时间';
 COMMENT ON COLUMN "public"."sys_user"."remark" IS '备注';
@@ -539,7 +541,7 @@ COMMENT ON TABLE "public"."sys_user" IS '用户表';
 -- Records of sys_user
 -- ----------------------------
 BEGIN;
-INSERT INTO "public"."sys_user" ("id", "username", "password", "nickname", "email", "phone", "avatar", "sex", "dept_id", "status", "login_ip", "login_date", "remark", "create_time", "create_by", "update_time", "update_by", "deleted", "version", "login_location") VALUES (1, 'admin', '$2a$10$SOFfiNmzNMCinUqLkQihve9fJ2W0vTyp7SP/KO/51RpthQusxM6EG', '超级管理员', '123@alpha.com', '13800000209', NULL, 1, 0, 1, '127.0.0.1', '2026-05-18 12:52:56.552743', NULL, '2026-04-13 02:44:26.535737', NULL, '2026-05-18 12:52:56.710253', 1, 0, 220, '内网IP');
+INSERT INTO "public"."sys_user" ("id", "username", "password", "nickname", "email", "phone", "avatar", "sex", "dept_id", "status", "pwd_reset_required", "login_ip", "login_date", "remark", "create_time", "create_by", "update_time", "update_by", "deleted", "version", "login_location") VALUES (1, 'admin', '{bcrypt}$2a$10$Nla34C91iFp5754yfvu2H.XHb9ZXF8ff6xiz6uy9Q9G1bd7fHMaUG', '超级管理员', '123@alpha.com', '13800000209', NULL, 1, 0, 1, 1, '127.0.0.1', '2026-05-18 12:52:56.552743', NULL, '2026-04-13 02:44:26.535737', NULL, '2026-05-18 12:52:56.710253', 1, 0, 220, '内网IP');
 COMMIT;
 
 -- ----------------------------

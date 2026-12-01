@@ -242,6 +242,26 @@ class InitSqlContractTest {
         assertThat(rows(sql, "sys_user")).isNotEmpty().allSatisfy(u -> assertThat(u).doesNotContainKey("data_scope"));
     }
 
+    @Test
+    void userCarriesAPasswordResetFlagDefaultingToOff() throws IOException {
+        assertThat(tableBodies(initSql()).get("sys_user"))
+                .containsPattern("\"pwd_reset_required\" int2 NOT NULL DEFAULT 0");
+    }
+
+    @Test
+    void seedAdminMustChangeItsPasswordOnFirstLogin() throws IOException {
+        assertThat(rows(initSql(), "sys_user"))
+                .filteredOn(u -> "admin".equals(u.get("username")))
+                .singleElement()
+                .satisfies(u -> assertThat(u.get("pwd_reset_required")).isEqualTo("1"));
+    }
+
+    @Test
+    void seedPasswordsCarryTheBcryptPrefixTheDelegatingEncoderRequires() throws IOException {
+        assertThat(rows(initSql(), "sys_user")).isNotEmpty()
+                .allSatisfy(u -> assertThat(u.get("password")).startsWith("{bcrypt}"));
+    }
+
     private static void assertIndexLeadsWith(String sql, String table, String column) {
         String pattern = "CREATE INDEX \"\\w+\" ON \"public\".\"" + table + "\" USING btree \\(\\s*\"" + column + "\"";
         assertThat(sql).as(table + "." + column).containsPattern(pattern);

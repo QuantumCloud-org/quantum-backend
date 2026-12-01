@@ -61,6 +61,9 @@ import static com.alpha.system.domain.table.SysUserTableDef.SYS_USER;
 @RequiredArgsConstructor
 public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> implements ISysUserService {
 
+    /** 管理员代设的密码只作临时凭据，用户首次登录后必须自行修改。 */
+    private static final int PWD_RESET_REQUIRED = 1;
+
     private final SysUserMapper userMapper;
     private final SysDeptMapper deptMapper;
     private final SysUserRoleMapper userRoleMapper;
@@ -144,6 +147,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
         // 加密密码
         user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setPwdResetRequired(PWD_RESET_REQUIRED);
 
         // 保存用户
         save(user);
@@ -253,6 +257,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         SysUser user = new SysUser();
         user.setId(userId);
         user.setPassword(passwordEncoder.encode(password));
+        user.setPwdResetRequired(PWD_RESET_REQUIRED);
         user.setVersion(version);
         boolean result = updateById(user);
         if (!result) {

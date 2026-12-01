@@ -1,6 +1,8 @@
 package com.alpha.mcp.config;
 
+import com.alpha.framework.util.ServletJsonWriter;
 import com.alpha.mcp.security.OAuthBearerAuthenticationFilter;
+import com.alpha.security.filter.PasswordChangeRequiredFilter;
 import com.alpha.security.filter.TokenAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -25,6 +27,7 @@ public class McpSecurityConfig {
 
     private final OAuthBearerAuthenticationFilter oAuthBearerAuthenticationFilter;
     private final TokenAuthenticationFilter tokenAuthenticationFilter;
+    private final ServletJsonWriter jsonWriter;
 
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -48,7 +51,9 @@ public class McpSecurityConfig {
                         .requestMatchers(MCP_PATH_PATTERN).authenticated()
                         .anyRequest().denyAll())
                 .addFilterBefore(tokenAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(oAuthBearerAuthenticationFilter, TokenAuthenticationFilter.class);
+                .addFilterAfter(oAuthBearerAuthenticationFilter, TokenAuthenticationFilter.class)
+                // 与主链同一判定：须先改密的用户不能经 MCP 调用工具或授权新客户端
+                .addFilterAfter(new PasswordChangeRequiredFilter(jsonWriter), OAuthBearerAuthenticationFilter.class);
         return http.build();
     }
 

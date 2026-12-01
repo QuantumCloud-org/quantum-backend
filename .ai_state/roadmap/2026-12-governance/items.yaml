@@ -68,7 +68,7 @@ items:
     path: Refactor
     depends_on: []
     write_set: ["quantum-server/src/main/resources/**"]
-    ac: ["AC1 无 MySQL 参数，reWriteBatchedInserts", "AC2 statement/lock/idle-in-tx 超时", "AC3 雪花 workerId/dataCenterId 可配置：quantum-common-orm 注册 SnowFlakeIDKeyGenerator(workerId, dataCenterId)（Flex 默认按 MAC 推导，不读配置）"]
+    ac: ["AC1 无 MySQL 参数，reWriteBatchedInserts", "AC2 statement/lock/idle-in-tx 超时", "AC4 x-2 review：nonce 独立缓存加安全上限（如 maximumSize 1-2M）；TrustedForwardedProtoFilter 覆盖 getRequestURL/getServerPort", "AC3 雪花 workerId/dataCenterId 可配置：quantum-common-orm 注册 SnowFlakeIDKeyGenerator(workerId, dataCenterId)（Flex 默认按 MAC 推导，不读配置）"]
   - slug: x-1-e2e-crypto-be
     title: "E2E 加密后端侧（握手端点 + CryptoFilter）"
     status: "paused"
@@ -80,12 +80,13 @@ items:
     deferred: {"reason":"paused","resume_when":"前端 x-1 合入后浏览器联调 AC7"}
   - slug: x-2-transport-be
     title: "传输加固后端侧"
-    status: pending
-    sprint: ""
+    status: "done"
+    sprint: "2026-12-01-x-2-transport-be"
     path: Refactor
     depends_on: []
     write_set: ["quantum-common/quantum-common-security/**", "quantum-server/src/main/resources/**"]
     ac: ["AC1 forward-headers 生效 HSTS", "AC2 cookie 默认 Secure", "AC3 安全头更新", "AC4 MCP issuer https", "AC5 E2E 加固（x-1 review）：白名单按规范化路径匹配且拒绝非规范 URI + 链级回归测试；响应缓冲上限超限返回加密 500；local 模式 nonce 独立 TTL 存储不受容量驱逐；捕获 Error 与 sendRedirect 也不泄明文；E2eProperties 私钥 @ToString.Exclude"]
+    done: {"after":"9407d59","review":"3f80053a-1c7c-4611-ad75-818457cb2f54"}
   - slug: be-9-deps
     title: "Boot 4.2.0 + 依赖补丁"
     status: pending

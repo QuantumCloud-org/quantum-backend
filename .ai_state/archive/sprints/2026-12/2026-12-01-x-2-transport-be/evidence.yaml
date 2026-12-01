@@ -1,0 +1,12 @@
+sprint: "2026-12-01-x-2-transport-be"
+shipped: "2026-12-01T09:32:52.270Z"
+tree_sha: "f3ddca380d3ef11134988028ca38600c4a96f2a0"
+review: {run: "3f80053a-1c7c-4611-ad75-818457cb2f54", verdict: "PASS"}
+final: {id: "ee60d25c9593", command: "mvn -q -o -DskipTests compile", kind: "build", exit: 0}
+acceptance:
+  - {id: AC1, text: "经反代头（X-Forwarded-Proto=https，来自受信代理）时响应含 HSTS；来自非受信地址的伪造头不生效。验证: athena run --covers AC1,AC3 -- mvn -q -o -pl quantum-common/quantum-common-security,quantum-ser", evidence: ["135adebae872"]}
+  - {id: AC2, text: "refresh cookie 基线 Secure；dev 覆盖为非 secure。验证: athena run --covers AC2,AC4 -- mvn -q -o -pl quantum-server -am test -Dtest='ConfigBindingContractTest' -Dsurefire.", evidence: ["0befaae84ea5"]}
+  - {id: AC3, text: "无 X-XSS-Protection，含 Referrer-Policy 与 Permissions-Policy。验证: 同 AC1", evidence: ["135adebae872"]}
+  - {id: AC4, text: "MCP issuer 基线 https。验证: 同 AC2", evidence: ["0befaae84ea5"]}
+  - {id: AC5, text: "E2E 加固五项各有测试（非规范路径拒绝、缓冲上限、nonce 不被容量驱逐、Error/redirect 不泄明文、toString 不含私钥）。验证: athena run --covers AC5 -- mvn -q -o -pl quantum-common/quantum-common-security -a", evidence: ["d8a57b48f84a"]}
+  - {id: AC6, text: "编译。验证: athena run --covers AC6 -- mvn -q -o -DskipTests compile", evidence: ["ee60d25c9593"]}

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "run": "3f80053a-1c7c-4611-ad75-818457cb2f54",
+  "scope": "implementation",
+  "base_commit": "175e572",
+  "tree_sha": "f3ddca380d3ef11134988028ca38600c4a96f2a0",
+  "ignore": [],
+  "packet_sha": "98743835724b707cbfb0e3d7d63327d22ac874b78f50eb0a040d226d2cdd1c39",
+  "ac_sha": "f1e6d40f3c65b96173b71729e3066416d8e7585abd5f0aa5776bc070b813ec82",
+  "output_sha": "8185491e9a01882a7f3faec9595475f12785752c74eef5568aaed00662f98376",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-cache/src/main/java/com/alpha/cache/util/LocalCacheClient.java:57",
+      "text": "独立 nonce Caffeine 没有任何容量上限，而 E2eCryptoFilter 是在 RateLimitFilter 之前登记 nonce 的（SecurityConfig.java:283 对比 :289）。被限流拒绝的请求也已经写入了 nonce，所以上界不是“限流 × 120s”，而是“服务器吞吐 × 120s”。估算：持有合法 E2E 会话（握手为匿名）的客户端以约 5k rps 持续发送已认证请求，约 60 万条记录，每条约 300B，堆占用约 200MB。可延后处理：加一个远高于正常峰值的安全上限（如 maximumSize 1-2M），或者按 kid 计数。",
+      "tag": "security"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-security/src/main/java/com/alpha/security/filter/TrustedForwardedProtoFilter.java:36",
+      "text": "包装器只覆盖了 isSecure/getScheme，没有覆盖 getRequestURL/getServerPort，经受信代理转发时拼出的绝对 URL 仍是 http://host:8080。本刀 AC（HSTS）不受影响；以后要按请求构造绝对地址（如 MCP OAuth 元数据）时需要注意。",
+      "tag": "other"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-01T09:32:52.121Z"
+}

@@ -15,7 +15,7 @@ harness_target_outside_repo: false # 依赖升级切片改动全在 repo 内 (ro
 
 # === 路由审议 (v9.9.0) ===
 route_confidence: 0.96            # 0-1, 入口路由审议置信度 (主 agent 审议 Step 3 写)
-route_history: ["2026-12-01 System 2026-12-governance/x-1-e2e-crypto-be","2026-12-01 shipped 2026-12-01-be-3-dedupe","2026-12-01 Refactor 2026-12-governance/be-3-dedupe","2026-12-01 shipped 2026-12-01-be-15-file-hardening","2026-12-01 Bugfix 2026-12-governance/be-15-file-hardening","2026-12-01 Feature 2026-12-governance/be-13-password-policy","2026-12-01 shipped 2026-12-01-be-12-file-dedupe","2026-12-01 shipped 2026-12-01-be-7-schema-flyway","2026-12-01 Feature 2026-12-governance/be-12-file-dedupe","2026-12-01 shipped 2026-12-01-be-11-datascope-dept"]
+route_history: ["2026-12-01 shipped 2026-12-01-x-2-transport-be","2026-12-01 Refactor 2026-12-governance/x-2-transport-be","2026-12-01 System 2026-12-governance/x-1-e2e-crypto-be","2026-12-01 shipped 2026-12-01-be-3-dedupe","2026-12-01 Refactor 2026-12-governance/be-3-dedupe","2026-12-01 shipped 2026-12-01-be-15-file-hardening","2026-12-01 Bugfix 2026-12-governance/be-15-file-hardening","2026-12-01 Feature 2026-12-governance/be-13-password-policy","2026-12-01 shipped 2026-12-01-be-12-file-dedupe","2026-12-01 shipped 2026-12-01-be-7-schema-flyway"]
 plan_model: ""                    # "" | "fable" — System/Refactor 的 plan/design 审议切 fable-5 (贵, opt-in)
 
 # === 平台与版本 ===
@@ -79,7 +79,7 @@ pointers:
   latest_requirement: "requirements/ai-capability-platform.md"
 
 # === PACE 联动字段 (v9.8.0 新, hook 自动维护) ===
-next_action: "paused 2026-12-01-x-1-e2e-crypto-be"
+next_action: ""
 last_subagent: "evaluator"
 last_subagent_at: "2026-07-08T09:00:20.936764Z"
 active_worktrees: []              # 2026-07-31 移除 quantum-backend-security-deps: 零 commit/零分支, pom.xml 与主 checkout 逐字节相同, 无可合并内容

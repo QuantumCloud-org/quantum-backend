@@ -2,45 +2,49 @@ package com.alpha.system.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
 
 /**
  * 登录请求
  */
-@Data
-public class LoginRequest {
+public record LoginRequest(
+        /**
+         * 用户名
+         */
+        @NotBlank(message = "用户名不能为空")
+        @Size(max = 50, message = "用户名长度不能超过50个字符")
+        String username,
 
-    /**
-     * 用户名
-     */
-    @NotBlank(message = "用户名不能为空")
-    @Size(max = 50, message = "用户名长度不能超过50个字符")
-    private String username;
+        /**
+         * 密码
+         */
+        @NotBlank(message = "密码不能为空")
+        @Size(max = 100, message = "密码长度不能超过100个字符")
+        String password,
 
-    /**
-     * 密码
-     */
-    @NotBlank(message = "密码不能为空")
-    @Size(max = 100, message = "密码长度不能超过100个字符")
-    private String password;
+        /**
+         * 验证码
+         */
+        String captchaCode,
 
-    /**
-     * 验证码
-     */
-    private String captchaCode;
+        /**
+         * 验证码 Key
+         */
+        String captchaKey,
 
-    /**
-     * 验证码 Key
-     */
-    private String captchaKey;
+        /**
+         * 记住我
+         */
+        Boolean rememberMe,
 
-    /**
-     * 记住我
-     */
-    private Boolean rememberMe = false;
+        /**
+         * 设备标识
+         */
+        String deviceId
+) {
 
-    /**
-     * 设备标识
-     */
-    private String deviceId;
+    public LoginRequest {
+        if (rememberMe == null) {
+            rememberMe = false;
+        }
+    }
 }

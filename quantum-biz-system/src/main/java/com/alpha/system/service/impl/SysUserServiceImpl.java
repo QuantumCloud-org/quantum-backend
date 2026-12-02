@@ -393,9 +393,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             var input = row.data();
             try {
                 String outcome = importRow(input, updateSupport, lookup, batch);
-                successes.add(new ImportRowResult(row.number(), input.getUsername(), true, outcome));
+                successes.add(new ImportRowResult(row.number(), input.username(), true, outcome));
             } catch (BizException e) {
-                errors.add(new ImportRowResult(row.number(), input.getUsername(), false, e.getMessage()));
+                errors.add(new ImportRowResult(row.number(), input.username(), false, e.getMessage()));
             }
         }
         if (!errors.isEmpty()) {
@@ -406,12 +406,12 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     private String importRow(UserImportRequest input, boolean updateSupport, ImportLookup lookup, ImportBatch batch) {
-        var old = lookup.users().get(input.getUsername());
+        var old = lookup.users().get(input.username());
         if (old != null && !updateSupport) {
             throw new BizException("用户名已存在");
         }
-        Long phoneOwner = lookup.phones().get(input.getPhone());
-        Long emailOwner = lookup.emails().get(input.getEmail());
+        Long phoneOwner = lookup.phones().get(input.phone());
+        Long emailOwner = lookup.emails().get(input.email());
         Long oldId = old == null ? null : old.getId();
         if (phoneOwner != null && !phoneOwner.equals(oldId)) {
             throw new BizException("手机号已存在");
@@ -422,17 +422,17 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
         var row = toImportedUser(input);
         if (old == null) {
-            if (CollectionUtils.isEmpty(input.getRoleIds())) {
+            if (CollectionUtils.isEmpty(input.roleIds())) {
                 throw new BizException("请至少选择一个角色");
             }
             row.setPassword(securityProperties.getInitPassword());
-            stageNewUser(row, input.getRoleIds(), batch);
+            stageNewUser(row, input.roleIds(), batch);
         } else if (batch.isStaged(old)) {
             lookup.phones().remove(old.getPhone(), oldId);
             lookup.emails().remove(old.getEmail(), oldId);
-            row = mergeStagedUser(row, old, input.getRoleIds(), batch);
+            row = mergeStagedUser(row, old, input.roleIds(), batch);
         } else {
-            updateImportedUser(row, old, input.getRoleIds(), batch);
+            updateImportedUser(row, old, input.roleIds(), batch);
             lookup.phones().remove(old.getPhone(), oldId);
             lookup.emails().remove(old.getEmail(), oldId);
         }
@@ -541,21 +541,21 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     private static SysUser toImportedUser(UserImportRequest input) {
         var row = new SysUser();
-        row.setUsername(input.getUsername());
-        row.setNickname(input.getNickname());
-        row.setEmail(input.getEmail());
-        row.setPhone(input.getPhone());
-        row.setSex(input.getSex());
-        row.setDeptId(input.getDeptId());
-        row.setStatus(input.getStatus());
-        row.setRemark(input.getRemark());
+        row.setUsername(input.username());
+        row.setNickname(input.nickname());
+        row.setEmail(input.email());
+        row.setPhone(input.phone());
+        row.setSex(input.sex());
+        row.setDeptId(input.deptId());
+        row.setStatus(input.status());
+        row.setRemark(input.remark());
         return row;
     }
 
     private ImportLookup loadImportLookup(List<UserImportRequest> rows) {
-        var usernames = rows.stream().map(UserImportRequest::getUsername).filter(StringUtils::hasText).distinct().toList();
-        var phones = rows.stream().map(UserImportRequest::getPhone).filter(StringUtils::hasText).distinct().toList();
-        var emails = rows.stream().map(UserImportRequest::getEmail).filter(StringUtils::hasText).distinct().toList();
+        var usernames = rows.stream().map(UserImportRequest::username).filter(StringUtils::hasText).distinct().toList();
+        var phones = rows.stream().map(UserImportRequest::phone).filter(StringUtils::hasText).distinct().toList();
+        var emails = rows.stream().map(UserImportRequest::email).filter(StringUtils::hasText).distinct().toList();
         var query = QueryWrapper.create().where(SYS_USER.DELETED.eq(0)).and(group -> {
             group.where("1 = 0");
             if (!usernames.isEmpty()) group.or(SYS_USER.USERNAME.in(usernames));
@@ -578,14 +578,14 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
      * 一次预加载整批导入的委派校验数据与已有用户的角色，逐行校验只在内存完成。
      */
     private ImportBatch prepareImportBatch(List<UserImportRequest> rows, ImportLookup lookup) {
-        var existingIds = rows.stream().map(row -> lookup.users().get(row.getUsername()))
+        var existingIds = rows.stream().map(row -> lookup.users().get(row.username()))
                 .filter(Objects::nonNull).map(SysUser::getId).distinct().toList();
         Map<Long, List<Long>> existingRoles = existingIds.isEmpty() ? Map.of() : userRoleMapper.selectByUserIds(existingIds).stream()
                 .collect(Collectors.groupingBy(SysUserRole::getUserId, Collectors.mapping(SysUserRole::getRoleId, Collectors.toList())));
         var roleIds = new HashSet<Long>();
-        rows.stream().map(UserImportRequest::getRoleIds).filter(Objects::nonNull).forEach(roleIds::addAll);
+        rows.stream().map(UserImportRequest::roleIds).filter(Objects::nonNull).forEach(roleIds::addAll);
         existingRoles.values().forEach(roleIds::addAll);
-        var departments = rows.stream().map(UserImportRequest::getDeptId).filter(Objects::nonNull).collect(Collectors.toSet());
+        var departments = rows.stream().map(UserImportRequest::deptId).filter(Objects::nonNull).collect(Collectors.toSet());
         return new ImportBatch(roleDelegation.prepareAssignments(roleIds, departments), existingRoles);
     }
 
@@ -642,7 +642,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                 validator.validate(input).stream().map(ConstraintViolation::getMessage).forEach(messages::add);
             }
             if (!messages.isEmpty()) {
-                errors.add(new ImportRowResult(row.number(), input == null ? null : input.getUsername(),
+                errors.add(new ImportRowResult(row.number(), input == null ? null : input.username(),
                         false, String.join("; ", messages)));
             }
         }

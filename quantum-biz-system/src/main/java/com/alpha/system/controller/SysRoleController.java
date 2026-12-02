@@ -87,7 +87,7 @@ public class SysRoleController {
     @PostMapping
     public Result<Long> add(@Validated @RequestBody RoleCreateRequest request) {
         SysRole role = roleConvert.toEntity(request);
-        return Result.ok(roleService.insertRole(role, request.getMenuIds(), request.getDeptIds()));
+        return Result.ok(roleService.insertRole(role, request.menuIds(), request.deptIds()));
     }
 
     @Operation(summary = "修改角色")
@@ -96,7 +96,7 @@ public class SysRoleController {
     @PutMapping
     public Result<Void> edit(@Validated @RequestBody RoleUpdateRequest request) {
         SysRole role = roleConvert.toEntity(request);
-        roleService.updateRole(role, request.getMenuIds(), request.getDeptIds());
+        roleService.updateRole(role, request.menuIds(), request.deptIds());
         return Result.ok();
     }
 

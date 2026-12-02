@@ -14,39 +14,53 @@ public final class DictConvert {
 
     public static SysDictType toEntity(DictTypeCreateRequest request) {
         var entity = new SysDictType();
-        entity.setDictName(request.getDictName());
-        entity.setDictType(request.getDictType());
-        entity.setBusiness(request.getBusiness());
-        entity.setStatus(request.getStatus());
-        entity.setRemark(request.getRemark());
+        entity.setDictName(request.dictName());
+        entity.setDictType(request.dictType());
+        entity.setBusiness(request.business());
+        entity.setStatus(request.status());
+        entity.setRemark(request.remark());
         return entity;
     }
 
     public static SysDictType toEntity(DictTypeUpdateRequest request) {
-        var entity = toEntity((DictTypeCreateRequest) request);
-        entity.setId(request.getId());
-        entity.setVersion(request.getVersion());
+        var entity = new SysDictType();
+        entity.setDictName(request.dictName());
+        entity.setDictType(request.dictType());
+        entity.setBusiness(request.business());
+        entity.setStatus(request.status());
+        entity.setRemark(request.remark());
+        entity.setId(request.id());
+        entity.setVersion(request.version());
         return entity;
     }
 
     public static SysDictData toEntity(DictDataCreateRequest request) {
         var entity = new SysDictData();
-        entity.setDictType(request.getDictType());
-        entity.setDictLabel(request.getDictLabel());
-        entity.setDictValue(request.getDictValue());
-        entity.setDictSort(request.getDictSort());
-        entity.setCssClass(request.getCssClass());
-        entity.setListClass(request.getListClass());
-        entity.setIsDefault(request.getIsDefault());
-        entity.setStatus(request.getStatus());
-        entity.setRemark(request.getRemark());
+        entity.setDictType(request.dictType());
+        entity.setDictLabel(request.dictLabel());
+        entity.setDictValue(request.dictValue());
+        entity.setDictSort(request.dictSort());
+        entity.setCssClass(request.cssClass());
+        entity.setListClass(request.listClass());
+        entity.setIsDefault(request.isDefault());
+        entity.setStatus(request.status());
+        entity.setRemark(request.remark());
         return entity;
     }
 
     public static SysDictData toEntity(DictDataUpdateRequest request) {
-        var entity = toEntity((DictDataCreateRequest) request);
-        entity.setId(request.getId());
-        entity.setVersion(request.getVersion());
+        var entity = new SysDictData();
+        entity.setDictType(request.dictType());
+        entity.setDictLabel(request.dictLabel());
+        entity.setDictValue(request.dictValue());
+        entity.setDictSort(request.dictSort());
+        entity.setCssClass(request.cssClass());
+        entity.setListClass(request.listClass());
+        entity.setIsDefault(request.isDefault());
+        entity.setStatus(request.status());
+        entity.setRemark(request.remark());
+        entity.setId(request.id());
+        entity.setVersion(request.version());
         return entity;
     }
 }

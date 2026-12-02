@@ -173,9 +173,6 @@ class ProfilePasswordChangeTest {
     }
 
     private static ChangePasswordRequest request(String oldPassword, String newPassword) {
-        var request = new ChangePasswordRequest();
-        request.setOldPassword(oldPassword);
-        request.setNewPassword(newPassword);
-        return request;
+        return new ChangePasswordRequest(oldPassword, newPassword);
     }
 }

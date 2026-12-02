@@ -225,7 +225,7 @@ class SysUserServiceImplSecurityTest {
     void rejectsAnImportBeyondTheRowLimitBeforeQueryingUsers() {
         var mapper = mock(SysUserMapper.class);
         var service = newService(mapper, mock(ApplicationEventPublisher.class));
-        var rows = java.util.Collections.nCopies(1001, new ReadRow<>(2, new UserImportRequest(), null));
+        var rows = java.util.Collections.nCopies(1001, new ReadRow<>(2, new UserImportRequest(null, null, null, null, null, null, null, null, null), null));
         assertThatThrownBy(() -> service.importUsers(rows, false))
                 .isInstanceOf(BizException.class).hasMessageContaining("最多 1000");
         org.mockito.Mockito.verifyNoInteractions(mapper);
@@ -279,16 +279,7 @@ class SysUserServiceImplSecurityTest {
     }
 
     private UserImportRequest importUser(String username, String phone, String email) {
-        UserImportRequest user = new UserImportRequest();
-        user.setUsername(username);
-        user.setNickname(username);
-        user.setPhone(phone);
-        user.setEmail(email);
-        user.setSex(1);
-        user.setDeptId(10L);
-        user.setStatus(1);
-        user.setRoleIds(List.of(2L));
-        return user;
+        return new UserImportRequest(username, username, phone, email, 1, 10L, 1, List.of(2L), null);
     }
 
     private static List<ReadRow<UserImportRequest>> importRows(UserImportRequest request) {
@@ -296,15 +287,6 @@ class SysUserServiceImplSecurityTest {
     }
 
     private UserImportRequest importRequest(String username, String phone, String email, Long deptId, List<Long> roleIds) {
-        UserImportRequest request = new UserImportRequest();
-        request.setUsername(username);
-        request.setNickname(username);
-        request.setPhone(phone);
-        request.setEmail(email);
-        request.setSex(1);
-        request.setStatus(1);
-        request.setDeptId(deptId);
-        request.setRoleIds(roleIds);
-        return request;
+        return new UserImportRequest(username, username, phone, email, 1, deptId, 1, roleIds, null);
     }
 }

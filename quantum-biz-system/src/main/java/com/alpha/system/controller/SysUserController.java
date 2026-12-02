@@ -86,7 +86,7 @@ public class SysUserController {
     @PostMapping
     public Result<Long> add(@Validated @RequestBody UserCreateRequest request) {
         SysUser user = userConvert.toEntity(request);
-        return Result.ok(userService.insertUser(user, request.getRoleIds()));
+        return Result.ok(userService.insertUser(user, request.roleIds()));
     }
 
     @Operation(summary = "修改用户")
@@ -95,7 +95,7 @@ public class SysUserController {
     @PutMapping
     public Result<Void> edit(@Validated @RequestBody UserUpdateRequest request) {
         SysUser user = userConvert.toEntity(request);
-        userService.updateUser(user, request.getRoleIds());
+        userService.updateUser(user, request.roleIds());
         return Result.ok();
     }
 
@@ -113,7 +113,7 @@ public class SysUserController {
     @RequiresPermission("system:user:resetPwd")
     @PutMapping("/resetPwd")
     public Result<Void> resetPwd(@Validated @RequestBody ResetPasswordRequest request) {
-        userService.resetPassword(request.getUserId(), request.getVersion(), request.getPassword());
+        userService.resetPassword(request.userId(), request.version(), request.password());
         return Result.ok();
     }
 
@@ -121,7 +121,7 @@ public class SysUserController {
     @SystemLog(title = "个人中心", businessType = BusinessType.UPDATE)
     @PutMapping("/profile/password")
     public Result<Void> changePassword(@Validated @RequestBody ChangePasswordRequest request) {
-        userService.changePassword(UserContext.getUserId(), request.getOldPassword(), request.getNewPassword());
+        userService.changePassword(UserContext.getUserId(), request.oldPassword(), request.newPassword());
         return Result.ok();
     }
 
@@ -130,7 +130,7 @@ public class SysUserController {
     @RequiresPermission("system:user:edit")
     @PutMapping("/changeStatus")
     public Result<Void> changeStatus(@Validated @RequestBody UserStatusUpdateRequest request) {
-        userService.updateStatus(request.getUserId(), request.getVersion(), request.getStatus());
+        userService.updateStatus(request.userId(), request.version(), request.status());
         return Result.ok();
     }
 
@@ -197,20 +197,18 @@ public class SysUserController {
         if (vo == null) {
             return new ExcelUtil.ReadRow<>(row.number(), null, row.error());
         }
-        var user = new UserImportRequest();
-        user.setUsername(vo.getUsername());
-        user.setNickname(vo.getNickname());
-        user.setEmail(vo.getEmail());
-        user.setPhone(vo.getPhone());
-        user.setSex(convertSexLabel(vo.getSexLabel()));
-        user.setStatus(convertStatusLabel(vo.getStatusLabel()));
-        user.setDeptId(vo.getDeptId());
+        Integer sex = convertSexLabel(vo.getSexLabel());
+        Integer status = convertStatusLabel(vo.getStatusLabel());
+        List<Long> roleIds = null;
+        String error = null;
         try {
-            user.setRoleIds(parseRoleIds(vo.getRoleIds()));
-            return new ExcelUtil.ReadRow<>(row.number(), user, null);
+            roleIds = parseRoleIds(vo.getRoleIds());
         } catch (BizException e) {
-            return new ExcelUtil.ReadRow<>(row.number(), user, e.getMessage());
+            error = e.getMessage();
         }
+        var user = new UserImportRequest(vo.getUsername(), vo.getNickname(), vo.getPhone(), vo.getEmail(),
+                sex, vo.getDeptId(), status, roleIds, null);
+        return new ExcelUtil.ReadRow<>(row.number(), user, error);
     }
 
     private Integer convertSexLabel(String sexLabel) {

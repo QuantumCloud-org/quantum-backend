@@ -93,7 +93,7 @@ public class FileController {
     @Operation(summary = "秒传预检（当前用户可见范围内是否已有同内容文件）")
     @RequiresPermission("system:file:upload")
     public Result<Boolean> check(@Validated FileHashQuery query) {
-        return Result.ok(sysFileService.existsVisibleCopy(query.getSha256(), query.getSize()));
+        return Result.ok(sysFileService.existsVisibleCopy(query.sha256(), query.size()));
     }
 
     @PostMapping("/instant")

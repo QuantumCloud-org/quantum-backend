@@ -124,8 +124,9 @@ class UserImportBatchTest {
         taken.setUsername("taken");
         taken.setPhone("13900000000");
         when(users.selectListByQuery(any())).thenReturn(List.of(taken));
-        var duplicatePhone = request("bob", List.of(2L));
-        duplicatePhone.setPhone("13900000000");
+        var bob = request("bob", List.of(2L));
+        var duplicatePhone = new UserImportRequest(bob.username(), bob.nickname(), "13900000000", bob.email(),
+                bob.sex(), bob.deptId(), bob.status(), bob.roleIds(), bob.remark());
         var rows = List.of(
                 new ReadRow<>(2, request("alice", List.of(2L)), null),
                 new ReadRow<>(3, duplicatePhone, null),
@@ -169,10 +170,7 @@ class UserImportBatchTest {
             return links.size();
         }).when(userRoles).insertLinks(any());
         var first = request("alice", List.of(2L));
-        var second = request("alice", List.of(3L));
-        second.setNickname("alice2");
-        second.setPhone(first.getPhone());
-        second.setEmail(first.getEmail());
+        var second = new UserImportRequest("alice", "alice2", first.phone(), first.email(), 1, 10L, 1, List.of(3L), null);
 
         List<ImportRowResult> results = service.importUsers(
                 List.of(new ReadRow<>(2, first, null), new ReadRow<>(3, second, null)), true);
@@ -229,16 +227,8 @@ class UserImportBatchTest {
     }
 
     private static UserImportRequest request(String username, List<Long> roleIds) {
-        var request = new UserImportRequest();
-        request.setUsername(username);
-        request.setNickname(username);
-        request.setPhone(String.format("138%08d", PHONES.incrementAndGet()));
-        request.setEmail(username + "@example.com");
-        request.setSex(1);
-        request.setStatus(1);
-        request.setDeptId(10L);
-        request.setRoleIds(roleIds);
-        return request;
+        return new UserImportRequest(username, username, String.format("138%08d", PHONES.incrementAndGet()),
+                username + "@example.com", 1, 10L, 1, roleIds, null);
     }
 
     private static SysRole role(Long id, DataScopeType scope) {

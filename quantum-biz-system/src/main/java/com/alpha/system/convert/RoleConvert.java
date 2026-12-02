@@ -23,12 +23,12 @@ public class RoleConvert {
             return null;
         }
         SysRole role = new SysRole();
-        role.setRoleName(request.getRoleName());
-        role.setRoleKey(request.getRoleKey());
-        role.setOrderNum(request.getOrderNum());
-        role.setDataScope(request.getDataScope());
-        role.setStatus(request.getStatus());
-        role.setRemark(request.getRemark());
+        role.setRoleName(request.roleName());
+        role.setRoleKey(request.roleKey());
+        role.setOrderNum(request.orderNum());
+        role.setDataScope(request.dataScope());
+        role.setStatus(request.status());
+        role.setRemark(request.remark());
         return role;
     }
 
@@ -40,14 +40,14 @@ public class RoleConvert {
             return null;
         }
         SysRole role = new SysRole();
-        role.setId(request.getId());
-        role.setVersion(request.getVersion());
-        role.setRoleName(request.getRoleName());
-        role.setRoleKey(request.getRoleKey());
-        role.setOrderNum(request.getOrderNum());
-        role.setDataScope(request.getDataScope());
-        role.setStatus(request.getStatus());
-        role.setRemark(request.getRemark());
+        role.setId(request.id());
+        role.setVersion(request.version());
+        role.setRoleName(request.roleName());
+        role.setRoleKey(request.roleKey());
+        role.setOrderNum(request.orderNum());
+        role.setDataScope(request.dataScope());
+        role.setStatus(request.status());
+        role.setRemark(request.remark());
         return role;
     }
 

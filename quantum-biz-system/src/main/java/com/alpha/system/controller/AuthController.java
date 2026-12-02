@@ -62,7 +62,7 @@ public class AuthController {
             CookieUtil.writeRefreshCookie(
                     response,
                     loginResponse.getRefreshToken(),
-                    Boolean.TRUE.equals(request.getRememberMe()),
+                    Boolean.TRUE.equals(request.rememberMe()),
                     tokenService.getRefreshTokenExpireSeconds(),
                     securityProperties.isRefreshCookieSecure(),
                     securityProperties.getRefreshCookiePath()

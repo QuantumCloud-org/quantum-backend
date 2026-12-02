@@ -47,9 +47,9 @@ public class SysMenuController {
     @GetMapping("/list")
     public Result<List<SysMenu>> list(MenuQuery query) {
         SysMenu menuQuery = new SysMenu();
-        menuQuery.setMenuName(query.getMenuName());
-        menuQuery.setStatus(query.getStatus());
-        menuQuery.setVisible(query.getVisible());
+        menuQuery.setMenuName(query.menuName());
+        menuQuery.setStatus(query.status());
+        menuQuery.setVisible(query.visible());
         return Result.ok(menuService.selectMenuTree(menuQuery));
     }
 
@@ -59,9 +59,9 @@ public class SysMenuController {
     @GetMapping("/treeselect")
     public Result<List<TreeSelectVO>> treeSelect(MenuQuery query) {
         SysMenu menuQuery = new SysMenu();
-        menuQuery.setMenuName(query.getMenuName());
-        menuQuery.setStatus(query.getStatus());
-        menuQuery.setVisible(query.getVisible());
+        menuQuery.setMenuName(query.menuName());
+        menuQuery.setStatus(query.status());
+        menuQuery.setVisible(query.visible());
         List<SysMenu> menus = menuService.selectMenuTree(menuQuery);
         return Result.ok(menuConvert.toTreeSelectList(menus));
     }

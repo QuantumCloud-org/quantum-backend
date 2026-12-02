@@ -373,8 +373,7 @@ class SysFileDedupeTest {
     void instantUploadRejectsANameWhoseExtensionDiffersFromTheCopy(String originalName) {
         UserContext.setUser(deptManager());
         doAnswer(onlyUnscoped(null, row(7L, "avatar", 1L))).when(service).getOne(any(QueryWrapper.class));
-        var request = instant("attachment", 5L);
-        request.setOriginalName(originalName);
+        var request = instant("attachment", 5L, originalName);
 
         assertThatThrownBy(() -> scoped(service).instantUpload(request))
                 .isInstanceOfSatisfying(BizException.class, e -> assertThat(e.getCode()).isEqualTo(400));
@@ -388,8 +387,7 @@ class SysFileDedupeTest {
         var copy = row(7L, "avatar", 1L);
         copy.setExtension("svg");
         doAnswer(onlyUnscoped(null, copy)).when(service).getOne(any(QueryWrapper.class));
-        var request = instant("attachment", 5L);
-        request.setOriginalName("logo.svg");
+        var request = instant("attachment", 5L, "logo.svg");
 
         assertThatThrownBy(() -> scoped(service).instantUpload(request))
                 .isInstanceOfSatisfying(BizException.class, e -> assertThat(e.getCode()).isEqualTo(400));
@@ -402,8 +400,7 @@ class SysFileDedupeTest {
         UserContext.setUser(deptManager());
         doAnswer(onlyUnscoped(null, row(7L, "avatar", 1L))).when(service).getOne(any(QueryWrapper.class));
         doReturn(true).when(service).save(any(SysFile.class));
-        var request = instant("attachment", 5L);
-        request.setOriginalName("C.PNG");
+        var request = instant("attachment", 5L, "C.PNG");
 
         assertThat(scoped(service).instantUpload(request).getOriginalName()).isEqualTo("C.PNG");
     }
@@ -416,8 +413,7 @@ class SysFileDedupeTest {
         copy.setExtension("gz");
         doAnswer(onlyUnscoped(null, copy)).when(service).getOne(any(QueryWrapper.class));
         doReturn(true).when(service).save(any(SysFile.class));
-        var request = instant("attachment", 5L);
-        request.setOriginalName(originalName);
+        var request = instant("attachment", 5L, originalName);
 
         assertThat(scoped(service).instantUpload(request).getExtension()).isEqualTo("gz");
     }
@@ -433,12 +429,8 @@ class SysFileDedupeTest {
         assertThat(validator.validate(hash(null, 3L))).isNotEmpty();
         assertThat(validator.validate(hash(SHA256, 0L))).isNotEmpty();
         assertThat(validator.validate(hash(SHA256, null))).isNotEmpty();
-        var request = instant("attachment", 5L);
-        request.setSize(-1L);
-        assertThat(validator.validate(request)).isNotEmpty();
-        request.setSize(3L);
-        request.setOriginalName(" ");
-        assertThat(validator.validate(request)).isNotEmpty();
+        assertThat(validator.validate(new FileInstantRequest(SHA256, -1L, "c.png", "attachment", 5L))).isNotEmpty();
+        assertThat(validator.validate(instant("attachment", 5L, " "))).isNotEmpty();
     }
 
     @Test
@@ -461,20 +453,15 @@ class SysFileDedupeTest {
     }
 
     private static FileHashQuery hash(String sha256, Long size) {
-        var query = new FileHashQuery();
-        query.setSha256(sha256);
-        query.setSize(size);
-        return query;
+        return new FileHashQuery(sha256, size);
     }
 
     private static FileInstantRequest instant(String bizType, Long bizId) {
-        var request = new FileInstantRequest();
-        request.setSha256(SHA256);
-        request.setSize(3L);
-        request.setOriginalName("c.png");
-        request.setBizType(bizType);
-        request.setBizId(bizId);
-        return request;
+        return instant(bizType, bizId, "c.png");
+    }
+
+    private static FileInstantRequest instant(String bizType, Long bizId, String originalName) {
+        return new FileInstantRequest(SHA256, 3L, originalName, bizType, bizId);
     }
 
     private static <T> T scoped(T target) {

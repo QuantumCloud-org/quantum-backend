@@ -89,15 +89,7 @@ class SysUserServiceImplPwdResetTest {
     @Test
     void importedUserMustChangeTheInitialPassword() {
         doReturn(true).when(service).saveBatch(anyCollection(), anyInt());
-        var row = new UserImportRequest();
-        row.setUsername("carol");
-        row.setNickname("carol");
-        row.setPhone("13800000003");
-        row.setEmail("carol@example.com");
-        row.setSex(2);
-        row.setDeptId(10L);
-        row.setStatus(1);
-        row.setRoleIds(List.of(2L));
+        var row = new UserImportRequest("carol", "carol", "13800000003", "carol@example.com", 2, 10L, 1, List.of(2L), null);
 
         service.importUsers(List.of(new ReadRow<>(2, row, null)), false);
 

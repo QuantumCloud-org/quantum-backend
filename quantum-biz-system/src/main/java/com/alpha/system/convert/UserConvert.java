@@ -25,12 +25,12 @@ public class UserConvert {
     public SysUser toEntity(Long userId, ProfileUpdateRequest request) {
         SysUser user = new SysUser();
         user.setId(userId);
-        user.setVersion(request.getVersion());
-        user.setNickname(request.getNickname());
-        user.setEmail(request.getEmail());
-        user.setPhone(request.getPhone());
-        user.setSex(request.getSex());
-        user.setRemark(request.getRemark());
+        user.setVersion(request.version());
+        user.setNickname(request.nickname());
+        user.setEmail(request.email());
+        user.setPhone(request.phone());
+        user.setSex(request.sex());
+        user.setRemark(request.remark());
         return user;
     }
 
@@ -39,15 +39,15 @@ public class UserConvert {
             return null;
         }
         SysUser user = new SysUser();
-        user.setUsername(request.getUsername());
-        user.setPassword(request.getPassword());
-        user.setNickname(request.getNickname());
-        user.setPhone(request.getPhone());
-        user.setEmail(request.getEmail());
-        user.setSex(request.getSex());
-        user.setDeptId(request.getDeptId());
-        user.setStatus(request.getStatus());
-        user.setRemark(request.getRemark());
+        user.setUsername(request.username());
+        user.setPassword(request.password());
+        user.setNickname(request.nickname());
+        user.setPhone(request.phone());
+        user.setEmail(request.email());
+        user.setSex(request.sex());
+        user.setDeptId(request.deptId());
+        user.setStatus(request.status());
+        user.setRemark(request.remark());
         return user;
     }
 
@@ -59,16 +59,16 @@ public class UserConvert {
             return null;
         }
         SysUser user = new SysUser();
-        user.setId(request.getId());
-        user.setVersion(request.getVersion());
-        user.setUsername(request.getUsername());
-        user.setNickname(request.getNickname());
-        user.setPhone(request.getPhone());
-        user.setEmail(request.getEmail());
-        user.setSex(request.getSex());
-        user.setDeptId(request.getDeptId());
-        user.setStatus(request.getStatus());
-        user.setRemark(request.getRemark());
+        user.setId(request.id());
+        user.setVersion(request.version());
+        user.setUsername(request.username());
+        user.setNickname(request.nickname());
+        user.setPhone(request.phone());
+        user.setEmail(request.email());
+        user.setSex(request.sex());
+        user.setDeptId(request.deptId());
+        user.setStatus(request.status());
+        user.setRemark(request.remark());
         return user;
     }
 

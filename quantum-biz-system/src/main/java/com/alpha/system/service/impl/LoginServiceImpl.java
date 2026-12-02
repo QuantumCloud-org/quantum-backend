@@ -51,19 +51,19 @@ public class LoginServiceImpl {
      * 登录
      */
     public LoginResponse login(LoginRequest request) throws JOSEException {
-        String username = request.getUsername();
-        String password = request.getPassword();
+        String username = request.username();
+        String password = request.password();
 
         String clientIpEarly = UserContext.getIp();
         UserAgent ua = UserContext.getParsedUserAgent();
 
         // 1. 校验验证码
         if (securityProperties.isCaptchaRequired()) {
-            if (!StringUtils.hasText(request.getCaptchaKey()) || !StringUtils.hasText(request.getCaptchaCode())) {
+            if (!StringUtils.hasText(request.captchaKey()) || !StringUtils.hasText(request.captchaCode())) {
                 recordLoginLog(username, clientIpEarly, ua, false, "验证码错误");
                 throw new BizException(ResultCode.UNAUTHORIZED, "验证码错误");
             }
-            if (!captchaService.verify(request.getCaptchaKey(), request.getCaptchaCode())) {
+            if (!captchaService.verify(request.captchaKey(), request.captchaCode())) {
                 recordLoginLog(username, clientIpEarly, ua, false, "验证码错误");
                 throw new BizException(ResultCode.UNAUTHORIZED, "验证码错误");
             }
@@ -113,10 +113,10 @@ public class LoginServiceImpl {
         TokenInfo tokenInfo = tokenService.createToken(
                 loginUser,
                 generation,
-                request.getDeviceId(),
+                request.deviceId(),
                 ip,
                 userAgent,
-                Boolean.TRUE.equals(request.getRememberMe())
+                Boolean.TRUE.equals(request.rememberMe())
         );
 
         loginFailures.clear(username);

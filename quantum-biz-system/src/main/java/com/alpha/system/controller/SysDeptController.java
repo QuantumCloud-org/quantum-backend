@@ -38,8 +38,8 @@ public class SysDeptController {
     @GetMapping("/list")
     public Result<List<DeptVO>> list(DeptQuery query) {
         SysDept deptQuery = new SysDept();
-        deptQuery.setDeptName(query.getDeptName());
-        deptQuery.setStatus(query.getStatus());
+        deptQuery.setDeptName(query.deptName());
+        deptQuery.setStatus(query.status());
         return Result.ok(deptConvert.toVOList(deptService.selectDeptTree(deptQuery)));
     }
 
@@ -49,8 +49,8 @@ public class SysDeptController {
     @GetMapping("/treeselect")
     public Result<List<TreeSelectVO>> treeSelect(DeptQuery query) {
         SysDept deptQuery = new SysDept();
-        deptQuery.setDeptName(query.getDeptName());
-        deptQuery.setStatus(query.getStatus());
+        deptQuery.setDeptName(query.deptName());
+        deptQuery.setStatus(query.status());
         List<SysDept> depts = deptService.selectDeptTree(deptQuery);
         return Result.ok(deptConvert.toTreeSelectList(depts));
     }

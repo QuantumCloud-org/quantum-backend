@@ -22,20 +22,20 @@ public class MenuConvert {
             return null;
         }
         SysMenu menu = new SysMenu();
-        menu.setParentId(request.getParentId());
-        menu.setMenuName(request.getMenuName());
-        menu.setOrderNum(request.getOrderNum());
-        menu.setPath(request.getPath());
-        menu.setComponent(request.getComponent());
-        menu.setQueryParam(request.getQueryParam());
-        menu.setIsFrame(request.getIsFrame());
-        menu.setIsCache(request.getIsCache());
-        menu.setMenuType(request.getMenuType());
-        menu.setVisible(request.getVisible());
-        menu.setPerms(request.getPerms());
-        menu.setIcon(request.getIcon());
-        menu.setStatus(request.getStatus());
-        menu.setRemark(request.getRemark());
+        menu.setParentId(request.parentId());
+        menu.setMenuName(request.menuName());
+        menu.setOrderNum(request.orderNum());
+        menu.setPath(request.path());
+        menu.setComponent(request.component());
+        menu.setQueryParam(request.queryParam());
+        menu.setIsFrame(request.isFrame());
+        menu.setIsCache(request.isCache());
+        menu.setMenuType(request.menuType());
+        menu.setVisible(request.visible());
+        menu.setPerms(request.perms());
+        menu.setIcon(request.icon());
+        menu.setStatus(request.status());
+        menu.setRemark(request.remark());
         return menu;
     }
 
@@ -47,22 +47,22 @@ public class MenuConvert {
             return null;
         }
         SysMenu menu = new SysMenu();
-        menu.setId(request.getId());
-        menu.setVersion(request.getVersion());
-        menu.setParentId(request.getParentId());
-        menu.setMenuName(request.getMenuName());
-        menu.setOrderNum(request.getOrderNum());
-        menu.setPath(request.getPath());
-        menu.setComponent(request.getComponent());
-        menu.setQueryParam(request.getQueryParam());
-        menu.setIsFrame(request.getIsFrame());
-        menu.setIsCache(request.getIsCache());
-        menu.setMenuType(request.getMenuType());
-        menu.setVisible(request.getVisible());
-        menu.setPerms(request.getPerms());
-        menu.setIcon(request.getIcon());
-        menu.setStatus(request.getStatus());
-        menu.setRemark(request.getRemark());
+        menu.setId(request.id());
+        menu.setVersion(request.version());
+        menu.setParentId(request.parentId());
+        menu.setMenuName(request.menuName());
+        menu.setOrderNum(request.orderNum());
+        menu.setPath(request.path());
+        menu.setComponent(request.component());
+        menu.setQueryParam(request.queryParam());
+        menu.setIsFrame(request.isFrame());
+        menu.setIsCache(request.isCache());
+        menu.setMenuType(request.menuType());
+        menu.setVisible(request.visible());
+        menu.setPerms(request.perms());
+        menu.setIcon(request.icon());
+        menu.setStatus(request.status());
+        menu.setRemark(request.remark());
         return menu;
     }
 

@@ -95,9 +95,6 @@ class LoginAuditSaturationTest {
     }
 
     private static LoginRequest loginRequest() {
-        var request = new LoginRequest();
-        request.setUsername("test-user");
-        request.setPassword("test-fake-password");
-        return request;
+        return new LoginRequest("test-user", "test-fake-password", null, null, null, null);
     }
 }

@@ -25,13 +25,13 @@ public class DeptConvert {
             return null;
         }
         SysDept dept = new SysDept();
-        dept.setParentId(request.getParentId());
-        dept.setDeptName(request.getDeptName());
-        dept.setOrderNum(request.getOrderNum());
-        dept.setLeader(request.getLeader());
-        dept.setPhone(request.getPhone());
-        dept.setEmail(request.getEmail());
-        dept.setStatus(request.getStatus());
+        dept.setParentId(request.parentId());
+        dept.setDeptName(request.deptName());
+        dept.setOrderNum(request.orderNum());
+        dept.setLeader(request.leader());
+        dept.setPhone(request.phone());
+        dept.setEmail(request.email());
+        dept.setStatus(request.status());
         return dept;
     }
 
@@ -43,15 +43,15 @@ public class DeptConvert {
             return null;
         }
         SysDept dept = new SysDept();
-        dept.setId(request.getId());
-        dept.setVersion(request.getVersion());
-        dept.setParentId(request.getParentId());
-        dept.setDeptName(request.getDeptName());
-        dept.setOrderNum(request.getOrderNum());
-        dept.setLeader(request.getLeader());
-        dept.setPhone(request.getPhone());
-        dept.setEmail(request.getEmail());
-        dept.setStatus(request.getStatus());
+        dept.setId(request.id());
+        dept.setVersion(request.version());
+        dept.setParentId(request.parentId());
+        dept.setDeptName(request.deptName());
+        dept.setOrderNum(request.orderNum());
+        dept.setLeader(request.leader());
+        dept.setPhone(request.phone());
+        dept.setEmail(request.email());
+        dept.setStatus(request.status());
         return dept;
     }
 

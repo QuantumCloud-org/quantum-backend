@@ -52,12 +52,10 @@ class LoginServiceImplTest {
         var service = new LoginServiceImpl(mock(AuthenticationManager.class), mock(TokenService.class),
                 new LoginFailureLimiter(cache, properties), properties, mock(ISysLoginLogService.class), mock(ICaptchaService.class), mock(ISysUserService.class),
                 mock(SessionGeneration.class), mock(SysUserMapper.class));
-        var request = new LoginRequest();
-        request.setUsername("test-user");
+        var request = new LoginRequest("test-user", null, null, null, null, null);
         assertThatThrownBy(() -> service.login(request)).isInstanceOf(BizException.class);
-        request.setCaptchaKey("test-key");
-        request.setCaptchaCode("abcd");
-        assertThatThrownBy(() -> service.login(request)).isInstanceOf(BizException.class);
+        var withCaptcha = new LoginRequest("test-user", null, "abcd", "test-key", null, null);
+        assertThatThrownBy(() -> service.login(withCaptcha)).isInstanceOf(BizException.class);
         verifyNoInteractions(cache);
     }
 
@@ -104,9 +102,7 @@ class LoginServiceImplTest {
         properties.setCaptchaRequired(false);
         var service = new LoginServiceImpl(authentication, tokenService, new LoginFailureLimiter(cache, properties), properties, loginLogs,
                 mock(ICaptchaService.class), users, generations, userMapper);
-        var request = new LoginRequest();
-        request.setUsername(USERNAME);
-        request.setPassword("test-fake-password");
+        var request = new LoginRequest(USERNAME, "test-fake-password", null, null, null, null);
         service.login(request);
     }
 }

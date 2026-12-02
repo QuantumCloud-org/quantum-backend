@@ -4,30 +4,29 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import lombok.Data;
 
-@Data
-public class DictDataCreateRequest {
-    @NotBlank
-    private String dictType;
+public record DictDataCreateRequest(
+        @NotBlank
+        String dictType,
 
-    @NotBlank
-    private String dictLabel;
+        @NotBlank
+        String dictLabel,
 
-    @NotBlank
-    private String dictValue;
+        @NotBlank
+        String dictValue,
 
-    private Integer dictSort;
+        Integer dictSort,
 
-    private String cssClass;
+        String cssClass,
 
-    private String listClass;
+        String listClass,
 
-    @Pattern(regexp = "[YN]")
-    private String isDefault;
+        @Pattern(regexp = "[YN]")
+        String isDefault,
 
-    @Min(0) @Max(1)
-    private Integer status;
+        @Min(0) @Max(1)
+        Integer status,
 
-    private String remark;
+        String remark
+) {
 }

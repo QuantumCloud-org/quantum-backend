@@ -13,6 +13,7 @@ import com.alpha.orm.permission.DataScope;
 import com.alpha.system.domain.SysFile;
 import com.alpha.system.dto.request.FileInstantRequest;
 import com.alpha.system.dto.request.SysFileQuery;
+import com.alpha.system.dto.response.UploadPolicyVO;
 import com.alpha.system.mapper.SysFileMapper;
 import com.alpha.system.service.ISysFileService;
 import com.mybatisflex.core.paginate.Page;
@@ -33,6 +34,7 @@ import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
@@ -50,6 +52,23 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     private final FileStorageService fileStorageService;
     private final PlatformTransactionManager transactionManager;
     private final FileProperties fileProperties;
+
+    /**
+     * 白名单统一小写、去重并保持配置顺序；同时出现在禁止名单中的扩展名上传必被拒绝，不对外宣称。
+     */
+    @Override
+    public UploadPolicyVO uploadPolicy() {
+        FileProperties.Upload upload = fileProperties.getUpload();
+        List<String> forbidden = upload.getForbiddenExtensions().stream()
+                .map(ext -> ext.trim().toLowerCase(Locale.ROOT))
+                .toList();
+        List<String> allowed = upload.getAllowedExtensions().stream()
+                .map(ext -> ext.trim().toLowerCase(Locale.ROOT))
+                .filter(ext -> !ext.isEmpty() && !forbidden.contains(ext))
+                .distinct()
+                .toList();
+        return new UploadPolicyVO(upload.getMaxSize(), allowed);
+    }
 
     @Override
     public SysFile upload(MultipartFile file, String bizType, Long bizId, String path) {

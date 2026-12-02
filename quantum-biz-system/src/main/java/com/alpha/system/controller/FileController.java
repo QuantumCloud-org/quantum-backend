@@ -12,6 +12,7 @@ import com.alpha.system.domain.SysFile;
 import com.alpha.system.dto.request.FileHashQuery;
 import com.alpha.system.dto.request.FileInstantRequest;
 import com.alpha.system.dto.request.SysFileQuery;
+import com.alpha.system.dto.response.UploadPolicyVO;
 import com.alpha.system.service.ISysFileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -57,6 +58,13 @@ public class FileController {
     @RequiresPermission("system:file:query")
     public Result<SysFile> getInfo(@PathVariable Long id) {
         return Result.ok(sysFileService.selectById(id));
+    }
+
+    @GetMapping("/policy")
+    @Operation(summary = "查询上传策略（大小上限与允许的扩展名）")
+    @RequiresPermission("system:file:upload")
+    public Result<UploadPolicyVO> policy() {
+        return Result.ok(sysFileService.uploadPolicy());
     }
 
     @PostMapping("/upload")

@@ -64,6 +64,27 @@ class SysFileServiceImplTest {
     }
 
     @Test
+    void uploadPolicyReflectsUploadConfig() {
+        var properties = new FileProperties();
+        properties.getUpload().setMaxSize(20);
+        properties.getUpload().setAllowedExtensions(List.of(" PNG", "jpg", "png", "exe", "tsync"));
+        properties.getUpload().setForbiddenExtensions(List.of("exe"));
+
+        var policy = new SysFileServiceImpl(storage, transactions, properties).uploadPolicy();
+
+        assertThat(policy.maxSizeMb()).isEqualTo(20);
+        assertThat(policy.allowedExtensions()).containsExactly("png", "jpg", "tsync");
+    }
+
+    @Test
+    void defaultUploadPolicyMatchesFilePropertiesDefaults() {
+        var policy = service.uploadPolicy();
+
+        assertThat(policy.maxSizeMb()).isEqualTo(50);
+        assertThat(policy.allowedExtensions()).startsWith("jpg", "jpeg", "png").contains("pdf", "tsync").doesNotContain("svg", "exe");
+    }
+
+    @Test
     void storesObjectsOutsideTheTransactionThatPersistsTheirMetadata() {
         var service = serviceWithRealTransactions();
         var input = new MockMultipartFile("file", new byte[]{1});

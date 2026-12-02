@@ -4,6 +4,7 @@ import com.alpha.file.entity.FileInfo;
 import com.alpha.system.domain.SysFile;
 import com.alpha.system.dto.request.FileInstantRequest;
 import com.alpha.system.dto.request.SysFileQuery;
+import com.alpha.system.dto.response.UploadPolicyVO;
 import com.mybatisflex.core.paginate.Page;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -82,4 +83,9 @@ public interface ISysFileService {
      * 把已有 FileInfo 落库（供其他业务模块上传后登记元数据）
      */
     SysFile saveFromFileInfo(FileInfo info, String bizType, Long bizId);
+
+    /**
+     * 上传策略（大小上限与允许的扩展名，取自 file.upload.*）
+     */
+    UploadPolicyVO uploadPolicy();
 }

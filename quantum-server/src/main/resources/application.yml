@@ -26,7 +26,9 @@ spring:
   # multipart 必须挂在 spring.servlet 下，挂在 server.servlet 下不会生效（默认 1MB 会拦掉上传）
   servlet:
     multipart:
-      max-file-size: 50MB
+      # 单文件上限单一来源：file.upload.max-size（MB），与 FileUtils 校验、/system/file/policy 一致
+      max-file-size: ${file.upload.max-size:50}MB
+      # 整个请求上限独立配置：批量上传（/system/file/upload/batch）一次可含多个文件，需大于单文件上限
       max-request-size: 200MB
   autoconfigure:
     exclude:
@@ -80,6 +82,9 @@ file:
     bucket: quantum
     region: cn-north-1
     path-style-access: true
+  upload:
+    # 单文件大小上限（MB），同时驱动 spring.servlet.multipart.max-file-size
+    max-size: 50
 
 # 缓存模式配置
 # redis（默认）：L1 Caffeine + L2 Redis 双级缓存，需配置 spring.data.redis.*

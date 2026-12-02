@@ -1,5 +1,6 @@
 package com.alpha.server;
 
+import com.alpha.file.config.FileProperties;
 import com.alpha.orm.config.MybatisFlexAuditProperties;
 import com.alpha.security.config.SecurityProperties;
 import org.junit.jupiter.api.Test;
@@ -10,13 +11,16 @@ import org.springframework.boot.context.properties.source.ConfigurationPropertyS
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.unit.DataSize;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -117,6 +121,23 @@ class ConfigBindingContractTest {
     @Test
     void forwardHeadersStrategyIsPinnedToNone() throws IOException {
         assertThat(baseline().bind("server.forward-headers-strategy", String.class).get()).isEqualTo("none");
+    }
+
+    /** 上传大小单一来源：multipart max-file-size 取 file.upload.max-size（MB），且该键在基线配置中显式可见。 */
+    @Test
+    void multipartMaxFileSizeFollowsFileUploadMaxSize() throws IOException {
+        Binder baseline = baseline();
+        int maxSizeMb = baseline.bind("file.upload.max-size", Integer.class).get();
+        assertThat(maxSizeMb).isEqualTo(new FileProperties.Upload().getMaxSize());
+        assertThat(baseline.bind("spring.servlet.multipart.max-file-size", DataSize.class).get())
+                .isEqualTo(DataSize.ofMegabytes(maxSizeMb));
+
+        List<PropertySource<?>> sources = new ArrayList<>();
+        sources.add(new MapPropertySource("override", Map.of("file.upload.max-size", "20")));
+        sources.addAll(new YamlPropertySourceLoader().load("application.yml", new ClassPathResource("application.yml")));
+        Binder overridden = new Binder(ConfigurationPropertySources.from(sources), new PropertySourcesPlaceholdersResolver(sources));
+        assertThat(overridden.bind("spring.servlet.multipart.max-file-size", DataSize.class).get())
+                .isEqualTo(DataSize.ofMegabytes(20));
     }
 
     /** API 文档配置不属于日志：logging 不含 OpenAPI 配置与 springdoc。 */

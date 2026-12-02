@@ -157,6 +157,33 @@ class UserImportBatchTest {
                         .containsExactly(org.assertj.core.groups.Tuple.tuple(3, "用户名已存在")));
     }
 
+    @Test
+    void sameNewUsernameTwiceWithUpdateSupportMergesTheLaterRowLikeSequentialImport() {
+        UserContext.setUser(deptManager());
+        stubRoles(role(2L, DataScopeType.DEPT_AND_CHILD), role(3L, DataScopeType.CUSTOM));
+        var links = new ArrayList<SysUserRole>();
+        doAnswer(call -> {
+            links.addAll(call.getArgument(0));
+            return links.size();
+        }).when(userRoles).insertLinks(any());
+        var first = request("alice", List.of(2L));
+        var second = request("alice", List.of(3L));
+        second.setNickname("alice2");
+        second.setPhone(first.getPhone());
+        second.setEmail(first.getEmail());
+
+        List<ImportRowResult> results = service.importUsers(
+                List.of(new ReadRow<>(2, first, null), new ReadRow<>(3, second, null)), true);
+
+        assertThat(results).extracting(ImportRowResult::message).containsExactly("导入成功", "更新成功");
+        assertThat(saved).singleElement().satisfies(user -> {
+            assertThat(user.getNickname()).isEqualTo("alice2");
+            assertThat(user.getPassword()).isEqualTo("encoded");
+        });
+        assertThat(links).extracting(SysUserRole::getRoleId).containsExactly(3L);
+        verify(service, never()).updateById(any(SysUser.class));
+    }
+
     private void stubRoles(SysRole... stored) {
         when(encoder.encode(any())).thenReturn("encoded");
         when(roles.selectListByIds(any())).thenReturn(List.of(stored));

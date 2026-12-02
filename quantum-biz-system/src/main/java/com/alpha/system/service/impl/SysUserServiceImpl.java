@@ -1,5 +1,7 @@
 package com.alpha.system.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.bean.copier.CopyOptions;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.util.StrUtil;
@@ -413,6 +415,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             }
             row.setPassword(securityProperties.getInitPassword());
             stageNewUser(row, input.getRoleIds(), batch);
+        } else if (batch.isStaged(old)) {
+            lookup.phones().remove(old.getPhone(), oldId);
+            lookup.emails().remove(old.getEmail(), oldId);
+            row = mergeStagedUser(row, old, input.getRoleIds(), batch);
         } else {
             updateImportedUser(row, old, input.getRoleIds(), batch);
             lookup.phones().remove(old.getPhone(), oldId);
@@ -437,6 +443,31 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         user.setId((Long) KeyGeneratorFactory.getKeyGenerator(KeyGenerators.snowFlakeId).generate(user, "id"));
         batch.users().add(user);
         roleIds.forEach(roleId -> batch.links().add(new SysUserRole().setUserId(user.getId()).setRoleId(roleId)));
+    }
+
+    /**
+     * 同一文件里后面的行更新了前面刚登记、尚未落库的用户：与逐行导入时"先插入再按非空字段更新"一致，
+     * 在内存中合并（后行覆盖），校验同 updateImportedUser。
+     */
+    private SysUser mergeStagedUser(SysUser row, SysUser staged, List<Long> roleIds, ImportBatch batch) {
+        assertTargetUserWritable(staged);
+        boolean newDept = !Objects.equals(row.getDeptId(), staged.getDeptId());
+        if (newDept) {
+            assertDeptInDataScope(row.getDeptId());
+        }
+        Long id = staged.getId();
+        if (roleIds != null) {
+            batch.delegation().check(roleIds, row.getDeptId());
+        } else if (newDept) {
+            batch.delegation().check(batch.links().stream().filter(link -> link.getUserId().equals(id))
+                    .map(SysUserRole::getRoleId).toList(), row.getDeptId());
+        }
+        BeanUtil.copyProperties(row, staged, CopyOptions.create().ignoreNullValue());
+        if (roleIds != null) {
+            batch.links().removeIf(link -> link.getUserId().equals(id));
+            roleIds.forEach(roleId -> batch.links().add(new SysUserRole().setUserId(id).setRoleId(roleId)));
+        }
+        return staged;
     }
 
     private void insertImportedUsers(ImportBatch batch) {
@@ -559,7 +590,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             return links;
         }
 
-        /** 所有新用户共用同一初始密码，BCrypt 只算一次 */
+        boolean isStaged(SysUser user) {
+            return users.stream().anyMatch(staged -> staged == user);
+        }
+
+        /** 所有新用户共用同一初始密码，BCrypt 只算一次；首次登录强制改密时各自替换为新哈希 */
         String encodedInitPassword() {
             if (encodedInitPassword == null) {
                 encodedInitPassword = passwordEncoder.encode(securityProperties.getInitPassword());

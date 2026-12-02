@@ -24,7 +24,6 @@
 
     <properties>
         <revision>1.0.0</revision>
-        <skipTests>false</skipTests>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>25</java.version>
@@ -174,14 +173,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-configuration-processor</artifactId>
             <optional>true</optional>
-        </dependency>
-        <!-- 测试依赖。
-             不要再排除 commons-logging：Spring Framework 7 以 commons-logging 作为 JCL 实现，
-             且 Maven 的就近仲裁会让这里的排除项“传染”给全模块的 spring-core 依赖图。 -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-test</artifactId>
-            <scope>test</scope>
         </dependency>
     </dependencies>
     <build>

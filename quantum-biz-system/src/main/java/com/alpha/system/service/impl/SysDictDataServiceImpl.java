@@ -1,6 +1,5 @@
 package com.alpha.system.service.impl;
 
-import cn.hutool.core.util.StrUtil;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.system.domain.SysDictData;
 import com.alpha.system.mapper.SysDictTypeMapper;
@@ -22,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 import com.mybatisflex.core.paginate.Page;
+import org.springframework.util.StringUtils;
 
 import static com.alpha.system.domain.table.SysDictDataTableDef.SYS_DICT_DATA;
 import static com.alpha.system.domain.table.SysDictTypeTableDef.SYS_DICT_TYPE;
@@ -108,10 +108,10 @@ public class SysDictDataServiceImpl extends ServiceImpl<SysDictDataMapper, SysDi
     private QueryWrapper buildQueryWrapper(DictDataQuery query) {
         QueryWrapper wrapper = QueryWrapper.create().where(visibleDataCondition());
 
-        if (StrUtil.isNotBlank(query.getDictType())) {
+        if (StringUtils.hasText(query.getDictType())) {
             wrapper.and(SYS_DICT_DATA.DICT_TYPE.eq(query.getDictType()));
         }
-        if (StrUtil.isNotBlank(query.getDictLabel())) {
+        if (StringUtils.hasText(query.getDictLabel())) {
             wrapper.and(SYS_DICT_DATA.DICT_LABEL.like(query.getDictLabel()));
         }
         if (query.getStatus() != null) {

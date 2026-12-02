@@ -1,7 +1,5 @@
 package com.alpha.system.service.impl;
 
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
@@ -19,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import com.alpha.system.security.UserCacheRefreshEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,7 +75,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     public List<SysMenu> selectMenuTree(SysMenu query) {
         QueryWrapper wrapper = QueryWrapper.create();
 
-        if (StrUtil.isNotBlank(query.getMenuName())) {
+        if (StringUtils.hasText(query.getMenuName())) {
             wrapper.and(SYS_MENU.MENU_NAME.like(query.getMenuName()));
         }
         if (query.getStatus() != null) {
@@ -248,7 +247,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
             router.setMeta(buildMeta(menu));
 
             List<SysMenu> childMenus = menu.getChildren();
-            if (CollUtil.isNotEmpty(childMenus)) {
+            if (!CollectionUtils.isEmpty(childMenus)) {
                 router.setAlwaysShow(true);
                 router.setRedirect("noRedirect");
                 router.setChildren(buildRouters(childMenus));
@@ -258,7 +257,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
                 RouterVO children = new RouterVO();
                 children.setPath(menu.getPath());
                 children.setComponent(menu.getComponent());
-                children.setName(StrUtil.upperFirst(menu.getPath()));
+                children.setName(StringUtils.capitalize(menu.getPath()));
                 children.setMeta(buildMeta(menu));
                 children.setQuery(menu.getQueryParam());
                 childrenList.add(children);
@@ -271,7 +270,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
                 String routerPath = innerLinkReplaceEach(menu.getPath());
                 children.setPath(routerPath);
                 children.setComponent(INNER_LINK);
-                children.setName(StrUtil.upperFirst(routerPath));
+                children.setName(StringUtils.capitalize(routerPath));
                 children.setMeta(buildMeta(menu));
                 childrenList.add(children);
                 router.setChildren(childrenList);
@@ -286,7 +285,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      * 构建路由元信息
      */
     private RouterVO.MetaVO buildMeta(SysMenu menu) {
-        boolean requiresAuth = StrUtil.isNotBlank(menu.getPerms());
+        boolean requiresAuth = StringUtils.hasText(menu.getPerms());
         return new RouterVO.MetaVO(
                 menu.getMenuName(),
                 menu.getIcon(),
@@ -302,9 +301,9 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      * 获取路由名称
      */
     private String getRouteName(SysMenu menu) {
-        String routerName = StrUtil.upperFirst(menu.getPath());
+        String routerName = StringUtils.capitalize(menu.getPath());
         if (isMenuFrame(menu)) {
-            routerName = StrUtil.EMPTY;
+            routerName = "";
         }
         return routerName;
     }
@@ -332,11 +331,11 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      */
     private String getComponent(SysMenu menu) {
         String component = LAYOUT;
-        if (StrUtil.isNotEmpty(menu.getComponent()) && !isMenuFrame(menu)) {
+        if (StringUtils.hasLength(menu.getComponent()) && !isMenuFrame(menu)) {
             component = menu.getComponent();
-        } else if (StrUtil.isEmpty(menu.getComponent()) && menu.getParentId() != 0 && isInnerLink(menu)) {
+        } else if (!StringUtils.hasLength(menu.getComponent()) && menu.getParentId() != 0 && isInnerLink(menu)) {
             component = INNER_LINK;
-        } else if (StrUtil.isEmpty(menu.getComponent()) && isParentView(menu)) {
+        } else if (!StringUtils.hasLength(menu.getComponent()) && isParentView(menu)) {
             component = PARENT_VIEW;
         }
         return component;
@@ -353,7 +352,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
      * 是否为内链组件
      */
     private boolean isInnerLink(SysMenu menu) {
-        return menu.getIsFrame() == 0 && StrUtil.startWith(menu.getPath(), "http");
+        return menu.getIsFrame() == 0 && menu.getPath() != null && menu.getPath().startsWith("http");
     }
 
     /**
@@ -432,6 +431,6 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     }
 
     private Set<Long> collectUserIdsByRoleIds(Set<Long> roleIds) {
-        return CollUtil.isEmpty(roleIds) ? Set.of() : userRoleMapper.selectUserIdsByRoleIds(roleIds);
+        return CollectionUtils.isEmpty(roleIds) ? Set.of() : userRoleMapper.selectUserIdsByRoleIds(roleIds);
     }
 }

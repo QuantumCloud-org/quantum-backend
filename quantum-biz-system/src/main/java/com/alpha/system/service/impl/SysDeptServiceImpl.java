@@ -1,6 +1,5 @@
 package com.alpha.system.service.impl;
 
-import cn.hutool.core.util.StrUtil;
 import com.alpha.framework.constant.CommonConstants;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.enums.SensitiveStrategy;
@@ -23,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -60,7 +60,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
             }
         });
 
-        if (StrUtil.isNotBlank(query.getDeptName())) {
+        if (StringUtils.hasText(query.getDeptName())) {
             wrapper.and(SYS_DEPT.DEPT_NAME.like(query.getDeptName()));
         }
         if (query.getStatus() != null) {
@@ -201,7 +201,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
         return currentParentId == null
                 || Objects.equals(currentParentId, CommonConstants.ROOT_PARENT_ID)
                 || Objects.equals(currentParentId, deptId)
-                || "0".equals(StrUtil.trimToEmpty(currentAncestors));
+                || currentAncestors != null && "0".equals(currentAncestors.strip());
     }
 
     @Override
@@ -225,7 +225,10 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     }
 
     private static List<Long> ancestorIds(String ancestors) {
-        return StrUtil.split(ancestors, ',').stream().map(Long::valueOf).toList();
+        if (ancestors == null) {
+            return List.of();
+        }
+        return Arrays.stream(ancestors.split(",", -1)).map(Long::valueOf).toList();
     }
 
     /**

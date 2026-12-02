@@ -1,6 +1,5 @@
 package com.alpha.security.filter;
 
-import cn.hutool.core.util.StrUtil;
 import com.alpha.framework.constant.CommonConstants;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
@@ -17,6 +16,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.util.AntPathMatcher;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -45,7 +45,7 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
         try {
             LoginUser loginUser = null;
 
-            if (StrUtil.isNotBlank(accessToken)) {
+            if (StringUtils.hasText(accessToken)) {
                 loginUser = tokenService.validateToken(accessToken);
             }
 

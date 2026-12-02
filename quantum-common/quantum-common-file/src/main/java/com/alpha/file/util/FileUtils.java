@@ -1,9 +1,9 @@
 package com.alpha.file.util;
 
-import cn.hutool.core.util.StrUtil;
 import com.alpha.file.config.FileProperties;
 import com.alpha.framework.exception.BizException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -95,7 +95,7 @@ public final class FileUtils {
      * @throws BizException 校验失败时抛出异常
      */
     public static void validateExtension(String extension, FileProperties properties) {
-        if (StrUtil.isBlank(extension)) {
+        if (!StringUtils.hasText(extension)) {
             throw new BizException("无法识别文件类型");
         }
 
@@ -124,7 +124,7 @@ public final class FileUtils {
      * @throws BizException 魔术字节不匹配时抛出
      */
     public static void validateMagicBytes(MultipartFile file, String extension) {
-        if (StrUtil.isBlank(extension) || file == null || file.isEmpty()) {
+        if (!StringUtils.hasText(extension) || file == null || file.isEmpty()) {
             return;
         }
 
@@ -175,7 +175,7 @@ public final class FileUtils {
      * @throws BizException 路径非法时抛出异常
      */
     public static void validatePath(String path, String basePath) {
-        if (StrUtil.isBlank(path)) {
+        if (!StringUtils.hasText(path)) {
             return;
         }
         Path normalizedBasePath = Path.of(basePath).toAbsolutePath().normalize();
@@ -194,7 +194,7 @@ public final class FileUtils {
     }
 
     public static void validateStorageFileName(String fileName) {
-        if (StrUtil.isBlank(fileName)) {
+        if (!StringUtils.hasText(fileName)) {
             return;
         }
         if (fileName.contains("/") || fileName.contains("\\") || fileName.contains("..")) {
@@ -203,7 +203,7 @@ public final class FileUtils {
     }
 
     private static void validateObjectKeyPath(String path) {
-        if (StrUtil.isBlank(path)) {
+        if (!StringUtils.hasText(path)) {
             return;
         }
         String normalized = path.replace('\\', '/');
@@ -245,7 +245,7 @@ public final class FileUtils {
      * @return 是否为图片
      */
     public static boolean isImage(String extension) {
-        if (StrUtil.isBlank(extension)) {
+        if (!StringUtils.hasText(extension)) {
             return false;
         }
         return List.of("jpg", "jpeg", "png", "gif", "bmp", "webp", "ico")
@@ -259,7 +259,7 @@ public final class FileUtils {
      * @return 是否为文档
      */
     public static boolean isDocument(String extension) {
-        if (StrUtil.isBlank(extension)) {
+        if (!StringUtils.hasText(extension)) {
             return false;
         }
         return List.of("doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "txt", "md")
@@ -273,7 +273,7 @@ public final class FileUtils {
      * @return 是否为视频
      */
     public static boolean isVideo(String extension) {
-        if (StrUtil.isBlank(extension)) {
+        if (!StringUtils.hasText(extension)) {
             return false;
         }
         return List.of("mp4", "avi", "mov", "wmv", "flv", "mkv", "webm")
@@ -287,7 +287,7 @@ public final class FileUtils {
      * @return 是否为音频
      */
     public static boolean isAudio(String extension) {
-        if (StrUtil.isBlank(extension)) {
+        if (!StringUtils.hasText(extension)) {
             return false;
         }
         return List.of("mp3", "wav", "flac", "aac", "ogg", "wma")
@@ -301,7 +301,7 @@ public final class FileUtils {
      * @return MIME 类型
      */
     public static String getMimeType(String extension) {
-        if (StrUtil.isBlank(extension)) {
+        if (!StringUtils.hasText(extension)) {
             return "application/octet-stream";
         }
 

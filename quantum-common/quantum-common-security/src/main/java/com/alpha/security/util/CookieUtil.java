@@ -1,11 +1,11 @@
 package com.alpha.security.util;
 
-import cn.hutool.core.util.StrUtil;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+import org.springframework.util.StringUtils;
 
 /**
  * Refresh Token Cookie 工具。
@@ -36,7 +36,7 @@ public final class CookieUtil {
         }
 
         for (Cookie cookie : cookies) {
-            if (REFRESH_TOKEN_COOKIE_NAME.equals(cookie.getName()) && StrUtil.isNotBlank(cookie.getValue())) {
+            if (REFRESH_TOKEN_COOKIE_NAME.equals(cookie.getName()) && StringUtils.hasText(cookie.getValue())) {
                 return cookie.getValue();
             }
         }

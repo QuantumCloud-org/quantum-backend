@@ -1,7 +1,5 @@
 package com.alpha.security.filter;
 
-import cn.hutool.core.util.StrUtil;
-import cn.hutool.crypto.digest.DigestUtil;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
 import com.alpha.framework.context.UserContext;
@@ -20,9 +18,12 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.util.DigestUtils;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 /**
@@ -82,20 +83,24 @@ public class RepeatSubmitFilter extends OncePerRequestFilter {
 
         // 3. 请求参数
         String queryString = request.getQueryString();
-        if (StrUtil.isNotBlank(queryString)) {
-            sb.append(DigestUtil.md5Hex(queryString));
+        if (StringUtils.hasText(queryString)) {
+            sb.append(md5Hex(queryString));
         }
 
         // 4. 请求体 (非 JSON 请求 getBodyString 可能返回 null)
         if (request instanceof SecurityRequestWrapper wrapper) {
             String bodyString = wrapper.getBodyString();
-            if (StrUtil.isNotBlank(bodyString)) {
+            if (StringUtils.hasText(bodyString)) {
                 byte[] body = bodyString.getBytes();
-                sb.append(":").append(DigestUtil.md5Hex(body));
+                sb.append(":").append(DigestUtils.md5DigestAsHex(body));
             }
         }
 
-        return REPEAT_SUBMIT_KEY + DigestUtil.md5Hex(sb.toString());
+        return REPEAT_SUBMIT_KEY + md5Hex(sb.toString());
+    }
+
+    private static String md5Hex(String value) {
+        return DigestUtils.md5DigestAsHex(value.getBytes(StandardCharsets.UTF_8));
     }
 
     private void responseError(HttpServletResponse response) throws IOException {

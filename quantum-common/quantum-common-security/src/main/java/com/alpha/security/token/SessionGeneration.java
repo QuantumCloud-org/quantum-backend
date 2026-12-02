@@ -1,8 +1,8 @@
 package com.alpha.security.token;
 
-import cn.hutool.core.util.IdUtil;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
+import com.alpha.framework.util.IdUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -22,7 +22,7 @@ public class SessionGeneration {
         if (current != null) {
             return current;
         }
-        String candidate = IdUtil.fastSimpleUUID();
+        String candidate = IdUtil.simpleUuid();
         return cache.setIfAbsent(key, candidate, null) ? candidate : cache.get(key);
     }
 

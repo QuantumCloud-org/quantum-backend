@@ -1,6 +1,5 @@
 package com.alpha.system.service.impl;
 
-import cn.hutool.core.util.StrUtil;
 import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
@@ -28,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
@@ -309,7 +309,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteByPath(String path) {
-        if (StrUtil.isBlank(path)) {
+        if (!StringUtils.hasText(path)) {
             return false;
         }
         List<SysFile> files = list(QueryWrapper.create().where(SYS_FILE.FILE_PATH.eq(path.trim())));
@@ -318,7 +318,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
 
     @Override
     public boolean existsByPath(String path) {
-        if (StrUtil.isBlank(path)) {
+        if (!StringUtils.hasText(path)) {
             return false;
         }
         SysFile entity = findByPath(path);
@@ -355,7 +355,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     }
 
     private String normalizeBizType(String bizType) {
-        if (StrUtil.isBlank(bizType)) {
+        if (!StringUtils.hasText(bizType)) {
             return "other";
         }
         String normalized = bizType.trim().toLowerCase();
@@ -366,7 +366,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     }
 
     private void cleanupUploadedFile(FileInfo info) {
-        if (info == null || StrUtil.isBlank(info.getFilePath())) {
+        if (info == null || !StringUtils.hasText(info.getFilePath())) {
             return;
         }
         try {
@@ -381,11 +381,11 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     private QueryWrapper buildQueryWrapper(SysFileQuery query) {
         return QueryWrapper.create()
                 .where(SYS_FILE.ORIGINAL_NAME.like(query.getOriginalName())
-                        .when(StrUtil.isNotBlank(query.getOriginalName())))
+                        .when(StringUtils.hasText(query.getOriginalName())))
                 .and(SYS_FILE.EXTENSION.eq(query.getExtension())
-                        .when(StrUtil.isNotBlank(query.getExtension())))
+                        .when(StringUtils.hasText(query.getExtension())))
                 .and(SYS_FILE.BIZ_TYPE.eq(query.getBizType())
-                        .when(StrUtil.isNotBlank(query.getBizType())))
+                        .when(StringUtils.hasText(query.getBizType())))
                 .and(SYS_FILE.BIZ_ID.eq(query.getBizId())
                         .when(query.getBizId() != null))
                 .and(SYS_FILE.UPLOAD_BY.eq(query.getUploadBy())

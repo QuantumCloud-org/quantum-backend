@@ -1,10 +1,5 @@
 package com.alpha.system.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.bean.copier.CopyOptions;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.collection.ListUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alpha.file.util.ExcelUtil.ReadRow;
 import com.alpha.framework.constant.CommonConstants;
 import com.alpha.framework.context.UserContext;
@@ -43,13 +38,20 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.BeanWrapper;
+import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
+import java.beans.PropertyDescriptor;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -143,11 +145,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             throw new BizException("用户名已存在");
         }
         // 校验手机号
-        if (StrUtil.isNotBlank(user.getPhone()) && !checkPhoneUnique(user.getPhone(), null)) {
+        if (StringUtils.hasText(user.getPhone()) && !checkPhoneUnique(user.getPhone(), null)) {
             throw new BizException("手机号已存在");
         }
         // 校验邮箱
-        if (StrUtil.isNotBlank(user.getEmail()) && !checkEmailUnique(user.getEmail(), null)) {
+        if (StringUtils.hasText(user.getEmail()) && !checkEmailUnique(user.getEmail(), null)) {
             throw new BizException("邮箱已存在");
         }
 
@@ -169,7 +171,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         save(user);
 
         // 保存用户角色关联
-        if (CollUtil.isNotEmpty(roleIds)) {
+        if (!CollectionUtils.isEmpty(roleIds)) {
             userRoleMapper.batchInsert(user.getId(), roleIds);
         }
 
@@ -180,11 +182,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @Transactional(rollbackFor = Exception.class)
     public boolean updateUser(SysUser user, List<Long> roleIds) {
         // 校验手机号
-        if (StrUtil.isNotBlank(user.getPhone()) && !checkPhoneUnique(user.getPhone(), user.getId())) {
+        if (StringUtils.hasText(user.getPhone()) && !checkPhoneUnique(user.getPhone(), user.getId())) {
             throw new BizException("手机号已存在");
         }
         // 校验邮箱
-        if (StrUtil.isNotBlank(user.getEmail()) && !checkEmailUnique(user.getEmail(), user.getId())) {
+        if (StringUtils.hasText(user.getEmail()) && !checkEmailUnique(user.getEmail(), user.getId())) {
             throw new BizException("邮箱已存在");
         }
 
@@ -193,7 +195,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             throw new BizException("用户不存在");
         }
 
-        boolean usernameChanged = StrUtil.isNotBlank(user.getUsername()) && !user.getUsername().equals(oldUser.getUsername());
+        boolean usernameChanged = StringUtils.hasText(user.getUsername()) && !user.getUsername().equals(oldUser.getUsername());
 
         // 数据权限：目标用户当前部门、以及调整后的部门都必须在操作者可见范围内
         assertTargetUserWritable(oldUser);
@@ -225,7 +227,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         // 更新用户角色关联
         if (roleIds != null) {
             userRoleMapper.deleteByUserId(user.getId());
-            if (CollUtil.isNotEmpty(roleIds)) {
+            if (!CollectionUtils.isEmpty(roleIds)) {
                 userRoleMapper.batchInsert(user.getId(), roleIds);
             }
         }
@@ -374,7 +376,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public List<ImportRowResult> importUsers(List<ReadRow<UserImportRequest>> rows, boolean updateSupport) {
-        if (CollUtil.isEmpty(rows)) {
+        if (CollectionUtils.isEmpty(rows)) {
             throw new BizException("导入用户数据不能为空");
         }
         int maxRows = importMaxRows();
@@ -420,7 +422,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
         var row = toImportedUser(input);
         if (old == null) {
-            if (CollUtil.isEmpty(input.getRoleIds())) {
+            if (CollectionUtils.isEmpty(input.getRoleIds())) {
                 throw new BizException("请至少选择一个角色");
             }
             row.setPassword(securityProperties.getInitPassword());
@@ -472,7 +474,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             batch.delegation().check(batch.links().stream().filter(link -> link.getUserId().equals(id))
                     .map(SysUserRole::getRoleId).toList(), row.getDeptId());
         }
-        BeanUtil.copyProperties(row, staged, CopyOptions.create().ignoreNullValue());
+        copyNonNullProperties(row, staged);
         if (roleIds != null) {
             batch.links().removeIf(link -> link.getUserId().equals(id));
             roleIds.forEach(roleId -> batch.links().add(new SysUserRole().setUserId(id).setRoleId(roleId)));
@@ -487,7 +489,22 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         // 走 JDBC batch（驱动 reWriteBatchedInserts 合并为多值 INSERT），返回计数可能是 SUCCESS_NO_INFO(-2)，
         // Flex 的 SqlUtil.toBool 已按成功处理；主键已预生成，不依赖回填
         saveBatch(batch.users(), IMPORT_BATCH_SIZE);
-        ListUtil.partition(batch.links(), IMPORT_BATCH_SIZE).forEach(userRoleMapper::insertLinks);
+        List<SysUserRole> links = batch.links();
+        for (int from = 0; from < links.size(); from += IMPORT_BATCH_SIZE) {
+            userRoleMapper.insertLinks(links.subList(from, Math.min(from + IMPORT_BATCH_SIZE, links.size())));
+        }
+    }
+
+    /**
+     * 把 source 的非 null 属性拷到 target（getter/setter 配对的属性，null 不覆盖）
+     */
+    private static void copyNonNullProperties(Object source, Object target) {
+        BeanWrapper wrapper = new BeanWrapperImpl(source);
+        String[] nullProperties = Arrays.stream(wrapper.getPropertyDescriptors())
+                .map(PropertyDescriptor::getName)
+                .filter(name -> wrapper.isReadableProperty(name) && wrapper.getPropertyValue(name) == null)
+                .toArray(String[]::new);
+        BeanUtils.copyProperties(source, target, nullProperties);
     }
 
     private void updateImportedUser(SysUser row, SysUser old, List<Long> roleIds, ImportBatch batch) {
@@ -536,9 +553,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     private ImportLookup loadImportLookup(List<UserImportRequest> rows) {
-        var usernames = rows.stream().map(UserImportRequest::getUsername).filter(StrUtil::isNotBlank).distinct().toList();
-        var phones = rows.stream().map(UserImportRequest::getPhone).filter(StrUtil::isNotBlank).distinct().toList();
-        var emails = rows.stream().map(UserImportRequest::getEmail).filter(StrUtil::isNotBlank).distinct().toList();
+        var usernames = rows.stream().map(UserImportRequest::getUsername).filter(StringUtils::hasText).distinct().toList();
+        var phones = rows.stream().map(UserImportRequest::getPhone).filter(StringUtils::hasText).distinct().toList();
+        var emails = rows.stream().map(UserImportRequest::getEmail).filter(StringUtils::hasText).distinct().toList();
         var query = QueryWrapper.create().where(SYS_USER.DELETED.eq(0)).and(group -> {
             group.where("1 = 0");
             if (!usernames.isEmpty()) group.or(SYS_USER.USERNAME.in(usernames));
@@ -640,16 +657,16 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     private QueryWrapper buildQueryWrapper(UserQuery query) {
         QueryWrapper wrapper = QueryWrapper.create();
 
-        if (StrUtil.isNotBlank(query.getUsername())) {
+        if (StringUtils.hasText(query.getUsername())) {
             wrapper.and(SYS_USER.USERNAME.like(query.getUsername()));
         }
-        if (StrUtil.isNotBlank(query.getNickname())) {
+        if (StringUtils.hasText(query.getNickname())) {
             wrapper.and(SYS_USER.NICKNAME.like(query.getNickname()));
         }
-        if (StrUtil.isNotBlank(query.getEmail())) {
+        if (StringUtils.hasText(query.getEmail())) {
             wrapper.and(SYS_USER.EMAIL.like(query.getEmail()));
         }
-        if (StrUtil.isNotBlank(query.getPhone())) {
+        if (StringUtils.hasText(query.getPhone())) {
             wrapper.and(SYS_USER.PHONE.like(query.getPhone()));
         }
         if (query.getSex() != null) {
@@ -680,7 +697,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     private void fillDeptNames(List<SysUser> users) {
-        if (CollUtil.isEmpty(users)) {
+        if (CollectionUtils.isEmpty(users)) {
             return;
         }
 
@@ -704,7 +721,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     private void validatePassword(String password) {
-        if (StrUtil.isBlank(password)) {
+        if (!StringUtils.hasText(password)) {
             throw new BizException("密码不能为空");
         }
 

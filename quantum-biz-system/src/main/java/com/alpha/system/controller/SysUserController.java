@@ -1,8 +1,6 @@
 package com.alpha.system.controller;
 
 import jakarta.validation.constraints.Size;
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alpha.file.util.ExcelUtil;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.Result;
@@ -33,6 +31,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -214,20 +214,20 @@ public class SysUserController {
     }
 
     private Integer convertSexLabel(String sexLabel) {
-        return StrUtil.isBlank(sexLabel) ? null : userConvert.convertSex(sexLabel.trim());
+        return !StringUtils.hasText(sexLabel) ? null : userConvert.convertSex(sexLabel.trim());
     }
 
     private Integer convertStatusLabel(String statusLabel) {
-        return StrUtil.isBlank(statusLabel) ? null : userConvert.convertStatus(statusLabel.trim());
+        return !StringUtils.hasText(statusLabel) ? null : userConvert.convertStatus(statusLabel.trim());
     }
 
     private List<Long> parseRoleIds(String roleIds) {
-        if (StrUtil.isBlank(roleIds)) {
+        if (!StringUtils.hasText(roleIds)) {
             return null;
         }
         try {
             return Arrays.stream(roleIds.split("[,，;；\\s]+"))
-                    .filter(StrUtil::isNotBlank)
+                    .filter(StringUtils::hasText)
                     .map(String::trim)
                     .map(Long::valueOf)
                     .distinct()
@@ -238,7 +238,7 @@ public class SysUserController {
     }
 
     private String formatRoleIds(Set<Long> roleIds) {
-        if (CollUtil.isEmpty(roleIds)) {
+        if (CollectionUtils.isEmpty(roleIds)) {
             return "";
         }
         return roleIds.stream()

@@ -1,10 +1,9 @@
 package com.alpha.logging.filter;
 
-import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.useragent.UserAgent;
 import com.alpha.framework.constant.CommonConstants;
 import com.alpha.framework.context.UserContext;
+import com.alpha.framework.util.IdUtil;
 import com.alpha.framework.util.IpUtil;
 import com.alpha.framework.util.JsonUtil;
 import com.alpha.logging.entity.LogInfo;
@@ -18,6 +17,7 @@ import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -52,7 +52,7 @@ public class TraceFilter extends OncePerRequestFilter {
             // 1. 设置 TraceId
             String traceId = request.getHeader(CommonConstants.HEADER_TRACE_ID);
             if (traceId == null || !TRACE_ID.matcher(traceId).matches()) {
-                traceId = IdUtil.fastSimpleUUID().substring(0, 16);
+                traceId = IdUtil.simpleUuid().substring(0, 16);
             }
             UserContext.setTraceId(traceId);
 

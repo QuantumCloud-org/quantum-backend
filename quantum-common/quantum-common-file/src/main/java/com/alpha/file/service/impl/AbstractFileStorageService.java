@@ -1,11 +1,11 @@
 package com.alpha.file.service.impl;
 
-import cn.hutool.core.util.IdUtil;
 import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
 import com.alpha.file.util.FileUtils;
 import com.alpha.framework.context.UserContext;
+import com.alpha.framework.util.IdUtil;
 import org.springframework.http.MediaType;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -26,7 +26,7 @@ abstract class AbstractFileStorageService implements FileStorageService {
         String path = directory == null || directory.isBlank() ? LocalDate.now().format(UPLOAD_DIRECTORY) : directory;
         String name = file.getOriginalFilename();
         String extension = FileUtils.extensionOf(name);
-        String storageName = IdUtil.fastSimpleUUID() + "." + extension;
+        String storageName = IdUtil.simpleUuid() + "." + extension;
         String detectedType = FileUtils.getMimeType(extension);
 
         FileInfo info = new FileInfo();

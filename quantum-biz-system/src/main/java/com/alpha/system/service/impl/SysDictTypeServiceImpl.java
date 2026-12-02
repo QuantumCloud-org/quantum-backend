@@ -1,6 +1,5 @@
 package com.alpha.system.service.impl;
 
-import cn.hutool.core.util.StrUtil;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.enums.ResultCode;
@@ -20,6 +19,7 @@ import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -136,16 +136,16 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
     private QueryWrapper buildQueryWrapper(DictTypeQuery query) {
         QueryWrapper wrapper = QueryWrapper.create().where(visibleTypeCondition());
 
-        if (StrUtil.isNotBlank(query.getDictName())) {
+        if (StringUtils.hasText(query.getDictName())) {
             wrapper.and(SYS_DICT_TYPE.DICT_NAME.like(query.getDictName()));
         }
-        if (StrUtil.isNotBlank(query.getDictType())) {
+        if (StringUtils.hasText(query.getDictType())) {
             wrapper.and(SYS_DICT_TYPE.DICT_TYPE.like(query.getDictType()));
         }
         if (query.getStatus() != null) {
             wrapper.and(SYS_DICT_TYPE.STATUS.eq(query.getStatus()));
         }
-        if (StrUtil.isNotBlank(query.getBusiness())) {
+        if (StringUtils.hasText(query.getBusiness())) {
             wrapper.and(SYS_DICT_TYPE.BUSINESS.eq(query.getBusiness()));
         }
         wrapper.orderBy(SYS_DICT_TYPE.CREATE_TIME.desc());

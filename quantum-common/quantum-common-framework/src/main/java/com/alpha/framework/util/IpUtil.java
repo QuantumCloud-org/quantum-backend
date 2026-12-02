@@ -1,7 +1,5 @@
 package com.alpha.framework.util;
 
-import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alpha.framework.config.TrustedProxyProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -13,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import org.springframework.util.StringUtils;
 
 import java.io.InputStream;
 import java.util.regex.Pattern;
@@ -62,7 +61,7 @@ public class IpUtil {
 
             try (InputStream is = resource.getInputStream()) {
                 // 加载到内存，实现毫秒级查询
-                byte[] xdbData = IoUtil.readBytes(is);
+                byte[] xdbData = is.readAllBytes();
                 LongByteArray buffer = new LongByteArray();
                 buffer.append(xdbData);
                 searcher = Searcher.newWithBuffer(Version.IPv4, buffer);
@@ -104,7 +103,7 @@ public class IpUtil {
         }
 
         String xff = request.getHeader("X-Forwarded-For");
-        if (StrUtil.isNotBlank(xff) && !UNKNOWN.equalsIgnoreCase(xff)) {
+        if (StringUtils.hasText(xff) && !UNKNOWN.equalsIgnoreCase(xff)) {
             String[] hops = xff.split(",");
             for (int i = hops.length - 1; i >= 0; i--) {
                 String hop = normalizeLoopback(hops[i].trim());
@@ -122,7 +121,7 @@ public class IpUtil {
         }
 
         String xri = request.getHeader("X-Real-IP");
-        if (StrUtil.isNotBlank(xri) && isValidIp(xri.trim())) {
+        if (StringUtils.hasText(xri) && isValidIp(xri.trim())) {
             return normalizeLoopback(xri.trim());
         }
 
@@ -141,7 +140,7 @@ public class IpUtil {
      * @return 归属地信息，如 "广东省 深圳市"
      */
     public static String getCityInfo(String ip) {
-        if (StrUtil.isBlank(ip)) {
+        if (!StringUtils.hasText(ip)) {
             return UNKNOWN;
         }
 
@@ -171,7 +170,7 @@ public class IpUtil {
      * 输出：广东省 深圳市
      */
     private static String parseRegion(String region) {
-        if (StrUtil.isBlank(region)) {
+        if (!StringUtils.hasText(region)) {
             return UNKNOWN;
         }
 
@@ -191,16 +190,16 @@ public class IpUtil {
 
         // 国内地址
         if ("中国".equals(country)) {
-            if (StrUtil.isAllNotBlank(province, city)) {
+            if (StringUtils.hasText(province) && StringUtils.hasText(city)) {
                 return province + " " + city;
-            } else if (StrUtil.isNotBlank(province)) {
+            } else if (StringUtils.hasText(province)) {
                 return province;
             }
         }
 
         // 国外地址
-        if (StrUtil.isNotBlank(country) && !"0".equals(country)) {
-            if (StrUtil.isNotBlank(city) && !"0".equals(city)) {
+        if (StringUtils.hasText(country) && !"0".equals(country)) {
+            if (StringUtils.hasText(city) && !"0".equals(city)) {
                 return country + " " + city;
             }
             return country;
@@ -215,7 +214,7 @@ public class IpUtil {
      * 判断是否有效 IP（非空、非 unknown）
      */
     private static boolean isValidIp(String ip) {
-        if (StrUtil.isBlank(ip) || UNKNOWN.equalsIgnoreCase(ip)) {
+        if (!StringUtils.hasText(ip) || UNKNOWN.equalsIgnoreCase(ip)) {
             return false;
         }
         String normalizedIp = normalizeLoopback(ip.trim());
@@ -237,7 +236,7 @@ public class IpUtil {
      * 判断是否为 IPv4
      */
     public static boolean isIpv4(String ip) {
-        if (StrUtil.isBlank(ip)) {
+        if (!StringUtils.hasText(ip)) {
             return false;
         }
         return IPV4_PATTERN.matcher(ip).matches();
@@ -247,7 +246,7 @@ public class IpUtil {
      * 判断是否为 IPv6
      */
     public static boolean isIpv6(String ip) {
-        if (StrUtil.isBlank(ip)) {
+        if (!StringUtils.hasText(ip)) {
             return false;
         }
         return ip.contains(":");
@@ -257,7 +256,7 @@ public class IpUtil {
      * 判断是否为内网 IP
      */
     public static boolean isInternalIp(String ip) {
-        if (StrUtil.isBlank(ip)) {
+        if (!StringUtils.hasText(ip)) {
             return false;
         }
 

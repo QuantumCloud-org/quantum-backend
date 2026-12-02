@@ -1,7 +1,5 @@
 package com.alpha.system.service.impl;
 
-import cn.hutool.core.collection.CollUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alpha.framework.constant.CommonConstants;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.enums.ResultCode;
@@ -27,6 +25,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -80,7 +80,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 
     @Override
     public Map<Long, Set<Long>> selectRoleIdsByUserIds(List<Long> userIds) {
-        if (CollUtil.isEmpty(userIds)) {
+        if (CollectionUtils.isEmpty(userIds)) {
             return Collections.emptyMap();
         }
         List<Long> normalizedUserIds = userIds.stream()
@@ -118,12 +118,12 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         save(role);
 
         // 保存角色菜单关联
-        if (CollUtil.isNotEmpty(menuIds)) {
+        if (!CollectionUtils.isEmpty(menuIds)) {
             roleMenuMapper.batchInsert(role.getId(), menuIds);
         }
 
         // 保存角色部门关联（自定义数据权限）
-        if (DataScopeType.fromCode(role.getDataScope()) == DataScopeType.CUSTOM && CollUtil.isNotEmpty(deptIds)) {
+        if (DataScopeType.fromCode(role.getDataScope()) == DataScopeType.CUSTOM && !CollectionUtils.isEmpty(deptIds)) {
             roleDeptMapper.batchInsert(role.getId(), deptIds);
         }
 
@@ -169,7 +169,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         // 更新角色菜单关联
         if (menuIds != null) {
             roleMenuMapper.deleteByRoleId(role.getId());
-            if (CollUtil.isNotEmpty(menuIds)) {
+            if (!CollectionUtils.isEmpty(menuIds)) {
                 roleMenuMapper.batchInsert(role.getId(), menuIds);
             }
         }
@@ -177,7 +177,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         // 更新角色部门关联
         if (deptIds != null) {
             roleDeptMapper.deleteByRoleId(role.getId());
-            if (DataScopeType.fromCode(oldRole.getDataScope()) == DataScopeType.CUSTOM && CollUtil.isNotEmpty(deptIds)) {
+            if (DataScopeType.fromCode(oldRole.getDataScope()) == DataScopeType.CUSTOM && !CollectionUtils.isEmpty(deptIds)) {
                 roleDeptMapper.batchInsert(role.getId(), deptIds);
             }
         }
@@ -229,7 +229,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 
         // 更新角色部门关联
         roleDeptMapper.deleteByRoleId(roleId);
-        if (DataScopeType.fromCode(dataScope) == DataScopeType.CUSTOM && CollUtil.isNotEmpty(deptIds)) {
+        if (DataScopeType.fromCode(dataScope) == DataScopeType.CUSTOM && !CollectionUtils.isEmpty(deptIds)) {
             roleDeptMapper.batchInsert(roleId, deptIds);
         }
 
@@ -313,10 +313,10 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     private QueryWrapper buildQueryWrapper(RoleQuery query) {
         QueryWrapper wrapper = QueryWrapper.create();
 
-        if (StrUtil.isNotBlank(query.getRoleName())) {
+        if (StringUtils.hasText(query.getRoleName())) {
             wrapper.and(SYS_ROLE.ROLE_NAME.like(query.getRoleName()));
         }
-        if (StrUtil.isNotBlank(query.getRoleKey())) {
+        if (StringUtils.hasText(query.getRoleKey())) {
             wrapper.and(SYS_ROLE.ROLE_KEY.like(query.getRoleKey()));
         }
         if (query.getStatus() != null) {

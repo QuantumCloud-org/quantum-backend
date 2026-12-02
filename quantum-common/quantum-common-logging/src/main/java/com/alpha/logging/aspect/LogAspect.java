@@ -1,6 +1,5 @@
 package com.alpha.logging.aspect;
 
-import cn.hutool.core.util.StrUtil;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.util.IpUtil;
 import com.alpha.framework.util.JsonUtil;
@@ -24,6 +23,7 @@ import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -126,19 +126,19 @@ public class LogAspect {
         // 请求参数
         if (systemLog.saveParams()) {
             String params = extractRequestParams(point, systemLog.excludeParams());
-            operLog.setOperParam(StrUtil.sub(params, 0, MAX_PARAM_LENGTH));
+            operLog.setOperParam(truncate(params, MAX_PARAM_LENGTH));
         }
 
         // 响应结果
         if (systemLog.saveResult() && result != null) {
             String resultJson = serializeSensitiveAware(result);
-            operLog.setJsonResult(StrUtil.sub(resultJson, 0, MAX_PARAM_LENGTH));
+            operLog.setJsonResult(truncate(resultJson, MAX_PARAM_LENGTH));
         }
 
         // 异常信息
         if (e != null) {
             operLog.setStatus(1);
-            operLog.setErrorMsg(e instanceof BizException ? StrUtil.sub(e.getMessage(), 0, MAX_PARAM_LENGTH) : e.getClass().getSimpleName());
+            operLog.setErrorMsg(e instanceof BizException ? truncate(e.getMessage(), MAX_PARAM_LENGTH) : e.getClass().getSimpleName());
         } else {
             operLog.setStatus(0);
         }
@@ -162,7 +162,7 @@ public class LogAspect {
         HttpServletRequest request = getRequest();
         if (request != null) {
             operLog.setRequestMethod(request.getMethod());
-            operLog.setOperUrl(StrUtil.sub(request.getRequestURI(), 0, 255));
+            operLog.setOperUrl(truncate(request.getRequestURI(), 255));
             operLog.setOperIp(UserContext.getIp());
             operLog.setOperLocation(IpUtil.getCityInfo(UserContext.getIp()));
         }
@@ -305,5 +305,12 @@ public class LogAspect {
         ServletRequestAttributes attributes =
                 (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         return attributes != null ? attributes.getRequest() : null;
+    }
+
+    /**
+     * 截取前 maxLength 个字符；null 原样返回
+     */
+    private static String truncate(String value, int maxLength) {
+        return value == null || value.length() <= maxLength ? value : value.substring(0, maxLength);
     }
 }

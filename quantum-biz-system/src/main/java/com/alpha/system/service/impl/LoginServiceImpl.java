@@ -1,6 +1,5 @@
 package com.alpha.system.service.impl;
 
-import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.useragent.UserAgent;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
@@ -25,6 +24,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -59,7 +59,7 @@ public class LoginServiceImpl {
 
         // 1. 校验验证码
         if (securityProperties.isCaptchaRequired()) {
-            if (StrUtil.isBlank(request.getCaptchaKey()) || StrUtil.isBlank(request.getCaptchaCode())) {
+            if (!StringUtils.hasText(request.getCaptchaKey()) || !StringUtils.hasText(request.getCaptchaCode())) {
                 recordLoginLog(username, clientIpEarly, ua, false, "验证码错误");
                 throw new BizException(ResultCode.UNAUTHORIZED, "验证码错误");
             }

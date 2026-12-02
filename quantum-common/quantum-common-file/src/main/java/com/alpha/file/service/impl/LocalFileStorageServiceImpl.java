@@ -1,6 +1,5 @@
 package com.alpha.file.service.impl;
 
-import cn.hutool.core.io.FileUtil;
 import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.util.FileUtils;
@@ -15,6 +14,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.util.HexFormat;
@@ -81,18 +81,20 @@ public class LocalFileStorageServiceImpl extends AbstractFileStorageService {
 
     @Override
     public boolean delete(String filePath) {
-        String fullPath = resolveLocation(filePath).toString();
-        boolean result = FileUtil.del(fullPath);
-        if (result) {
-            log.info("文件删除成功: {}", fullPath);
+        Path target = resolveLocation(filePath);
+        // 文件不存在视为已删除，返回 true
+        try {
+            Files.deleteIfExists(target);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
-        return result;
+        log.info("文件删除成功: {}", target);
+        return true;
     }
 
     @Override
     public boolean exists(String filePath) {
-        String fullPath = resolveLocation(filePath).toString();
-        return FileUtil.exist(fullPath);
+        return Files.exists(resolveLocation(filePath));
     }
 
     private Path resolveLocation(String filePath) {

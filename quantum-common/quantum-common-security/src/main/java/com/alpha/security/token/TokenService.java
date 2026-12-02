@@ -1,12 +1,11 @@
 package com.alpha.security.token;
 
-import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
+import com.alpha.framework.util.IdUtil;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -21,6 +20,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
@@ -77,7 +77,7 @@ public class TokenService {
     /** Creates a Web session bound to the generation captured before authentication. */
     public TokenInfo createToken(LoginUser user, String generation, String deviceId, String clientIp,
                                  String userAgent, boolean rememberMe) throws JOSEException {
-        var identity = new SessionIdentity(user.getUserId(), IdUtil.fastSimpleUUID(), generation);
+        var identity = new SessionIdentity(user.getUserId(), IdUtil.simpleUuid(), generation);
         var client = new ClientInfo(normalizeDevice(deviceId), clientIp, userAgent);
         TokenInfo token = registerAccess(user, identity, client, rememberMe);
         if (!generations.matches(identity.userId(), generation)) {
@@ -164,8 +164,8 @@ public class TokenService {
 
     private TokenInfo registerAccess(LoginUser user, SessionIdentity identity, ClientInfo client, boolean rememberMe)
             throws JOSEException {
-        String tokenId = IdUtil.fastSimpleUUID();
-        String refreshId = IdUtil.fastSimpleUUID();
+        String tokenId = IdUtil.simpleUuid();
+        String refreshId = IdUtil.simpleUuid();
         String access = generateJwtToken(tokenId, identity, user.getUsername(), client, ACCESS, false, accessTtl());
         String refresh = generateJwtToken(refreshId, identity, user.getUsername(), client, REFRESH, rememberMe, refreshTtl());
         LocalDateTime now = LocalDateTime.now();
@@ -222,7 +222,7 @@ public class TokenService {
 
     /** Revokes the Web session addressed by an online management row. */
     public void logoutByTokenId(String tokenId) {
-        if (StrUtil.isNotBlank(tokenId)) {
+        if (StringUtils.hasText(tokenId)) {
             String sessionId = cacheClient.get(accessSessionKey(tokenId));
             if (sessionId == null) {
                 LoginUser user = cacheClient.get(buildAccessTokenKey(tokenId));
@@ -382,13 +382,13 @@ public class TokenService {
     }
 
     private JWTClaimsSet readClaims(String token, String kind) throws ParseException, JOSEException {
-        if (StrUtil.isBlank(token)) {
+        if (!StringUtils.hasText(token)) {
             return null;
         }
         JWTClaimsSet claims = parseVerifiedClaims(token);
-        if (claims == null || StrUtil.isBlank(claims.getJWTID()) || claims.getExpirationTime() == null
-                || !kind.equals(claims.getStringClaim("kind")) || StrUtil.isBlank(claims.getStringClaim("sessionId"))
-                || StrUtil.isBlank(claims.getStringClaim("generation"))) {
+        if (claims == null || !StringUtils.hasText(claims.getJWTID()) || claims.getExpirationTime() == null
+                || !kind.equals(claims.getStringClaim("kind")) || !StringUtils.hasText(claims.getStringClaim("sessionId"))
+                || !StringUtils.hasText(claims.getStringClaim("generation"))) {
             return null;
         }
         return claims;
@@ -462,7 +462,7 @@ public class TokenService {
     }
 
     private static String normalizeDevice(String deviceId) {
-        return StrUtil.blankToDefault(deviceId, "default");
+        return StringUtils.hasText(deviceId) ? deviceId : "default";
     }
 
     private record SessionIdentity(Long userId, String sessionId, String generation) {

@@ -1,7 +1,5 @@
 package com.alpha.system.dto.response;
 
-import cn.hutool.core.date.DateUtil;
-import cn.hutool.core.util.NumberUtil;
 import lombok.Data;
 
 import java.io.Serial;
@@ -9,9 +7,13 @@ import java.io.Serializable;
 import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryMXBean;
 import java.lang.management.RuntimeMXBean;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.net.InetAddress;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Properties;
 
@@ -22,6 +24,8 @@ import java.util.Properties;
 public class ServerInfo implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
+
+    private static final DateTimeFormatter START_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     /**
      * CPU 信息
@@ -71,7 +75,7 @@ public class ServerInfo implements Serializable {
         jvm.setName(runtimeMXBean.getVmName());
         jvm.setVersion(props.getProperty("java.version"));
         jvm.setHome(props.getProperty("java.home"));
-        jvm.setStartTime(DateUtil.formatDateTime(new Date(runtimeMXBean.getStartTime())));
+        jvm.setStartTime(START_TIME_FORMAT.format(Instant.ofEpochMilli(runtimeMXBean.getStartTime()).atZone(ZoneId.systemDefault())));
         jvm.setRunTime(formatRunTime(runtimeMXBean.getUptime()));
 
         // JVM 内存
@@ -85,7 +89,7 @@ public class ServerInfo implements Serializable {
         jvm.setUsed(formatByte(heapUsed));
         jvm.setFree(formatByte(Math.max(heapMax - heapUsed, 0)));
         jvm.setUsage(heapMax > 0
-                ? NumberUtil.round((double) heapUsed / heapMax * 100, 2).doubleValue()
+                ? round2((double) heapUsed / heapMax * 100).doubleValue()
                 : 0D);
     }
 
@@ -98,7 +102,7 @@ public class ServerInfo implements Serializable {
         mem.setTotal(formatByte(maxMemory));
         mem.setUsed(formatByte(totalMemory - freeMemory));
         mem.setFree(formatByte(freeMemory));
-        mem.setUsage(NumberUtil.round((double) (totalMemory - freeMemory) / maxMemory * 100, 2).doubleValue());
+        mem.setUsage(round2((double) (totalMemory - freeMemory) / maxMemory * 100).doubleValue());
     }
 
     private void collectSysInfo() {
@@ -129,11 +133,11 @@ public class ServerInfo implements Serializable {
         double systemLoad = osBean.getCpuLoad() * 100;
         double processLoad = osBean.getProcessCpuLoad() * 100;
 
-        cpu.setTotal(NumberUtil.round(systemLoad, 2).doubleValue());
-        cpu.setSys(NumberUtil.round(systemLoad * 0.3, 2).doubleValue()); // 估算
-        cpu.setUsed(NumberUtil.round(processLoad, 2).doubleValue());
+        cpu.setTotal(round2(systemLoad).doubleValue());
+        cpu.setSys(round2(systemLoad * 0.3).doubleValue()); // 估算
+        cpu.setUsed(round2(processLoad).doubleValue());
         cpu.setWait(0.0);
-        cpu.setFree(NumberUtil.round(100 - systemLoad, 2).doubleValue());
+        cpu.setFree(round2(100 - systemLoad).doubleValue());
     }
 
     private void collectDiskInfo() {
@@ -151,10 +155,17 @@ public class ServerInfo implements Serializable {
             sysFile.setTotal(formatByte(total));
             sysFile.setFree(formatByte(free));
             sysFile.setUsed(formatByte(used));
-            sysFile.setUsage(total > 0 ? NumberUtil.round((double) used / total * 100, 2).doubleValue() : 0);
+            sysFile.setUsage(total > 0 ? round2((double) used / total * 100).doubleValue() : 0);
 
             sysFiles.add(sysFile);
         }
+    }
+
+    /**
+     * 四舍五入（HALF_UP）保留两位小数，按 double 的十进制字面值取整
+     */
+    private static BigDecimal round2(double value) {
+        return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP);
     }
 
     /**
@@ -164,11 +175,11 @@ public class ServerInfo implements Serializable {
         if (bytes < 1024) {
             return bytes + " B";
         } else if (bytes < 1024 * 1024) {
-            return NumberUtil.round((double) bytes / 1024, 2) + " KB";
+            return round2((double) bytes / 1024) + " KB";
         } else if (bytes < 1024 * 1024 * 1024) {
-            return NumberUtil.round((double) bytes / (1024 * 1024), 2) + " MB";
+            return round2((double) bytes / (1024 * 1024)) + " MB";
         } else {
-            return NumberUtil.round((double) bytes / (1024 * 1024 * 1024), 2) + " GB";
+            return round2((double) bytes / (1024 * 1024 * 1024)) + " GB";
         }
     }
 

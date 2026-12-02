@@ -1,6 +1,5 @@
 package com.alpha.system.security;
 
-import cn.hutool.core.collection.CollUtil;
 import com.alpha.security.token.TokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -8,6 +7,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.util.CollectionUtils;
 
 /**
  * 用户会话事件处理器
@@ -24,7 +24,7 @@ public class UserSessionInvalidationService {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onCacheRefresh(UserCacheRefreshEvent event) {
-        if (CollUtil.isEmpty(event.userIds())) return;
+        if (CollectionUtils.isEmpty(event.userIds())) return;
         log.info("用户缓存刷新 | userIds: {}", event.userIds());
         // 身份与权限批量加载（常数次查询），仍在提交后同步执行，避免与强制下线的顺序竞争
         tokenService.refreshUserCaches(event.userIds());
@@ -33,7 +33,7 @@ public class UserSessionInvalidationService {
     @Order(0)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onForceLogout(ForceLogoutEvent event) {
-        if (CollUtil.isEmpty(event.userIds())) return;
+        if (CollectionUtils.isEmpty(event.userIds())) return;
         log.info("强制下线 | userIds: {}", event.userIds());
         event.userIds().forEach(tokenService::kickOut);
     }

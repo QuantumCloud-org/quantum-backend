@@ -92,6 +92,49 @@ class RequestConcurrencyFilterTest {
         }
     }
 
+    @Test
+    void interruptWhileWaitingRestoresTheFlagAnswers503AndLeaksNoPermit() throws Exception {
+        var filter = filter(1, Duration.ofSeconds(30));
+        Thread holder = holdTheOnlyPermit(filter);
+        var entered = new AtomicBoolean();
+        var interruptedAfter = new AtomicBoolean();
+        var response = new MockHttpServletResponse();
+
+        Thread waiting = Thread.ofVirtual().start(() -> {
+            run(filter, "/system/user/list", response, (req, res) -> entered.set(true));
+            interruptedAfter.set(Thread.currentThread().isInterrupted());
+        });
+        awaitTimedWaiting(waiting);
+        waiting.interrupt();
+        waiting.join(5000);
+
+        assertThat(waiting.isAlive()).isFalse();
+        assertThat(entered).isFalse();
+        assertThat(interruptedAfter).as("interrupt flag restored").isTrue();
+        assertThat(response.getStatus()).isEqualTo(503);
+        assertThat(response.getContentAsString()).contains("\"code\":503", "\"message\":\"服务繁忙，请稍后重试\"");
+
+        release.countDown();
+        holder.join(5000);
+        assertThat(holder.isAlive()).isFalse();
+
+        // 许可数仍恰为 1：被中断的请求既没占走许可，也没多归还一个
+        var holdingAgain = new CountDownLatch(1);
+        var releaseAgain = new CountDownLatch(1);
+        Thread secondHolder = holdOnePermit(filter, holdingAgain, releaseAgain);
+        var next = new AtomicBoolean();
+        var nextResponse = new MockHttpServletResponse();
+        Thread queued = Thread.ofVirtual().start(() -> run(filter, "/system/user/list", nextResponse, (req, res) -> next.set(true)));
+        awaitTimedWaiting(queued);
+        assertThat(next).isFalse();
+
+        releaseAgain.countDown();
+        secondHolder.join(5000);
+        queued.join(5000);
+        assertThat(next).isTrue();
+        assertThat(nextResponse.getStatus()).isEqualTo(200);
+    }
+
     private static RequestConcurrencyFilter filter(int max, Duration timeout) {
         var properties = new RequestConcurrencyProperties();
         properties.setMax(max);
@@ -100,8 +143,14 @@ class RequestConcurrencyFilterTest {
     }
 
     /** 占住唯一许可直到测试放行 */
-    private void holdTheOnlyPermit(RequestConcurrencyFilter filter) throws InterruptedException {
-        Thread.ofVirtual().start(() -> run(filter, "/system/slow", new MockHttpServletResponse(), (req, res) -> {
+    private Thread holdTheOnlyPermit(RequestConcurrencyFilter filter) throws InterruptedException {
+        return holdOnePermit(filter, holding, release);
+    }
+
+    /** 占住一个许可直到 release 放行；返回持有线程，join 后许可已归还 */
+    private static Thread holdOnePermit(RequestConcurrencyFilter filter, CountDownLatch holding, CountDownLatch release)
+            throws InterruptedException {
+        Thread holder = Thread.ofVirtual().start(() -> run(filter, "/system/slow", new MockHttpServletResponse(), (req, res) -> {
             holding.countDown();
             try {
                 release.await();
@@ -110,6 +159,16 @@ class RequestConcurrencyFilterTest {
             }
         }));
         assertThat(holding.await(5, TimeUnit.SECONDS)).isTrue();
+        return holder;
+    }
+
+    /** 等线程进入限时等待（即阻塞在 tryAcquire 上） */
+    private static void awaitTimedWaiting(Thread thread) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (thread.getState() != Thread.State.TIMED_WAITING) {
+            assertThat(System.nanoTime()).as("thread never blocked on the gate").isLessThan(deadline);
+            Thread.sleep(5);
+        }
     }
 
     private static void run(RequestConcurrencyFilter filter, String path, MockHttpServletResponse response, FilterChain chain) {

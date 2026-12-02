@@ -16,8 +16,6 @@ import java.util.List;
  */
 public interface ISysUserService extends IService<SysUser> {
 
-    int MAX_IMPORT_ROWS = 1000;
-
     /**
      * 分页查询用户
      */
@@ -92,6 +90,11 @@ public interface ISysUserService extends IService<SysUser> {
      * 更新用户登录信息
      */
     void updateLoginInfo(Long userId, LoginUser loginUser);
+
+    /**
+     * 单次导入的最大行数（system.user.import-max-rows）
+     */
+    int importMaxRows();
 
     /**
      * 导入用户

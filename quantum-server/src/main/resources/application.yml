@@ -86,6 +86,12 @@ file:
     # 单文件大小上限（MB），同时驱动 spring.servlet.multipart.max-file-size
     max-size: 50
 
+system:
+  user:
+    # 单次导出 / 导入的最大行数；超出时拒绝并提示上限
+    export-max-rows: 10000
+    import-max-rows: 1000
+
 # 缓存模式配置
 # redis（默认）：L1 Caffeine + L2 Redis 双级缓存，需配置 spring.data.redis.*
 # local：纯 Caffeine 内存缓存，无需 Redis，适用于本地开发/测试环境

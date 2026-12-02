@@ -3,6 +3,7 @@ package com.alpha.server;
 import com.alpha.file.config.FileProperties;
 import com.alpha.orm.config.MybatisFlexAuditProperties;
 import com.alpha.security.config.SecurityProperties;
+import com.alpha.system.config.SystemUserProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -121,6 +122,18 @@ class ConfigBindingContractTest {
     @Test
     void forwardHeadersStrategyIsPinnedToNone() throws IOException {
         assertThat(baseline().bind("server.forward-headers-strategy", String.class).get()).isEqualTo("none");
+    }
+
+    /** 用户导入 / 导出行数上限只经 system.user.* 配置，基线显式声明且与类默认值一致。 */
+    @Test
+    void userRowLimitsBindFromSystemUserWithTheFormerDefaults() throws IOException {
+        var defaults = new SystemUserProperties();
+        assertThat(defaults.getExportMaxRows()).isEqualTo(10000);
+        assertThat(defaults.getImportMaxRows()).isEqualTo(1000);
+
+        SystemUserProperties bound = baseline().bind("system.user", SystemUserProperties.class).get();
+        assertThat(bound.getExportMaxRows()).isEqualTo(10000);
+        assertThat(bound.getImportMaxRows()).isEqualTo(1000);
     }
 
     /** 上传大小单一来源：multipart max-file-size 取 file.upload.max-size（MB），且该键在基线配置中显式可见。 */

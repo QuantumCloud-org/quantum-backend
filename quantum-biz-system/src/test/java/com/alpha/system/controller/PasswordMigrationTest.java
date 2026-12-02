@@ -9,6 +9,7 @@ import com.alpha.security.config.SecurityProperties;
 import com.alpha.security.token.SessionGeneration;
 import com.alpha.security.token.TokenProperties;
 import com.alpha.security.token.TokenService;
+import com.alpha.system.config.SystemUserProperties;
 import com.alpha.system.convert.UserConvert;
 import com.alpha.system.domain.SysUser;
 import com.alpha.system.mapper.SysDeptMapper;
@@ -129,7 +130,7 @@ class PasswordMigrationTest {
         try (var validators = Validation.buildDefaultValidatorFactory()) {
             var service = spy(new SysUserServiceImpl(mapper, departments, mock(SysUserRoleMapper.class),
                     encoder, new SecurityProperties(), publisher, validators.getValidator(),
-                    mock(RoleDelegationPolicy.class), mock(LoginFailureLimiter.class)));
+                    mock(RoleDelegationPolicy.class), mock(LoginFailureLimiter.class), new SystemUserProperties()));
             doReturn(row).when(service).getById(2L);
             doAnswer(call -> {
                 SysUser update = call.getArgument(0);

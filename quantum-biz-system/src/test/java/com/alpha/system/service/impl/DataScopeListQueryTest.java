@@ -10,6 +10,7 @@ import com.alpha.orm.aspect.DataScopeAspect;
 import com.alpha.orm.enums.DataScopeType;
 import com.alpha.orm.permission.SystemDataScope;
 import com.alpha.security.config.SecurityProperties;
+import com.alpha.system.config.SystemUserProperties;
 import com.alpha.system.domain.SysDept;
 import com.alpha.system.domain.SysLoginLog;
 import com.alpha.system.dto.request.LoginLogQuery;
@@ -265,7 +266,7 @@ class DataScopeListQueryTest {
         return spy(new SysUserServiceImpl(mock(SysUserMapper.class), mock(SysDeptMapper.class),
                 mock(SysUserRoleMapper.class), encoder, new SecurityProperties(), mock(ApplicationEventPublisher.class),
                 Validation.buildDefaultValidatorFactory().getValidator(), mock(RoleDelegationPolicy.class),
-                mock(LoginFailureLimiter.class)));
+                mock(LoginFailureLimiter.class), new SystemUserProperties()));
     }
 
     private QueryWrapper rolePageQuery() {

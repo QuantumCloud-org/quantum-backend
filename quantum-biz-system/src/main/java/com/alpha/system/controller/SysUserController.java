@@ -157,7 +157,7 @@ public class SysUserController {
         }
 
         try {
-            var rows = ExcelUtil.read(file.getInputStream(), UserExportVO.class, ISysUserService.MAX_IMPORT_ROWS);
+            var rows = ExcelUtil.read(file.getInputStream(), UserExportVO.class, userService.importMaxRows());
             if (rows.isEmpty()) {
                 return Result.fail("Excel文件中没有数据");
             }

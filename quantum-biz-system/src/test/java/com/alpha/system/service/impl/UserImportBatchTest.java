@@ -5,6 +5,7 @@ import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.orm.enums.DataScopeType;
 import com.alpha.security.config.SecurityProperties;
+import com.alpha.system.config.SystemUserProperties;
 import com.alpha.system.domain.SysRole;
 import com.alpha.system.domain.SysUser;
 import com.alpha.system.domain.SysUserRole;
@@ -55,10 +56,11 @@ class UserImportBatchTest {
     private final SysDeptMapper departments = mock(SysDeptMapper.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
     private final List<SysUser> saved = new ArrayList<>();
+    private final SystemUserProperties limits = new SystemUserProperties();
     private final SysUserServiceImpl service = spy(new SysUserServiceImpl(users, departments, userRoles, encoder,
             new SecurityProperties(), mock(ApplicationEventPublisher.class),
             Validation.buildDefaultValidatorFactory().getValidator(),
-            new RoleDelegationPolicy(roles, mock(SysMenuMapper.class), departments), mock(LoginFailureLimiter.class)));
+            new RoleDelegationPolicy(roles, mock(SysMenuMapper.class), departments), mock(LoginFailureLimiter.class), limits));
 
     @AfterEach
     void tearDown() {
@@ -182,6 +184,33 @@ class UserImportBatchTest {
         });
         assertThat(links).extracting(SysUserRole::getRoleId).containsExactly(3L);
         verify(service, never()).updateById(any(SysUser.class));
+    }
+
+    @Test
+    void importBeyondConfiguredLimitIsRejectedWithTheLimit() {
+        limits.setImportMaxRows(2);
+        UserContext.setUser(deptManager());
+        stubRoles(role(2L, DataScopeType.DEPT_AND_CHILD));
+        var rows = List.of(new ReadRow<>(2, request("alice", List.of(2L)), null),
+                new ReadRow<>(3, request("bobby", List.of(2L)), null),
+                new ReadRow<>(4, request("carol", List.of(2L)), null));
+
+        assertThatThrownBy(() -> service.importUsers(rows, false))
+                .isInstanceOf(com.alpha.framework.exception.BizException.class)
+                .hasMessage("导入最多 2 行");
+        assertThat(service.importMaxRows()).isEqualTo(2);
+        verify(service, never()).saveBatch(anyCollection(), anyInt());
+    }
+
+    @Test
+    void importAtConfiguredLimitPasses() {
+        limits.setImportMaxRows(2);
+        UserContext.setUser(deptManager());
+        stubRoles(role(2L, DataScopeType.DEPT_AND_CHILD));
+        var rows = List.of(new ReadRow<>(2, request("alice", List.of(2L)), null),
+                new ReadRow<>(3, request("bobby", List.of(2L)), null));
+
+        assertThat(service.importUsers(rows, false)).hasSize(2).allMatch(ImportRowResult::success);
     }
 
     private void stubRoles(SysRole... stored) {

@@ -8,6 +8,7 @@ import com.alpha.orm.aspect.DataScopeAspect;
 import com.alpha.orm.enums.DataScopeType;
 import com.alpha.orm.permission.SystemDataScope;
 import com.alpha.security.config.SecurityProperties;
+import com.alpha.system.config.SystemUserProperties;
 import com.alpha.system.domain.SysUser;
 import com.alpha.system.dto.request.UserImportRequest;
 import com.alpha.system.dto.request.UserQuery;
@@ -250,7 +251,8 @@ class SysUserServiceImplSecurityTest {
                 publisher,
                 validator,
                 delegation,
-                mock(LoginFailureLimiter.class)
+                mock(LoginFailureLimiter.class),
+                new SystemUserProperties()
         );
     }
 

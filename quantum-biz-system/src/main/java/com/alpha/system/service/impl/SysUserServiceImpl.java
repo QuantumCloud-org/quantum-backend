@@ -18,6 +18,7 @@ import com.alpha.orm.permission.DataScope;
 import com.alpha.orm.permission.SystemDataScopeContext;
 import com.alpha.security.config.SecurityProperties;
 import com.alpha.security.util.BcryptPasswords;
+import com.alpha.system.config.SystemUserProperties;
 import com.alpha.system.domain.SysDept;
 import com.alpha.system.domain.SysUser;
 import com.alpha.system.domain.SysUserRole;
@@ -84,6 +85,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     private final Validator validator;
     private final RoleDelegationPolicy roleDelegation;
     private final LoginFailureLimiter loginFailures;
+    private final SystemUserProperties userProperties;
 
     @Override
     @DataScope(type = DataScopeType.DEFAULT, userField = "id")
@@ -101,9 +103,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     public List<SysUser> selectUserList(UserQuery query) {
         QueryWrapper wrapper = buildQueryWrapper(query);
         applyVisibility(wrapper);
-        List<SysUser> users = list(wrapper.limit(10_001));
-        if (users.size() > 10_000) {
-            throw new BizException("导出最多 10000 行，请缩小查询范围");
+        int maxRows = userProperties.getExportMaxRows();
+        List<SysUser> users = list(wrapper.limit(maxRows + 1));
+        if (users.size() > maxRows) {
+            throw new BizException("导出最多 %d 行，请缩小查询范围".formatted(maxRows));
         }
         fillDeptNames(users);
         return users;
@@ -363,13 +366,19 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     @Override
+    public int importMaxRows() {
+        return userProperties.getImportMaxRows();
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public List<ImportRowResult> importUsers(List<ReadRow<UserImportRequest>> rows, boolean updateSupport) {
         if (CollUtil.isEmpty(rows)) {
             throw new BizException("导入用户数据不能为空");
         }
-        if (rows.size() > MAX_IMPORT_ROWS) {
-            throw new BizException("导入最多 " + MAX_IMPORT_ROWS + " 行");
+        int maxRows = importMaxRows();
+        if (rows.size() > maxRows) {
+            throw new BizException("导入最多 " + maxRows + " 行");
         }
         validateImportRows(rows);
         var inputs = rows.stream().map(ReadRow::data).toList();

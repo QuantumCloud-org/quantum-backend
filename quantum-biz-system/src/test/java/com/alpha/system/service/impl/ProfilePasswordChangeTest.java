@@ -6,6 +6,7 @@ import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.exception.BizException;
 import com.alpha.security.config.SecurityProperties;
+import com.alpha.system.config.SystemUserProperties;
 import com.alpha.system.controller.SysUserController;
 import com.alpha.system.domain.SysUser;
 import com.alpha.system.dto.request.ChangePasswordRequest;
@@ -61,7 +62,7 @@ class ProfilePasswordChangeTest {
     @BeforeEach
     void setUp() {
         service = spy(new SysUserServiceImpl(mock(SysUserMapper.class), mock(SysDeptMapper.class), mock(SysUserRoleMapper.class),
-                encoder, properties, publisher, validator, mock(RoleDelegationPolicy.class), failures));
+                encoder, properties, publisher, validator, mock(RoleDelegationPolicy.class), failures, new SystemUserProperties()));
         var stored = new SysUser();
         stored.setId(2L);
         stored.setUsername("alice");

@@ -4,6 +4,7 @@ import com.alpha.file.util.ExcelUtil.ReadRow;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.security.config.SecurityProperties;
+import com.alpha.system.config.SystemUserProperties;
 import com.alpha.system.domain.SysUser;
 import com.alpha.system.dto.request.UserImportRequest;
 import com.alpha.system.mapper.SysDeptMapper;
@@ -48,7 +49,7 @@ class SysUserServiceImplPwdResetTest {
         service = spy(new SysUserServiceImpl(userMapper, mock(SysDeptMapper.class), mock(SysUserRoleMapper.class),
                 encoder, new SecurityProperties(), mock(ApplicationEventPublisher.class),
                 Validation.buildDefaultValidatorFactory().getValidator(), delegation,
-                mock(LoginFailureLimiter.class)));
+                mock(LoginFailureLimiter.class), new SystemUserProperties()));
         UserContext.setUser(new LoginUser().setUserId(1L).setUsername("admin"));
     }
 

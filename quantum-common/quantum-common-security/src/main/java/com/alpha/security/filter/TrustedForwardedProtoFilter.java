@@ -22,6 +22,8 @@ public class TrustedForwardedProtoFilter extends OncePerRequestFilter {
 
     static final String HEADER = "X-Forwarded-Proto";
 
+    static final String PORT_HEADER = "X-Forwarded-Port";
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String proto = request.getHeader(HEADER);
@@ -29,16 +31,23 @@ public class TrustedForwardedProtoFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
-        filterChain.doFilter(new ForwardedProtoRequest(request, "https".equalsIgnoreCase(proto.strip())), response);
+        boolean secure = "https".equalsIgnoreCase(proto.strip());
+        String forwardedPort = request.getHeader(PORT_HEADER);
+        int port = forwardedPort != null ? Integer.parseInt(forwardedPort.strip()) : secure ? 443 : 80;
+        filterChain.doFilter(new ForwardedProtoRequest(request, secure, port), response);
     }
 
+    /** scheme / port 与 getRequestURL 保持一致，避免基于请求 URL 生成的回调、重定向地址仍是 http 或容器内端口。 */
     private static final class ForwardedProtoRequest extends HttpServletRequestWrapper {
 
         private final boolean secure;
 
-        ForwardedProtoRequest(HttpServletRequest request, boolean secure) {
+        private final int port;
+
+        ForwardedProtoRequest(HttpServletRequest request, boolean secure, int port) {
             super(request);
             this.secure = secure;
+            this.port = port;
         }
 
         @Override
@@ -49,6 +58,20 @@ public class TrustedForwardedProtoFilter extends OncePerRequestFilter {
         @Override
         public String getScheme() {
             return secure ? "https" : "http";
+        }
+
+        @Override
+        public int getServerPort() {
+            return port;
+        }
+
+        @Override
+        public StringBuffer getRequestURL() {
+            StringBuffer url = new StringBuffer(getScheme()).append("://").append(getServerName());
+            if (port != (secure ? 443 : 80)) {
+                url.append(':').append(port);
+            }
+            return url.append(getRequestURI());
         }
     }
 }

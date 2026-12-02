@@ -6,6 +6,7 @@ import com.alpha.cache.util.CacheClient;
 import com.alpha.cache.util.LocalCacheClient;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
@@ -22,10 +23,13 @@ import org.springframework.context.annotation.Configuration;
 @ConditionalOnProperty(name = "cache.mode", havingValue = "local")
 public class LocalCacheConfig {
 
+    /**
+     * @param nonceMaxSize E2E nonce 缓存容量上限（cache.local.nonce-max-size），只作内存兜底，应远高于 TTL 内峰值 nonce 数
+     */
     @Bean
-    public CacheClient cacheClient() {
+    public CacheClient cacheClient(@Value("${cache.local.nonce-max-size:" + LocalCacheClient.DEFAULT_NONCE_MAX_SIZE + "}") long nonceMaxSize) {
         log.info("缓存模式: LOCAL (Caffeine-only)，无需 Redis");
-        return new LocalCacheClient();
+        return new LocalCacheClient(nonceMaxSize);
     }
 
     /**

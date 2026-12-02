@@ -1,5 +1,6 @@
 package com.alpha.cache.util;
 
+import com.alpha.cache.constant.CacheKeyConstant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -234,6 +235,24 @@ class LocalCacheClientTest {
     void testTryAcquireIsolation() {
         assertThat(cache.tryAcquire("key:A", 10, 1)).isTrue();
         assertThat(cache.tryAcquire("key:B", 10, 1)).isTrue();
+    }
+
+    // ==================== E2E nonce ====================
+
+    @Test
+    @DisplayName("nonce 缓存有容量上限，默认 2_000_000，可配置")
+    void testNonceStoreIsBounded() {
+        assertThat(cache.nonceCapacity()).isEqualTo(2_000_000);
+        assertThat(new LocalCacheClient(10).nonceCapacity()).isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("nonce 在容量内仍按 setIfAbsent 防重放")
+    void testNonceReplayRejectedWithinCapacity() {
+        var bounded = new LocalCacheClient(10);
+        String nonce = CacheKeyConstant.CRYPTO_NONCE + "n1";
+        assertThat(bounded.setIfAbsent(nonce, "1", Duration.ofMinutes(5))).isTrue();
+        assertThat(bounded.setIfAbsent(nonce, "1", Duration.ofMinutes(5))).isFalse();
     }
 
 

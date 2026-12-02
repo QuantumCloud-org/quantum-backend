@@ -87,6 +87,43 @@ class TransportSecurityTest {
     }
 
     @Test
+    void httpsForwardedByATrustedProxyRebuildsRequestUrlOnTheDefaultPort() throws Exception {
+        var terminal = new MockFilterChain();
+
+        send(request(PROXY, "https"), terminal);
+
+        var forwarded = (HttpServletRequest) terminal.getRequest();
+        assertThat(forwarded.getServerPort()).isEqualTo(443);
+        assertThat(forwarded.getRequestURL()).hasToString("https://localhost/crypto/server-key");
+    }
+
+    @Test
+    void forwardedPortFromATrustedProxyIsUsedInTheRequestUrl() throws Exception {
+        var request = request(PROXY, "https");
+        request.addHeader("X-Forwarded-Port", "8443");
+        var terminal = new MockFilterChain();
+
+        send(request, terminal);
+
+        var forwarded = (HttpServletRequest) terminal.getRequest();
+        assertThat(forwarded.getServerPort()).isEqualTo(8443);
+        assertThat(forwarded.getRequestURL()).hasToString("https://localhost:8443/crypto/server-key");
+    }
+
+    @Test
+    void forwardedPortFromAnUntrustedAddressIsIgnored() throws Exception {
+        var request = request(CLIENT, "https");
+        request.addHeader("X-Forwarded-Port", "8443");
+        var terminal = new MockFilterChain();
+
+        send(request, terminal);
+
+        var direct = (HttpServletRequest) terminal.getRequest();
+        assertThat(direct.getServerPort()).isEqualTo(80);
+        assertThat(direct.getRequestURL()).hasToString("http://localhost/crypto/server-key");
+    }
+
+    @Test
     void plainHttpForwardedByATrustedProxyGetsNoHsts() throws Exception {
         assertThat(send(request(PROXY, "http"), new MockFilterChain()).getHeader("Strict-Transport-Security")).isNull();
     }

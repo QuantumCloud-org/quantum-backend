@@ -53,11 +53,23 @@ public class LocalCacheClient implements CacheClient {
     // Generation loss invalidates the affected sessions. Keep it independent of general cache traffic.
     private final Cache<String, Entry> sessionGenerations = Caffeine.newBuilder().maximumSize(50_000).build();
 
+    public static final long DEFAULT_NONCE_MAX_SIZE = 2_000_000;
+
     // An evicted or admission-rejected E2E nonce reopens replay within its TTL. Nonces only leave by expiry.
-    private final Cache<String, Entry> nonces = Caffeine.newBuilder()
-            .scheduler(Scheduler.systemScheduler())
-            .expireAfter(PER_ENTRY_TTL)
-            .build();
+    // The size cap is a memory backstop only: keep it well above peak nonces per TTL so eviction never happens in practice.
+    private final Cache<String, Entry> nonces;
+
+    public LocalCacheClient() {
+        this(DEFAULT_NONCE_MAX_SIZE);
+    }
+
+    public LocalCacheClient(long nonceMaxSize) {
+        this.nonces = Caffeine.newBuilder()
+                .maximumSize(nonceMaxSize)
+                .scheduler(Scheduler.systemScheduler())
+                .expireAfter(PER_ENTRY_TTL)
+                .build();
+    }
 
     @Override
     public <T> void set(String key, T value, Duration ttl) {
@@ -226,6 +238,10 @@ public class LocalCacheClient implements CacheClient {
 
     private static Entry entry(Object value, Duration ttl) {
         return new Entry(value, ttl == null ? Long.MAX_VALUE : System.nanoTime() + ttl.toNanos());
+    }
+
+    long nonceCapacity() {
+        return nonces.policy().eviction().orElseThrow().getMaximum();
     }
 
     private Cache<String, Entry> store(String key) {

@@ -252,4 +252,10 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     public boolean hasUserInDept(Long deptId) {
         return deptMapper.selectUserCount(deptId) > 0;
     }
+
+    @Override
+    public Set<Long> selectDeptIdsByRoleId(Long roleId) {
+        Set<Long> deptIds = deptMapper.selectDeptIdsByRoleId(roleId);
+        return deptIds == null ? Set.of() : deptIds;
+    }
 }

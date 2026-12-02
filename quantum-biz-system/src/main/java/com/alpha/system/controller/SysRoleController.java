@@ -12,7 +12,7 @@ import com.alpha.system.dto.request.RoleQuery;
 import com.alpha.system.dto.request.RoleUpdateRequest;
 import com.alpha.system.dto.response.RoleVO;
 import com.alpha.system.domain.SysRole;
-import com.alpha.system.mapper.SysDeptMapper;
+import com.alpha.system.service.ISysDeptService;
 import com.alpha.system.service.ISysMenuService;
 import com.alpha.system.service.ISysRoleService;
 import com.mybatisflex.core.paginate.Page;
@@ -36,7 +36,7 @@ public class SysRoleController {
 
     private final ISysRoleService roleService;
     private final ISysMenuService menuService;
-    private final SysDeptMapper deptMapper;
+    private final ISysDeptService deptService;
     private final RoleConvert roleConvert;
 
     @Operation(summary = "分页查询角色")
@@ -78,8 +78,7 @@ public class SysRoleController {
     @RequiresPermission("system:role:query")
     @GetMapping("/{roleId}/depts")
     public Result<Set<Long>> getRoleDepts(@PathVariable Long roleId) {
-        Set<Long> deptIds = deptMapper.selectDeptIdsByRoleId(roleId);
-        return Result.ok(deptIds == null ? java.util.Collections.emptySet() : deptIds);
+        return Result.ok(deptService.selectDeptIdsByRoleId(roleId));
     }
 
     @Operation(summary = "新增角色")

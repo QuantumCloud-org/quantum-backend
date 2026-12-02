@@ -15,6 +15,7 @@ import com.alpha.system.mapper.SysRoleMenuMapper;
 import com.alpha.system.mapper.SysUserMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
 import com.alpha.system.security.RoleDelegationPolicy;
+import com.alpha.system.service.ISysDeptService;
 import com.alpha.system.service.ISysMenuService;
 import com.alpha.system.service.impl.SysDeptServiceImpl;
 import com.alpha.system.service.impl.SysMenuServiceImpl;
@@ -61,7 +62,6 @@ class VersionedSystemEditsTest {
 
     @Test
     void roleEditAcceptsStringIdAndVersionAndRejectsStaleSave() throws Exception {
-        var deptMapper = mock(SysDeptMapper.class);
         var service = spy(new SysRoleServiceImpl(mock(SysRoleMapper.class), mock(SysRoleMenuMapper.class),
                 mock(SysRoleDeptMapper.class), mock(SysUserRoleMapper.class),
                 mock(ApplicationEventPublisher.class), mock(RoleDelegationPolicy.class)));
@@ -73,7 +73,7 @@ class VersionedSystemEditsTest {
         doAnswer(call -> ((SysRole) call.getArgument(0)).getVersion() == 4L)
                 .when(service).updateById(any(SysRole.class));
 
-        expectVersionedEdit(new SysRoleController(service, mock(ISysMenuService.class), deptMapper,
+        expectVersionedEdit(new SysRoleController(service, mock(ISysMenuService.class), mock(ISysDeptService.class),
                 new RoleConvert()), "/system/role");
     }
 

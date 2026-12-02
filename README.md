@@ -34,8 +34,6 @@ java -jar quantum-server/target/quantum-server.jar
 
 | 命令 | 作用 |
 | --- | --- |
-| `mvn test` | 运行全部测试 |
-| `mvn -pl <模块> -am test -Dtest=<类名>` | 运行指定模块的指定测试 |
 | `mvn -DskipTests package` | 打包 |
 
 ## 关键配置

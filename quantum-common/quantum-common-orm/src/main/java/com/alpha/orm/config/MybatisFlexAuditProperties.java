@@ -4,6 +4,8 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
+
 /**
  * MyBatis-Flex 审计 / SQL 打印配置（与 starter 的 MybatisFlexProperties 共用 mybatis-flex 前缀，字段不重叠）
  */
@@ -28,6 +30,11 @@ public class MybatisFlexAuditProperties {
          * 是否把所有 SQL 写入 sql-audit.log（否则只记慢 SQL）
          */
         private boolean logAllSql = false;
+
+        /**
+         * 慢 SQL 告警阈值
+         */
+        private Duration slowSqlThreshold = Duration.ofMillis(1000);
     }
 
     @Data

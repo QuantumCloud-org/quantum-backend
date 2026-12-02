@@ -20,8 +20,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AuditManagerMessage implements MessageCollector {
 
-    private static final long SLOW_SQL_THRESHOLD = 1000L;
-
     private static final Logger sqlAuditLogger = LogManager.getLogger("com.alpha.sql.audit");
 
     private final MybatisFlexAuditProperties properties;
@@ -29,7 +27,7 @@ public class AuditManagerMessage implements MessageCollector {
     @Override
     public void collect(AuditMessage message) {
         long elapsed = message.getElapsedTime();
-        boolean slow = elapsed >= SLOW_SQL_THRESHOLD;
+        boolean slow = elapsed >= properties.getAudit().getSlowSqlThreshold().toMillis();
         if (!slow && !(properties.getAudit().isLogAllSql() && sqlAuditLogger.isInfoEnabled())) {
             return;
         }

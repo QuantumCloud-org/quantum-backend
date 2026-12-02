@@ -2,6 +2,7 @@ package com.alpha.server;
 
 import com.alpha.file.config.FileProperties;
 import com.alpha.logging.config.AuditExecutorProperties;
+import com.alpha.orm.config.MybatisFlexAuditProperties;
 import com.alpha.security.config.SecurityProperties;
 import com.alpha.security.crypto.E2eProperties;
 import org.junit.jupiter.api.Test;
@@ -65,6 +66,14 @@ class ThresholdConfigDefaultsTest {
         for (var rustfs : List.of(new FileProperties().getRustfs(), bound)) {
             assertThat(rustfs.getApiCallTimeout()).isEqualTo(Duration.ofMinutes(2));
             assertThat(rustfs.getApiCallAttemptTimeout()).isEqualTo(Duration.ofSeconds(45));
+        }
+    }
+
+    @Test
+    void slowSqlThresholdBindsTheFormerValue() throws IOException {
+        MybatisFlexAuditProperties bound = baseline().bind("mybatis-flex", MybatisFlexAuditProperties.class).get();
+        for (var properties : List.of(new MybatisFlexAuditProperties(), bound)) {
+            assertThat(properties.getAudit().getSlowSqlThreshold()).isEqualTo(Duration.ofMillis(1000));
         }
     }
 

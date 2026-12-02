@@ -105,6 +105,11 @@ system:
     export-max-rows: 10000
     import-max-rows: 1000
 
+mybatis-flex:
+  audit:
+    # 慢 SQL 告警阈值（写 app.log + error.log）
+    slow-sql-threshold: 1000ms
+
 # 缓存模式配置
 # redis（默认）：L1 Caffeine + L2 Redis 双级缓存，需配置 spring.data.redis.*
 # local：纯 Caffeine 内存缓存，无需 Redis，适用于本地开发/测试环境

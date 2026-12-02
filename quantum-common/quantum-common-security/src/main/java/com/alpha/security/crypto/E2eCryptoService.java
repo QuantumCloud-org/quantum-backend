@@ -81,7 +81,7 @@ public class E2eCryptoService {
             String transcript = PROTOCOL + "|" + clientPub + "|" + serverPub + "|" + saltText + "|" + kid;
             String sig = b64(E2eCrypto.sign(signingKey, transcript.getBytes(StandardCharsets.UTF_8)));
             cacheClient.set(CacheKeyConstant.CRYPTO_SESSION + kid, b64(key) + SESSION_SEPARATOR + deviceId, properties.getSessionTtl());
-            return new HandshakeResponse(VERSION, kid, serverPub, saltText, properties.getSessionTtl().toSeconds(), sig);
+            return new HandshakeResponse(VERSION, kid, serverPub, saltText, Math.toIntExact(properties.getSessionTtl().toSeconds()), sig);
         } catch (GeneralSecurityException e) {
             throw invalid();
         } finally {

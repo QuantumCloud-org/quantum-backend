@@ -10,5 +10,5 @@ package com.alpha.security.crypto;
  * @param expiresIn 会话有效期（秒，滑动）
  * @param sig       签名私钥对 {@code quantum-e2e-v1|clientPub|serverPub|salt|kid} 的 ECDSA-SHA256 签名，P1363（r||s）base64
  */
-public record HandshakeResponse(int v, String kid, String serverPub, String salt, long expiresIn, String sig) {
+public record HandshakeResponse(int v, String kid, String serverPub, String salt, int expiresIn, String sig) {
 }

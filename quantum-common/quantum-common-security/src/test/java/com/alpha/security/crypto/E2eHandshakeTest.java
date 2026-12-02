@@ -175,4 +175,18 @@ class E2eHandshakeTest {
             default -> "%%%";
         };
     }
+
+    /**
+     * JacksonConfig 把 Long/long 全局序列化为字符串（防 JS 精度丢失），而线协议 v1 要求 expiresIn 为 JSON 数字；
+     * 浏览器联调时前端因收到 "1800" 拒绝握手。数值字段须用 int，避免落入该序列化规则。
+     */
+    @Test
+    void numericWireFieldsAvoidTheGlobalLongToStringRule() throws Exception {
+        for (var component : HandshakeResponse.class.getRecordComponents()) {
+            assertThat(component.getType())
+                    .as("HandshakeResponse.%s", component.getName())
+                    .isNotIn(long.class, Long.class);
+        }
+        assertThat(HandshakeResponse.class.getRecordComponents()[4].getType()).isEqualTo(int.class);
+    }
 }

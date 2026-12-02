@@ -17,13 +17,16 @@ import java.util.Set;
 public class UserContext {
 
     /**
-     * 用户信息（支持异步传递）
+     * 请求上下文（仅当前线程可见，不被子线程继承）。
+     * <p>
+     * 异步任务所需的用户信息须在请求线程取出后显式传递（如 OperLogEvent 携带操作人）；
+     * 继承会让请求线程里新建的线程（虚拟线程、惰性创建的池线程）持有该请求的身份。
      */
-    private static final ThreadLocal<LoginUser> USER_HOLDER = new InheritableThreadLocal<>();
-    private static final ThreadLocal<String> IP_HOLDER = new InheritableThreadLocal<>();
-    private static final ThreadLocal<String> TRACE_ID_HOLDER = new InheritableThreadLocal<>();
-    private static final ThreadLocal<RequestUserAgent> USER_AGENT_HOLDER = new InheritableThreadLocal<>();
-    private static final ThreadLocal<String> REQUEST_URI_HOLDER = new InheritableThreadLocal<>();
+    private static final ThreadLocal<LoginUser> USER_HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<String> IP_HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<String> TRACE_ID_HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<RequestUserAgent> USER_AGENT_HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<String> REQUEST_URI_HOLDER = new ThreadLocal<>();
 
     // ==================== 用户操作 ====================
 

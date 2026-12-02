@@ -15,8 +15,8 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * UserContext 用 InheritableThreadLocal：池线程若在请求线程（含虚拟线程）里被惰性创建，会继承并长期持有
- * 那次请求的用户。审计线程池必须关闭继承，后续任务才不会读到上一个请求的身份。
+ * 审计池线程可能在请求线程（含虚拟线程）里被惰性创建；UserContext 不继承且池线程工厂也关闭继承，
+ * 后续任务不会读到上一个请求的身份。
  */
 class AsyncConfigTest {
 

@@ -95,12 +95,13 @@ items:
     done: {"after":"9407d59","review":"3f80053a-1c7c-4611-ad75-818457cb2f54"}
   - slug: be-9-deps
     title: "Boot 4.2.0 + 依赖补丁"
-    status: pending
-    sprint: ""
+    status: "done"
+    sprint: "2026-12-02-be-9-deps"
     path: Refactor
     depends_on: [be-5-jdk25]
     write_set: ["pom.xml"]
     ac: ["AC1 versions:display-property-updates 无落后", "AC2 mvn verify 绿", "AC3 be-5 复审 P3：RequestConcurrencyProperties @Validated @Min(1)，中断路径测试"]
+    done: {"after":"da576f5","review":"ccca4f0c-5d4a-47e3-94c2-9bea4497cc6a"}
   - slug: be-10-ledger
     title: "记账：关停滞 sprint、迁 10.2.1、文档同步"
     status: pending

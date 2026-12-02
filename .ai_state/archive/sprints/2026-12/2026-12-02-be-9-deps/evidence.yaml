@@ -1,0 +1,11 @@
+sprint: "2026-12-02-be-9-deps"
+shipped: "2026-12-02T05:39:24.730Z"
+tree_sha: "7728d14681ddbabc7e521a70c7b2b83c79b65e6a"
+review: {run: "ccca4f0c-5d4a-47e3-94c2-9bea4497cc6a", verdict: "PASS"}
+final: {id: "325e35add553", command: "mvn -q -o -pl quantum-common/quantum-common-framework -am test '-Dtest=RequestConcurrency*Test' -Dsurefire.failIfNoSpecifiedTests=false", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "parent=4.2.0；versions:display-property-updates / parent-updates 无落后项（报告列出例外）。验证: athena run --covers AC1 -- mvn -q -o -DskipTests package", evidence: ["962e773f409d"]}
+  - {id: AC2, text: "全量测试通过。验证: athena run --covers AC2 -- mvn -q -o test", evidence: []}
+  - {id: AC3, text: "版本覆盖清单逐项结论（删/留及原因）写入报告；根 pom 无低于 BOM 的覆盖。验证: 同 AC2（ConfigBinding/Module 守卫）+ 报告", evidence: ["8c7e1b699e41"]}
+  - {id: AC4, text: "RequestConcurrencyProperties 约束与中断测试。验证: athena run --covers AC4 -- mvn -q -o -pl quantum-common/quantum-common-framework -am test -Dtest='RequestConcurrency*Te", evidence: ["325e35add553"]}
+  - {id: AC5, text: "运行时：真实 jar dev 启动 UP、Swagger 200、验证码与登录握手可用（主 agent）。", evidence: []}

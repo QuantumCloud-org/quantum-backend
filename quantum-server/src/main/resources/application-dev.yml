@@ -1,16 +1,12 @@
 spring:
   datasource:
     driver-class-name: org.postgresql.Driver
-    url: jdbc:postgresql://192.168.31.10:15432/baseweb?currentSchema=public&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&autoReconnect=true&rewriteBatchedStatements=true&prepareThreshold=5&stringtype=unspecified
+    url: jdbc:postgresql://192.168.31.10:15432/baseweb?currentSchema=public&prepareThreshold=5&stringtype=unspecified
     username: admin
     password: 1234QWer!@
+    # 池参数与驱动参数统一在 application.yml；dev 只开连接泄漏检测（借出超 10s 未归还即告警）
     hikari:
-      maximum-pool-size: 20
-      minimum-idle: 5
-      max-lifetime: 1800000
-      connection-timeout: 30000
-      idle-timeout: 600000
-      connection-test-query: SELECT 1
+      leak-detection-threshold: 10000
   data:
     redis:
       host: 192.168.31.10

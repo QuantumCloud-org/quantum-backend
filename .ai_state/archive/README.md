@@ -15,3 +15,4 @@
 | sprints/2026-12-02-be-8-pool-secrets/ | archive/sprints/2026-12/2026-12-02-be-8-pool-secrets/ |
 | sprints/2026-12-01-x-1-e2e-crypto-be/ | archive/sprints/2026-12/2026-12-01-x-1-e2e-crypto-be/ |
 | sprints/2026-12-02-be-6-sql/ | archive/sprints/2026-12/2026-12-02-be-6-sql/ |
+| sprints/2026-12-01-be-13-password-policy/ | archive/sprints/2026-12/2026-12-01-be-13-password-policy/ |

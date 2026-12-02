@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "run": "c56c4a4c-22b8-4f7e-9962-c44442a363e7",
+  "scope": "implementation",
+  "base_commit": "fe44c56",
+  "tree_sha": "6a051ebc9e5b16ba9e3f32bdf204db6f4e9a4db3",
+  "ignore": [],
+  "packet_sha": "801243d5b34e76111e65693f9cc9e0aec22c3e2f27debf6ef844dd008d3bffd9",
+  "ac_sha": "78da730999daa0794a014d9b3853ec133d54dc9edb499b21949ef00d90970fa7",
+  "output_sha": "8fea61d3477cc27b1ce63e93fd1efcd2223bbe4d541959a62a188239991afb35",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-security/src/main/java/com/alpha/security/config/SecurityConfig.java:287",
+      "text": "没有测试在链级别断言 E2eCrypto → TokenAuth → PasswordChangeRequired 的顺序（E2eSecurityChainTest 不涉及 pwdReset/40301；PasswordChangeRequiredFilterTest 只单测过滤器本身）。当前顺序正确，且 AC5 已在开启加密时跑通运行时验证，但以后重排过滤器不会被测试发现。 evidence:—",
+      "tag": "test-gap"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-02T02:54:33.864Z"
+}

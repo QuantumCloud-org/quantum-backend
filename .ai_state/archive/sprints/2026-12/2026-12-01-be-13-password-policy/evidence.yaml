@@ -1,0 +1,11 @@
+sprint: "2026-12-01-be-13-password-policy"
+shipped: "2026-12-02T02:54:34.185Z"
+tree_sha: "6a051ebc9e5b16ba9e3f32bdf204db6f4e9a4db3"
+review: {run: "c56c4a4c-22b8-4f7e-9962-c44442a363e7", verdict: "PASS"}
+final: {id: "fc732497bc5d", command: "mvn -q -o -pl quantum-biz-system -am test '-Dtest=ProfilePassword*Test' -Dsurefire.failIfNoSpecifiedTests=false", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "新建/重置/导入后标记为 1；种子 admin 为 1 且哈希带 {bcrypt} 前缀。验证: athena run --covers AC1 -- mvn -q -o -pl quantum-biz-system,quantum-server -am test -Dtest='SysUserServiceImpl*", evidence: ["7825ed72e0b4"]}
+  - {id: AC2, text: "标记为 1 时非白名单接口返回专用码，白名单可用。验证: athena run --covers AC2 -- mvn -q -o -pl quantum-common/quantum-common-security,quantum-biz-system -am test -Dtest='PasswordChangeR", evidence: ["a581d16425b0"]}
+  - {id: AC3, text: "改密校验旧密码/强度/新旧不同，成功清标记并失效其他会话。验证: athena run --covers AC3 -- mvn -q -o -pl quantum-biz-system -am test -Dtest='ProfilePassword*Test' -Dsurefire.failIfNoSpecified", evidence: ["fc732497bc5d"]}
+  - {id: AC4, text: "编译。验证: athena run --covers AC4 -- mvn -q -o -DskipTests compile", evidence: []}
+  - {id: AC5, text: "运行时：用户导入新 init.sql 后 admin 首次登录被要求改密，改密后正常访问。", evidence: []}

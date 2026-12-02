@@ -127,13 +127,14 @@ items:
     done: {"after":"4da17a4","review":"a8725228-0825-4c13-ac1e-b7320bb106bb"}
   - slug: be-13-password-policy
     title: "首次登录强制改密 + 自助改密接口（D19）"
-    status: "paused"
+    status: "done"
     sprint: "2026-12-01-be-13-password-policy"
     path: Feature
     depends_on: [be-7-schema-flyway]
     write_set: ["quantum-biz-system/**", "quantum-common/quantum-common-security/**", "deploy/init.sql"]
     ac: ["AC1 用户带 pwd_reset_required 标记，初始/管理员重置后为真", "AC2 标记为真时除改密/登出/当前用户外接口返回专用错误码", "AC3 PUT /system/user/profile/password 校验旧密码+强度，成功后清标记并使其他会话失效"]
     deferred: {"reason":"paused","resume_when":"用户导入新 init.sql 且 fe-10 改密页可用后做 AC5 运行时验证"}
+    done: {"after":"96aab71","review":"c56c4a4c-22b8-4f7e-9962-c44442a363e7"}
   - slug: be-15-file-hardening
     title: "文件按 id 读/删补数据范围 + instant 扩展名校验 + 判重限当前存储后端（be-12 review）"
     status: "done"

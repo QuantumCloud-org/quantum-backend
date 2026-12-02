@@ -7,7 +7,7 @@ roadmap: "2026-12-governance"
 item: "be-13-password-policy"
 base_commit: "fe44c56"
 review_ignore: []
-status: "paused"
+status: "active"
 resume_when: "用户导入新 init.sql 且 fe-10 改密页可用后做 AC5 运行时验证"
 paused_stage: "impl"
 ---

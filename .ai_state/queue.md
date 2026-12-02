@@ -10,7 +10,7 @@
 ## 暂停（代码+review 已过，待运行时验证）
 | sprint | 恢复条件 |
 |---|---|
-| be-13 首次改密 / fe-10 改密页 | 用户在页面上用 admin 完成一次强制改密（新 init.sql 已导入；用户 2026-12-01 暂不改密） |
+| ~~be-13 / fe-10~~ | 已 ship（2026-12-02 用户在 Edge 完成强制改密） |
 | ~~x-1 后端 E2E~~ | 已 ship（2026-12-02 浏览器联调认证链路通过，CRUD 联调见下行） |
 | 联调同批 | 秒传二次上传命中、操作日志写入 oper_user_id/dept_id、加密通道下业务 CRUD（带 query 列表、PUT/DELETE、导出下载；x-1 复审 P2）、SHOW timezone/statement_timeout/application_name（be-8 AC6） |
 

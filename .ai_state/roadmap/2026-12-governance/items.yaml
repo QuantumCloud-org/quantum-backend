@@ -104,12 +104,13 @@ items:
     done: {"after":"da576f5","review":"ccca4f0c-5d4a-47e3-94c2-9bea4497cc6a"}
   - slug: be-10-ledger
     title: "记账：关停滞 sprint、迁 10.2.1、文档同步"
-    status: pending
-    sprint: ""
+    status: "done"
+    sprint: "2026-12-02-be-10-ledger"
     path: Quick
     depends_on: []
     write_set: [".ai_state/**"]
     ac: ["AC1 2026-07-30 sprint 关闭", "AC2 blockers-and-roadmap 同步"]
+    done: {"after":"1a7c19d","review":""}
   - slug: be-11-datascope-dept
     title: "数据范围统一为 dept_id + create_by：角色/文件归属部门，删除用户级 data_scope（D15）"
     status: "done"

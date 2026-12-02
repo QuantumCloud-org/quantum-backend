@@ -43,3 +43,4 @@
 | sprints/2026-07-14-be-env-compose/ | archive/sprints/2026-12/2026-07-14-be-env-compose/ |
 | sprints/2026-07-14-first-biz-module-loop/ | archive/sprints/2026-12/2026-07-14-first-biz-module-loop/ |
 | sprints/2026-07-14-orm-datascope-symmetry/ | archive/sprints/2026-12/2026-07-14-orm-datascope-symmetry/ |
+| sprints/2026-12-02-be-10-ledger/ | archive/sprints/2026-12/2026-12-02-be-10-ledger/ |

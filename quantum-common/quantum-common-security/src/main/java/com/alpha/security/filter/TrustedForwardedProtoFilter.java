@@ -14,7 +14,7 @@ import java.io.IOException;
  * 只采信受信代理（security.trusted-proxies）转发的 X-Forwarded-Proto，据此还原 scheme / isSecure，
  * 使 TLS 在反代终止时 Spring Security 仍按 isSecure 下发 HSTS。
  * <p>
- * 不用 server.forward-headers-strategy=framework：ForwardedHeaderFilter 不区分来源、无条件采信转发头，
+ * 不用 server.request.header.forwarded.strategy=framework：ForwardedHeaderFilter 不区分来源、无条件采信转发头，
  * 且会用 X-Forwarded-For 最左值改写 remoteAddr 并移除该头，使 {@code IpUtil} 的受信代理链解析失效、客户端 IP 可被伪造。
  * 这里不改写 remoteAddr 与 X-Forwarded-For，客户端 IP 仍只由 {@code IpUtil} 解析。
  */

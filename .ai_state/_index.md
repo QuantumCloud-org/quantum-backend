@@ -6,7 +6,7 @@ stage: ""
 sprint: ""
 roadmap: "2026-12-governance"
 next_action: ""
-route: ["2026-12-02 dropped 2026-07-14-orm-datascope-symmetry: stale 9.9.x sprint since 2026-07; closed in be-10 ledger","2026-12-02 dropped 2026-07-14-first-biz-module-loop: stale 9.9.x sprint since 2026-07; closed in be-10 ledger","2026-12-02 dropped 2026-07-14-be-env-compose: stale 9.9.x sprint since 2026-07; closed in be-10 ledger"]
+route: ["2026-12-02 shipped 2026-12-02-be-10-ledger","2026-12-02 Quick 2026-12-governance/be-10-ledger","2026-12-02 dropped 2026-07-14-orm-datascope-symmetry: stale 9.9.x sprint since 2026-07; closed in be-10 ledger"]
 parallel_writers: 1
 exemptions: []
 flags: {}

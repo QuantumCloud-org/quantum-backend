@@ -1,0 +1,8 @@
+sprint: "2026-12-02-be-10-ledger"
+shipped: "2026-12-02T07:17:23.037Z"
+tree_sha: "784e48456e33e808e8da6813979d37245081b541"
+review: {run: "", verdict: ""}
+final: {id: "2e429d1df30c", command: "grep -F -q archive/sprints/2026-12/2026-07-07-quantum-mcp-s3-preflight-design docs/ai-sprint-design.md", kind: "docs", exit: 0}
+acceptance:
+  - {id: AC1, text: "hot 层只剩本 sprint；架构档含 E2E 协议与 Boot 4.2 运行时。验证: athena run --covers AC1 -- grep -F -q 'archive/sprints/2026-12/2026-07-07-quantum-mcp-s3-preflight-design' docs/ai", evidence: ["2e429d1df30c"]}
+  - {id: AC2, text: "改注释后安全模块在新装 JDK 上编译通过。验证: athena run --covers AC2 -- mvn -q -o -DskipTests package", evidence: ["95f018042ab5"]}

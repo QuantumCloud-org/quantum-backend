@@ -19,7 +19,6 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -35,13 +34,12 @@ public class OAuthTokenService {
     private static final String REFRESH_PREFIX = CacheKeyConstant.OAUTH_REFRESH;
     private static final String USED_REFRESH_PREFIX = CacheKeyConstant.OAUTH_REFRESH_USED;
     private static final String USER_PREFIX = CacheKeyConstant.OAUTH_USER_REFRESH;
-    private static final Duration CURRENT_USER_TTL = Duration.ofSeconds(60);
     private final CacheClient cacheClient;
     private final McpProperties properties;
     private final UserDetailsServiceImpl userDetails;
     private final SessionGeneration generations;
     /**
-     * MCP 每个请求都要当前身份；按 userId + 会话代际缓存 60s。强制下线/改密会换代际，键随之失效；
+     * MCP 每个请求都要当前身份；按 userId + 会话代际缓存 ai.mcp.current-user-cache-ttl。强制下线/改密会换代际，键随之失效；
      * 角色/菜单变更由 UserCacheRefreshEvent 在本实例立即驱逐，其他实例最多延迟一个 TTL 生效。
      */
     private final Cache<String, LoginUser> currentUsers;
@@ -59,8 +57,8 @@ public class OAuthTokenService {
         this.userDetails = userDetails;
         this.generations = generations;
         this.currentUsers = Caffeine.newBuilder()
-                .expireAfterWrite(CURRENT_USER_TTL)
-                .maximumSize(10_000)
+                .expireAfterWrite(properties.getCurrentUserCacheTtl())
+                .maximumSize(properties.getCurrentUserCacheMaxSize())
                 .ticker(ticker)
                 .build();
     }

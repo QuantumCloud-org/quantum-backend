@@ -29,6 +29,12 @@ public class McpProperties {
 
     private Duration refreshTokenTtl = Duration.ofDays(30);
 
+    /** 当前身份缓存 TTL：角色/权限变更在其他实例上最多延迟这么久生效 */
+    private Duration currentUserCacheTtl = Duration.ofSeconds(60);
+
+    /** 当前身份缓存条目上限 */
+    private long currentUserCacheMaxSize = 10_000;
+
     private List<String> defaultScopes = new ArrayList<>(List.of(
             "system.user.read",
             "system.dept.read",

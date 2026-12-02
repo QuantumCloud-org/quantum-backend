@@ -4,6 +4,7 @@ import com.alpha.cache.config.CacheProperties;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.file.config.FileProperties;
 import com.alpha.logging.config.AuditExecutorProperties;
+import com.alpha.mcp.config.McpProperties;
 import com.alpha.orm.config.MybatisFlexAuditProperties;
 import com.alpha.security.config.SecurityProperties;
 import com.alpha.security.crypto.E2eProperties;
@@ -89,6 +90,15 @@ class ThresholdConfigDefaultsTest {
                     .isEqualTo(new CacheProperties.Spec(200, Duration.ofMinutes(30), Duration.ofHours(24)));
             assertThat(properties.getLocal()).extracting("maxSize", "rateLimiterMaxSize", "generationMaxSize", "nonceMaxSize")
                     .containsExactly(50_000L, 50_000L, 50_000L, 2_000_000L);
+        }
+    }
+
+    @Test
+    void mcpCurrentUserCacheBindsTheFormerValues() throws IOException {
+        McpProperties bound = baseline().bind("ai.mcp", McpProperties.class).get();
+        for (var properties : List.of(new McpProperties(), bound)) {
+            assertThat(properties.getCurrentUserCacheTtl()).isEqualTo(Duration.ofSeconds(60));
+            assertThat(properties.getCurrentUserCacheMaxSize()).isEqualTo(10_000);
         }
     }
 

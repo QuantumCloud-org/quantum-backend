@@ -177,6 +177,25 @@ class OAuthTokenServiceTest {
     }
 
     @Test
+    void currentUserCacheTtlComesFromConfiguration() {
+        assertThat(new McpProperties().getCurrentUserCacheTtl()).isEqualTo(java.time.Duration.ofSeconds(60));
+        assertThat(new McpProperties().getCurrentUserCacheMaxSize()).isEqualTo(10_000);
+        properties.setCurrentUserCacheTtl(java.time.Duration.ofSeconds(5));
+        tokenService = new OAuthTokenService(cache, properties, userDetails, generations, clock::get);
+        String verifier = "test-verifier";
+        String code = tokenService.createAuthorizationCode(authRequest(verifier), loginUser());
+        var tokens = tokenService.exchangeAuthorizationCode(
+                "quantum-local-agent", "http://127.0.0.1/callback", code, verifier, properties.getResource());
+        assertThat(tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource())).isNotNull();
+
+        org.mockito.Mockito.when(userDetails.loadUserById(2L)).thenReturn(loginUser().setPermissions(Set.of("system:new:list")));
+        clock.addAndGet(java.time.Duration.ofSeconds(6).toNanos());
+
+        assertThat(tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource()).user().getPermissions())
+                .containsExactly("system:new:list");
+    }
+
+    @Test
     void currentUserIsCachedPerGenerationAndDroppedWhenTheGenerationChanges() {
         String verifier = "test-verifier";
         String code = tokenService.createAuthorizationCode(authRequest(verifier), loginUser());

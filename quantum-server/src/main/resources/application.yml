@@ -162,6 +162,9 @@ ai:
     authorization-code-ttl: 5m
     access-token-ttl: 15m
     refresh-token-ttl: 30d
+    # 当前身份缓存：角色/权限变更在其他实例上最多延迟一个 TTL 生效
+    current-user-cache-ttl: 60s
+    current-user-cache-max-size: 10000
     clients:
       quantum-local-agent:
         name: Quantum Local Agent

@@ -11,8 +11,8 @@
 | sprint | 恢复条件 |
 |---|---|
 | be-13 首次改密 / fe-10 改密页 | 用户在页面上用 admin 完成一次强制改密（新 init.sql 已导入；用户 2026-12-01 暂不改密） |
-| x-1 后端 E2E | 前端 x-1 合入后浏览器联调；**前端 x-1 合入前重启后端须加 `--security.crypto.enabled=false`** |
-| 联调同批 | 秒传二次上传命中、操作日志写入 oper_user_id/dept_id |
+| ~~x-1 后端 E2E~~ | 已 ship（2026-12-02 浏览器联调认证链路通过，CRUD 联调见下行） |
+| 联调同批 | 秒传二次上传命中、操作日志写入 oper_user_id/dept_id、加密通道下业务 CRUD（带 query 列表、PUT/DELETE、导出下载；x-1 复审 P2）、SHOW timezone/statement_timeout/application_name（be-8 AC6） |
 
 ## 下一步（按序）
 1. 前端 x-1-e2e-crypto-fe：协议与跨语言向量以后端 `sprints/2026-12-01-x-1-e2e-crypto-be`（归档后在 archive）log 与 `E2eVectorTest.java` 为唯一来源

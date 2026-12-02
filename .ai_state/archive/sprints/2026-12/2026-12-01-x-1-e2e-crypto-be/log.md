@@ -12,3 +12,13 @@
 - AC7 待前端 x-1 联调
 - 2026-12-01 review ab713898: PASS (5 findings)
 - 2026-12-01 paused at impl (head a6b0cc345e3843859c637f332303cfa96085eab0): resume when 前端 x-1 合入后浏览器联调 AC7
+- 2026-12-02 resumed at impl (head eb347e79eb0770e4f9e195db39ec973376d1042d)
+
+## 2026-12-02 runtime-verify（浏览器联调，Playwright Chromium）
+- 环境：main 构建，后端加密开启（dev 临时签名密钥 + /crypto/server-key TOFU），启动参数关验证码、追加 CORS 源 localhost:5199（5173 被用户另一项目占用）；前端 vite.config.local.ts 代理
+- 发现并修复：HandshakeResponse.expiresIn 为 long，被全局 JacksonConfig 序列化为字符串 "1800"，前端拒绝握手 → 39d2b73 改 int + 守卫测试（两端单测各用自己的序列化器，仅运行时可见）
+- 结果：handshake 200 且验签通过；POST /auth/login 请求体为 {"ct":...}+X-E2E-Kid/Ts/Nonce/Iv，响应 X-E2E:1 密文；GET /auth/info 带 X-E2E-Ct，响应密文；refresh 401 错误响应同样加密；明文请求业务接口 → 40012
+- 强制改密：登录后跳 /change-password、无侧栏；直接访问 /system/user 被重定向回改密页（未实际改密，用户要求暂不改）
+- 2026-12-02 review 3e74c710: CONCERNS (2 findings)
+- 复审 CONCERNS（P2：业务 CRUD 运行时未走到，因 admin 待改密）→ 记债，随用户改密后的联调一起补：带 query 的列表 GET、一次 PUT/DELETE、一次导出下载
+- 2026-12-02 shipped (evidence ad2fe258d8d1, review 3e74c710-fb16-493e-b49e-04bf848015c6)

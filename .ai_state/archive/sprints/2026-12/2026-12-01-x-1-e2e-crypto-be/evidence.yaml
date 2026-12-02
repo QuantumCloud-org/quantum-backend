@@ -1,0 +1,13 @@
+sprint: "2026-12-01-x-1-e2e-crypto-be"
+shipped: "2026-12-02T01:58:25.209Z"
+tree_sha: "b137e2820e33118d2f20cf682d821172253ba720"
+review: {run: "3e74c710-fb16-493e-b49e-04bf848015c6", verdict: "CONCERNS"}
+final: {id: "ad2fe258d8d1", command: "mvn -q -o -DskipTests compile", kind: "build", exit: 0}
+acceptance:
+  - {id: AC1, text: "握手往返：客户端用 JDK 模拟 ECDH/HKDF 得到相同 key；签名可被公钥验证（P1363 格式）。验证: athena run --covers AC1,AC2,AC3,AC4,AC5 -- mvn -q -o -pl quantum-common/quantum-common-security -am t", evidence: ["e5d4e9d915af"]}
+  - {id: AC2, text: "加密请求解密后下游拿到明文；篡改 ct / AAD（改 path、query、method）/ 设备不符 → 40010。验证: 同 AC1", evidence: ["e5d4e9d915af"]}
+  - {id: AC3, text: "重放（同 nonce）→ 40013；ts 超窗 → 40010；kid 过期 → 40011；未加密非白名单 → 40012。验证: 同 AC1", evidence: ["e5d4e9d915af"]}
+  - {id: AC4, text: "加密请求的所有响应（含下游抛异常、过滤器写错误）都被加密且 AAD 绑定 nonce；白名单明文。验证: 同 AC1", evidence: ["e5d4e9d915af"]}
+  - {id: AC5, text: "enabled=false 时行为与无加密一致；prod 未配签名私钥启动失败。验证: 同 AC1", evidence: ["e5d4e9d915af"]}
+  - {id: AC6, text: "编译与全链：`mvn -q -o -DskipTests compile`。验证: athena run --covers AC6 -- mvn -q -o -DskipTests compile", evidence: ["ad2fe258d8d1"]}
+  - {id: AC7, text: "运行时：与前端 x-1 联调，浏览器 Network 中业务接口载荷为密文，功能全通。", evidence: []}

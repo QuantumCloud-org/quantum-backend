@@ -12,3 +12,5 @@
 | sprints/2026-12-01-be-15-file-hardening/ | archive/sprints/2026-12/2026-12-01-be-15-file-hardening/ |
 | sprints/2026-12-01-be-3-dedupe/ | archive/sprints/2026-12/2026-12-01-be-3-dedupe/ |
 | sprints/2026-12-01-x-2-transport-be/ | archive/sprints/2026-12/2026-12-01-x-2-transport-be/ |
+| sprints/2026-12-02-be-8-pool-secrets/ | archive/sprints/2026-12/2026-12-02-be-8-pool-secrets/ |
+| sprints/2026-12-01-x-1-e2e-crypto-be/ | archive/sprints/2026-12/2026-12-01-x-1-e2e-crypto-be/ |

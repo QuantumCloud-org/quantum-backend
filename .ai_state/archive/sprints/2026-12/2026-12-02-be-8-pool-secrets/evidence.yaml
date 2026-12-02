@@ -1,0 +1,12 @@
+sprint: "2026-12-02-be-8-pool-secrets"
+shipped: "2026-12-02T01:55:02.730Z"
+tree_sha: "66af97c8af8c95bdfdeb1e3c36f7e76868cbf5a7"
+review: {run: "7de40a44-321a-4784-8b4d-7a716a291c39", verdict: "PASS"}
+final: {id: "a23849715cfa", command: "mvn -q -o -pl quantum-common/quantum-common-cache,quantum-common/quantum-common-security -am test '-Dtest=LocalCacheClient*Test,TransportSecurityTest' -Dsurefire.failIfNoSpecifiedTests=false", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "生效配置中无 MySQL 参数；reWriteBatchedInserts、ApplicationName 与三类超时经 data-source-properties 生效，JVM 默认时区由 APP_TIME_ZONE 决定（Binder 加载 application.yml + dev/prod 断言）。验证: a", evidence: ["9920159caf8c"]}
+  - {id: AC2, text: "Hikari 只在 application.yml 定义（dev 仅 leak-detection），无 connection-test-query；不设 spring.transaction.default-timeout（FlexTransactionManager 不读 defaultTimeout，且 30s ", evidence: ["9920159caf8c"]}
+  - {id: AC3, text: "雪花 workerId/datacenterId 来自配置并注册到 KeyGeneratorFactory；越界启动失败。验证: athena run --covers AC3 -- mvn -q -o -pl quantum-common/quantum-common-orm -am test -Dtest='Sno", evidence: ["08dc75d22d45"]}
+  - {id: AC4, text: "nonce 缓存有上限；包装器 getRequestURL 为 https 且端口正确。验证: athena run --covers AC4 -- mvn -q -o -pl quantum-common/quantum-common-cache,quantum-common/quantum-common-secur", evidence: ["a23849715cfa"]}
+  - {id: AC5, text: "编译。验证: athena run --covers AC5 -- mvn -q -o -DskipTests compile", evidence: []}
+  - {id: AC6, text: "运行时：后端连开发库启动成功，批量导入走改写（日志/pg_stat_activity 可见 ApplicationName），主 agent 执行。", evidence: []}

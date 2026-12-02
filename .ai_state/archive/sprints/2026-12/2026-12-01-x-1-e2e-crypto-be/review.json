@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "run": "3e74c710-fb16-493e-b49e-04bf848015c6",
+  "scope": "implementation",
+  "base_commit": "02ccb6f",
+  "tree_sha": "b137e2820e33118d2f20cf682d821172253ba720",
+  "ignore": [],
+  "packet_sha": "e9ea3bfb44e5eedd2fd804e0eb517ed32fa674bdeba3521d79441f9581a68e88",
+  "ac_sha": "19b25d6a7c6aa8f35d380f29a0b9216d20c9b0cd6f192f87ac2e697cb69d6080",
+  "output_sha": "7a7a208389f08dd72e3af1c66e749f2065776064d0dc5cb58067753fa7f21610",
+  "verdict": "CONCERNS",
+  "findings": [
+    {
+      "sev": "P2",
+      "loc": ".ai_state/sprints/2026-12-01-x-1-e2e-crypto-be/log.md:30",
+      "text": "AC7 的“功能全通”只在认证链路上有浏览器证据：handshake、login、/auth/info、refresh 401 加密错误、明文请求得 40012、强制改密跳转。登录后被改密页拦住，没有走业务 CRUD，所以带 query 的 GET、PUT/DELETE 的 AAD 绑定、导出/下载类响应都没有运行时证据（单测已覆盖）。可以接受为部分完成并记为债务；用户允许改密后，建议补测一次 /system/user 列表和一次写操作。design:AC7",
+      "tag": "test-gap"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-security/src/test/java/com/alpha/security/crypto/E2eHandshakeTest.java:184",
+      "text": "守卫测试只用反射检查 record 字段类型，没有用 JacksonConfig 的 JsonMapper 实际序列化 Result.ok(HandshakeResponse)，再断言 data.expiresIn 和 data.v 是 isNumber()。以后如果全局模块改成对 Integer 等类型也转字符串，这个测试拦不住。核对结果：同类问题目前不存在。响应信封 v 在 E2eCryptoService.java:122 手工拼接为数字；ServerKey.v 和 Result.code 是 int；Result.timestamp 是 long，按全局约定输出为字符串，但这是已有的全局行为，前端 x-1 不校验它；前端只校验 e2e-session.ts:91-93 的 v 和 expiresIn，以及 e2e-transport.ts:141 的信封 v。",
+      "tag": "test-gap"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-02T01:58:24.965Z"
+}

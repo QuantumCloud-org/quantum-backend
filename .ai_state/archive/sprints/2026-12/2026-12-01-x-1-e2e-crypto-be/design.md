@@ -7,7 +7,7 @@ roadmap: "2026-12-governance"
 item: "x-1-e2e-crypto-be"
 base_commit: "02ccb6f"
 review_ignore: []
-status: "paused"
+status: "active"
 resume_when: "前端 x-1 合入后浏览器联调 AC7"
 paused_stage: "impl"
 ---

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "run": "7de40a44-321a-4784-8b4d-7a716a291c39",
+  "scope": "implementation",
+  "base_commit": "11c757b",
+  "tree_sha": "66af97c8af8c95bdfdeb1e3c36f7e76868cbf5a7",
+  "ignore": [],
+  "packet_sha": "bbec93e41625779afd0112e2138683f0eefc7ec34fc07cc157c126c335979e0e",
+  "ac_sha": "6b9ff2d2e71f91bff7d292f243a72cc159c1b11a46cf1b8536f24955d3759884",
+  "output_sha": "0a276c33dd1d0523fa7e249bb13b6342527468a7d9766a77649d5bb07f5bfad1",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "evidence:08dc75d22d45",
+      "text": "AC3 证据命令的 -Dtest 仍列出已删除的 FlexTransactionConfigTest；因为设了 failIfNoSpecifiedTests=false 不影响结果，但下次重跑证据时应去掉这个名字",
+      "tag": "test-gap"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-02T01:53:58.522Z"
+}

@@ -12,6 +12,7 @@ import com.alpha.system.mapper.SysRoleMapper;
 import com.alpha.system.mapper.SysRoleMenuMapper;
 import com.alpha.system.mapper.SysUserRoleMapper;
 import com.alpha.system.security.RoleDelegationPolicy;
+import com.mybatisflex.core.query.QueryWrapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
@@ -58,13 +59,13 @@ class SysRoleServiceImplDeleteTest {
             ids.add(id);
             stored.add(role(id, "r" + id));
         }
-        doReturn(stored).when(service).listByIds(ids);
+        doReturn(stored).when(service).list(any(QueryWrapper.class));
         doReturn(true).when(service).removeByIds(ids);
         when(userRoles.selectAssignedRoleIds(ids)).thenReturn(Set.of());
 
         service.deleteRoleByIds(ids);
 
-        verify(service, times(1)).listByIds(ids);
+        verify(service, times(1)).list(any(QueryWrapper.class));
         verify(userRoles, times(1)).selectAssignedRoleIds(ids);
         verify(roles, times(1)).selectRolePermissions(any());
         verify(departments, times(1)).selectRoleDepts(any());
@@ -79,13 +80,12 @@ class SysRoleServiceImplDeleteTest {
     void firstOffendingRoleInRequestOrderDecidesTheMessage() {
         UserContext.setUser(new LoginUser().setUserId(1L).setUsername("admin"));
         var ids = List.of(5L, 1L, 6L);
-        doReturn(List.of(role(5L, "审计"), role(6L, "运维"))).when(service).listByIds(ids);
-        when(userRoles.selectAssignedRoleIds(ids)).thenReturn(Set.of(6L));
+                when(userRoles.selectAssignedRoleIds(ids)).thenReturn(Set.of(6L));
 
         assertThatThrownBy(() -> service.deleteRoleByIds(ids)).isInstanceOf(BizException.class)
                 .hasMessage("不允许操作超级管理员角色");
         var rest = List.of(5L, 6L);
-        doReturn(List.of(role(5L, "审计"), role(6L, "运维"))).when(service).listByIds(rest);
+        doReturn(List.of(role(5L, "审计"), role(6L, "运维"))).when(service).list(any(QueryWrapper.class));
         when(userRoles.selectAssignedRoleIds(rest)).thenReturn(Set.of(6L));
         assertThatThrownBy(() -> service.deleteRoleByIds(rest)).isInstanceOf(BizException.class)
                 .hasMessage("角色 运维 已分配给用户，不能删除");
@@ -99,7 +99,7 @@ class SysRoleServiceImplDeleteTest {
         var ids = List.of(5L);
         var role = role(5L, "跨部门");
         role.setDataScope(DataScopeType.DEPT_AND_CHILD.getCode());
-        doReturn(List.of(role)).when(service).listByIds(ids);
+        doReturn(List.of(role)).when(service).list(any(QueryWrapper.class));
         when(userRoles.selectAssignedRoleIds(ids)).thenReturn(Set.of());
 
         assertThatThrownBy(() -> service.deleteRoleByIds(ids)).isInstanceOf(BizException.class)

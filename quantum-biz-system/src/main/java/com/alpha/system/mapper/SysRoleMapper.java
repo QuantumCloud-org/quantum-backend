@@ -80,11 +80,6 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
             """)
     List<RolePermission> selectActiveRolePermissions(@Param("roleIds") Collection<Long> roleIds);
 
-    /**
-     * 查询所有正常状态的角色
-     */
-    @Select("SELECT id, role_name, role_key, order_num, data_scope, status, remark, create_time, create_by, update_time, update_by, deleted, version, dept_id FROM sys_role WHERE status = 1 AND deleted = 0 ORDER BY order_num")
-    List<SysRole> selectAllRoles();
 
     /**
      * 检查角色名称是否存在

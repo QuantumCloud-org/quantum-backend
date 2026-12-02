@@ -70,6 +70,7 @@ public class SysRoleController {
     @RequiresPermission("system:role:query")
     @GetMapping("/{roleId}/menus")
     public Result<Set<Long>> getRoleMenus(@PathVariable Long roleId) {
+        roleService.selectRoleById(roleId);
         return Result.ok(menuService.selectMenuIdsByRoleId(roleId));
     }
 
@@ -78,6 +79,7 @@ public class SysRoleController {
     @RequiresPermission("system:role:query")
     @GetMapping("/{roleId}/depts")
     public Result<Set<Long>> getRoleDepts(@PathVariable Long roleId) {
+        roleService.selectRoleById(roleId);
         return Result.ok(deptService.selectDeptIdsByRoleId(roleId));
     }
 

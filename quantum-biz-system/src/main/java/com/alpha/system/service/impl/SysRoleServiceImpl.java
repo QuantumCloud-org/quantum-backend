@@ -64,13 +64,30 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     @Override
+    @DataScope
     public List<SysRole> selectAllRoles() {
-        return roleMapper.selectAllRoles();
+        QueryWrapper wrapper = QueryWrapper.create().where(SYS_ROLE.STATUS.eq(CommonConstants.STATUS_NORMAL));
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
+        return list(wrapper.orderBy(SYS_ROLE.ORDER_NUM.asc()));
     }
 
+    /**
+     * 范围外与不存在同样返回 404
+     */
     @Override
+    @DataScope
     public SysRole selectRoleById(Long roleId) {
-        return getById(roleId);
+        return visibleRole(roleId);
+    }
+
+    private SysRole visibleRole(Long roleId) {
+        QueryWrapper wrapper = QueryWrapper.create().where(SYS_ROLE.ID.eq(roleId));
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
+        SysRole role = getOne(wrapper);
+        if (role == null) {
+            throw new BizException(ResultCode.DATA_NOT_FOUND, "角色不存在");
+        }
+        return role;
     }
 
     @Override
@@ -131,6 +148,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     @Override
+    @DataScope
     @Transactional(rollbackFor = Exception.class)
     public boolean updateRole(SysRole role, List<Long> menuIds, List<Long> deptIds) {
         validateDataScope(role.getDataScope());
@@ -146,10 +164,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
             throw new BizException("角色标识已存在");
         }
 
-        SysRole oldRole = getById(role.getId());
-        if (oldRole == null) {
-            throw new BizException("角色不存在");
-        }
+        SysRole oldRole = visibleRole(role.getId());
 
         roleDelegation.checkDefinition(oldRole, null, null);
         roleDelegation.checkDefinition(role, menuIds, deptIds);
@@ -188,6 +203,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     @Override
+    @DataScope
     @Transactional(rollbackFor = Exception.class)
     public boolean updateStatus(Long roleId, Integer status) {
         if (!CommonConstants.STATUS_DISABLE.equals(status) && !CommonConstants.STATUS_NORMAL.equals(status)) {
@@ -195,10 +211,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         }
         checkRoleAllowed(roleId);
 
-        SysRole oldRole = getById(roleId);
-        if (oldRole == null) {
-            throw new BizException("角色不存在");
-        }
+        SysRole oldRole = visibleRole(roleId);
         roleDelegation.checkDefinition(oldRole, null, null);
         oldRole.setStatus(status);
         boolean result = updateById(oldRole);
@@ -210,15 +223,13 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     }
 
     @Override
+    @DataScope
     @Transactional(rollbackFor = Exception.class)
     public boolean updateDataScope(Long roleId, Integer dataScope, List<Long> deptIds) {
         validateDataScope(dataScope);
         checkRoleAllowed(roleId);
 
-        SysRole oldRole = getById(roleId);
-        if (oldRole == null) {
-            throw new BizException("角色不存在");
-        }
+        SysRole oldRole = visibleRole(roleId);
         roleDelegation.checkDefinition(oldRole, null, null);
         oldRole.setDataScope(dataScope);
         roleDelegation.checkDefinition(oldRole, null, deptIds == null ? List.of() : deptIds);
@@ -238,26 +249,25 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         return true;
     }
 
+    /**
+     * 任一 id 不在数据范围内（或不存在）则整批 404，不做部分删除
+     */
     @Override
+    @DataScope
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteRoleByIds(List<Long> roleIds) {
         // 角色、占用情况、委派校验数据各一次查询；仍按入参顺序逐个校验，首个不合规角色决定错误消息
-        Map<Long, SysRole> roles = roleIds.isEmpty() ? Map.of() : listByIds(roleIds).stream()
-                .collect(Collectors.toMap(SysRole::getId, Function.identity()));
+        roleIds.forEach(this::checkRoleAllowed);
+        Map<Long, SysRole> roles = roleIds.isEmpty() ? Map.of() : visibleRoles(roleIds);
         Set<Long> used = roleIds.isEmpty() ? Set.of() : userRoleMapper.selectAssignedRoleIds(roleIds);
         var definitions = roleDelegation.prepareDefinitions(roles.values());
         for (Long roleId : roleIds) {
-            checkRoleAllowed(roleId);
-
             if (used.contains(roleId)) {
                 SysRole role = roles.get(roleId);
                 throw new BizException("角色 " + role.getRoleName() + " 已分配给用户，不能删除");
             }
 
-            var role = roles.get(roleId);
-            if (role != null) {
-                definitions.check(role);
-            }
+            definitions.check(roles.get(roleId));
         }
 
         if (!roleIds.isEmpty()) {
@@ -268,6 +278,16 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         }
 
         return removeByIds(roleIds);
+    }
+
+    private Map<Long, SysRole> visibleRoles(List<Long> roleIds) {
+        QueryWrapper wrapper = QueryWrapper.create().where(SYS_ROLE.ID.in(roleIds));
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
+        Map<Long, SysRole> roles = list(wrapper).stream().collect(Collectors.toMap(SysRole::getId, Function.identity()));
+        if (roles.size() < roleIds.stream().distinct().count()) {
+            throw new BizException(ResultCode.DATA_NOT_FOUND, "角色不存在");
+        }
+        return roles;
     }
 
     @Override

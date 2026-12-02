@@ -20,6 +20,7 @@ import com.alpha.system.service.ISysMenuService;
 import com.alpha.system.service.impl.SysDeptServiceImpl;
 import com.alpha.system.service.impl.SysMenuServiceImpl;
 import com.alpha.system.service.impl.SysRoleServiceImpl;
+import com.mybatisflex.core.query.QueryWrapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.MediaType;
@@ -67,7 +68,7 @@ class VersionedSystemEditsTest {
                 mock(ApplicationEventPublisher.class), mock(RoleDelegationPolicy.class)));
         var existing = new SysRole();
         existing.setId(ID);
-        doReturn(existing).when(service).getById(ID);
+        doReturn(existing).when(service).getOne(any(QueryWrapper.class));
         doReturn(true).when(service).checkRoleNameUnique("reviewer", ID);
         doReturn(true).when(service).checkRoleKeyUnique("reviewer", ID);
         doAnswer(call -> ((SysRole) call.getArgument(0)).getVersion() == 4L)

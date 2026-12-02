@@ -163,6 +163,24 @@ class RoleDelegationPolicyTest {
     }
 
     @Test
+    void definingASelfRoleIsAllowed() {
+        UserContext.setUser(deptManager());
+
+        assertThatCode(() -> policy.checkDefinition(role(null, DataScopeType.SELF), null, null)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void definingOrDeletingARoleWithoutAConcreteScopeIsDenied() {
+        UserContext.setUser(deptManager());
+
+        for (var scope : List.of(DataScopeType.DEFAULT, DataScopeType.DENY_ALL)) {
+            assertThatThrownBy(() -> policy.checkDefinition(role(null, scope), null, null)).isInstanceOf(BizException.class);
+            assertThatThrownBy(() -> policy.prepareDefinitions(List.of(role(5L, scope))).check(role(5L, scope)))
+                    .isInstanceOf(BizException.class);
+        }
+    }
+
+    @Test
     void superAdminMayDelegateAnything() {
         UserContext.setUser(new LoginUser().setUserId(1L).setUsername("admin"));
 

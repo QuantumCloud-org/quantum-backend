@@ -146,7 +146,8 @@ public class RoleDelegationPolicy {
                     ids.forEach(id -> checkDepartment(actor, id));
                 }
             }
-            default -> { }
+            case SELF -> { }
+            default -> throw denied();
         }
     }
 
@@ -191,7 +192,8 @@ public class RoleDelegationPolicy {
                         customDepartments.getOrDefault(role.getId(), Set.of()).forEach(id -> checkDepartment(actor, id));
                     }
                 }
-                default -> { }
+                case SELF -> { }
+                default -> throw denied();
             }
         }
     }

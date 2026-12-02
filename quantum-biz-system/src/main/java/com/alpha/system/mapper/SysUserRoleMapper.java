@@ -67,6 +67,18 @@ public interface SysUserRoleMapper extends BaseMapper<SysUserRole> {
     Set<Long> selectUserIdsByRoleIds(@Param("roleIds") Collection<Long> roleIds);
 
     /**
+     * 给定角色中已分配给用户的角色 ID（批量版 countUserByRoleId &gt; 0）
+     */
+    @Select("""
+            <script>
+            SELECT DISTINCT role_id FROM sys_user_role
+            WHERE role_id IN
+            <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">#{roleId}</foreach>
+            </script>
+            """)
+    Set<Long> selectAssignedRoleIds(@Param("roleIds") Collection<Long> roleIds);
+
+    /**
      * 根据用户ID查询角色ID集合
      */
     @Select("SELECT role_id FROM sys_user_role WHERE user_id = #{userId}")

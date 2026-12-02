@@ -26,7 +26,8 @@ public class UserSessionInvalidationService {
     public void onCacheRefresh(UserCacheRefreshEvent event) {
         if (CollUtil.isEmpty(event.userIds())) return;
         log.info("用户缓存刷新 | userIds: {}", event.userIds());
-        event.userIds().forEach(tokenService::refreshUserCache);
+        // 身份与权限批量加载（常数次查询），仍在提交后同步执行，避免与强制下线的顺序竞争
+        tokenService.refreshUserCaches(event.userIds());
     }
 
     @Order(0)

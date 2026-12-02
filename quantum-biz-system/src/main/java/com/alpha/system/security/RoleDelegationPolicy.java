@@ -150,6 +150,52 @@ public class RoleDelegationPolicy {
         }
     }
 
+    /**
+     * 批量版 checkDefinition(role, null, null)：一次加载这些已存在角色的权限与自定义部门，
+     * 之后按调用方顺序逐个 {@link Definitions#check}，判定与逐个调用一致。
+     */
+    public Definitions prepareDefinitions(Collection<SysRole> existing) {
+        LoginUser actor = UserContext.getUser();
+        var ids = existing.stream().map(SysRole::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (actor == null || actor.isAdmin() || ids.isEmpty()) {
+            return new Definitions(Map.of(), Map.of());
+        }
+        Map<Long, Set<String>> permissions = roles.selectRolePermissions(ids).stream()
+                .collect(Collectors.groupingBy(RolePermission::getRoleId, Collectors.mapping(RolePermission::getPerms, Collectors.toSet())));
+        var custom = existing.stream().filter(role -> DataScopeType.fromCode(role.getDataScope()) == DataScopeType.CUSTOM)
+                .map(SysRole::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<Long, Set<Long>> customDepartments = custom.isEmpty() ? Map.of() : departments.selectRoleDepts(custom).stream()
+                .collect(Collectors.groupingBy(SysRoleDept::getRoleId, Collectors.mapping(SysRoleDept::getDeptId, Collectors.toSet())));
+        return new Definitions(permissions, customDepartments);
+    }
+
+    public record Definitions(Map<Long, Set<String>> permissions, Map<Long, Set<Long>> customDepartments) {
+
+        public void check(SysRole role) {
+            LoginUser actor = actor();
+            if (actor.isAdmin()) {
+                return;
+            }
+            checkRole(actor, role);
+            if (role.getId() != null) {
+                checkPermissions(actor, permissions.getOrDefault(role.getId(), Set.of()));
+            }
+            switch (DataScopeType.fromCode(role.getDataScope())) {
+                case DEPT, DEPT_AND_CHILD -> {
+                    if (DataScopeType.fromCode(actor.getDataScope()) != DataScopeType.ALL) {
+                        throw denied();
+                    }
+                }
+                case CUSTOM -> {
+                    if (role.getId() != null) {
+                        customDepartments.getOrDefault(role.getId(), Set.of()).forEach(id -> checkDepartment(actor, id));
+                    }
+                }
+                default -> { }
+            }
+        }
+    }
+
     public static boolean canAccessDepartment(LoginUser actor, Long department) {
         return switch (DataScopeType.fromCode(actor.getDataScope())) {
             case ALL -> true;

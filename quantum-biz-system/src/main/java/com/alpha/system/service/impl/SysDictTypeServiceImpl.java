@@ -21,7 +21,11 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static com.alpha.system.domain.table.SysDictDataTableDef.SYS_DICT_DATA;
 import static com.alpha.system.domain.table.SysDictTypeTableDef.SYS_DICT_TYPE;
@@ -93,15 +97,21 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteDictTypeByIds(List<Long> dictIds) {
+        // 一次取出全部字典类型、一次删除其数据；仍按入参顺序校验权限
+        Map<Long, SysDictType> types = dictIds.isEmpty() ? Map.of() : listByIds(dictIds).stream()
+                .collect(Collectors.toMap(SysDictType::getId, Function.identity()));
+        var typeKeys = new ArrayList<String>();
         for (Long dictId : dictIds) {
-            SysDictType dictType = getById(dictId);
+            SysDictType dictType = types.get(dictId);
             if (dictType == null) {
                 continue;
             }
 
             assertWritableBusiness(dictType.getBusiness());
-            QueryWrapper wrapper = QueryWrapper.create().where(SYS_DICT_DATA.DICT_TYPE.eq(dictType.getDictType()));
-            dictDataMapper.deleteByQuery(wrapper);
+            typeKeys.add(dictType.getDictType());
+        }
+        if (!typeKeys.isEmpty()) {
+            dictDataMapper.deleteByQuery(QueryWrapper.create().where(SYS_DICT_DATA.DICT_TYPE.in(typeKeys)));
         }
 
         DictCacheEviction.clearAfterCommit(cacheManager);

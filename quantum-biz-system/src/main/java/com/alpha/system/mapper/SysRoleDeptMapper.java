@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -20,6 +21,14 @@ public interface SysRoleDeptMapper extends BaseMapper<SysRoleDept> {
      */
     @Delete("DELETE FROM sys_role_dept WHERE role_id = #{roleId}")
     int deleteByRoleId(@Param("roleId") Long roleId);
+
+    @Delete("""
+            <script>
+            DELETE FROM sys_role_dept WHERE role_id IN
+            <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">#{roleId}</foreach>
+            </script>
+            """)
+    int deleteByRoleIds(@Param("roleIds") Collection<Long> roleIds);
 
     /**
      * 批量插入角色部门关联

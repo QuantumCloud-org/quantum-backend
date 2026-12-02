@@ -2,6 +2,7 @@ package com.alpha.system.mapper;
 
 import com.alpha.system.domain.RolePermission;
 import com.alpha.system.domain.SysRole;
+import com.alpha.system.domain.SysUserRole;
 import com.mybatisflex.core.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -51,6 +52,33 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
             </script>
             """)
     List<RolePermission> selectRolePermissions(@Param("roleIds") Collection<Long> roleIds);
+
+    /**
+     * 批量查询用户的有效角色关联（角色启用且未删除），与 selectRolesByUserId 同一过滤
+     */
+    @Select("""
+            <script>
+            SELECT ur.user_id, ur.role_id FROM sys_user_role ur
+            INNER JOIN sys_role r ON r.id = ur.role_id AND r.status = 1 AND r.deleted = 0
+            WHERE ur.user_id IN
+            <foreach collection="userIds" item="userId" open="(" separator="," close=")">#{userId}</foreach>
+            </script>
+            """)
+    List<SysUserRole> selectActiveUserRoles(@Param("userIds") Collection<Long> userIds);
+
+    /**
+     * 按角色列出启用菜单的权限标识，与 selectPermsByUserId 同一过滤
+     */
+    @Select("""
+            <script>
+            SELECT DISTINCT rm.role_id AS role_id, m.perms AS perms FROM sys_menu m
+            JOIN sys_role_menu rm ON rm.menu_id = m.id
+            WHERE m.perms IS NOT NULL AND m.perms != '' AND m.status = 1 AND m.deleted = 0
+            AND rm.role_id IN
+            <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">#{roleId}</foreach>
+            </script>
+            """)
+    List<RolePermission> selectActiveRolePermissions(@Param("roleIds") Collection<Long> roleIds);
 
     /**
      * 查询所有正常状态的角色

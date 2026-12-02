@@ -28,9 +28,13 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * Token 服务 - JWT + 缓存混合方案（支持 Redis 和 Caffeine 本地缓存）
@@ -241,26 +245,64 @@ public class TokenService {
         if (userId == null) {
             return;
         }
-        Collection<String> tokens = indexedTokenIds(userId);
-        if (tokens.isEmpty()) {
+        refreshUserCaches(List.of(userId));
+    }
+
+    /**
+     * 批量刷新会话缓存（不踢下线）：Redis 逐用户读会话，身份与权限一次批量加载，
+     * 判定与单用户刷新一致——加载失败只告警，身份不符或已禁用则踢下线。
+     */
+    public void refreshUserCaches(Collection<Long> userIds) {
+        Map<Long, Map<String, LoginUser>> sessionsByUser = new LinkedHashMap<>();
+        for (Long userId : userIds) {
+            Collection<String> tokens = userId == null ? List.of() : indexedTokenIds(userId);
+            if (tokens.isEmpty()) {
+                continue;
+            }
+            Map<String, LoginUser> sessions = cacheClient.getAll(tokens.stream().map(TokenService::buildAccessTokenKey).toList());
+            if (!sessions.isEmpty()) {
+                sessionsByUser.put(userId, sessions);
+            }
+        }
+        if (sessionsByUser.isEmpty()) {
             return;
         }
-        Map<String, LoginUser> sessions = cacheClient.getAll(tokens.stream().map(TokenService::buildAccessTokenKey).toList());
-        if (sessions.isEmpty()) {
-            return;
+        Map<String, LoginUser> fresh = loadFreshUsers(sessionsByUser);
+        sessionsByUser.forEach((userId, sessions) -> {
+            LoginUser user = fresh.get(sessions.values().iterator().next().getUsername());
+            if (user == null) {
+                log.warn("刷新用户权限失败 | userId={}", userId);
+                return;
+            }
+            if (!userId.equals(user.getUserId()) || !user.isEnabled()) {
+                kickOut(userId);
+                return;
+            }
+            sessions.forEach((key, oldUser) -> refreshCachedSession(key, oldUser, user));
+        });
+    }
+
+    private Map<String, LoginUser> loadFreshUsers(Map<Long, Map<String, LoginUser>> sessionsByUser) {
+        var usernames = sessionsByUser.values().stream()
+                .map(sessions -> sessions.values().iterator().next().getUsername())
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (userDetailsService instanceof LoginUserBatchLoader batch) {
+            try {
+                return batch.loadLoginUsers(usernames);
+            } catch (RuntimeException e) {
+                log.warn("刷新用户权限失败 | usernames={}", usernames, e);
+                return Map.of();
+            }
         }
-        LoginUser fresh;
-        try {
-            fresh = loadLoginUser(sessions.values().iterator().next().getUsername());
-        } catch (RuntimeException e) {
-            log.warn("刷新用户权限失败 | userId={}", userId, e);
-            return;
+        Map<String, LoginUser> loaded = new HashMap<>();
+        for (String username : usernames) {
+            try {
+                loaded.put(username, loadLoginUser(username));
+            } catch (RuntimeException e) {
+                log.warn("刷新用户权限失败 | username={}", username, e);
+            }
         }
-        if (!userId.equals(fresh.getUserId()) || !fresh.isEnabled()) {
-            kickOut(userId);
-            return;
-        }
-        sessions.forEach((key, oldUser) -> refreshCachedSession(key, oldUser, fresh));
+        return loaded;
     }
 
     private void refreshCachedSession(String key, LoginUser oldUser, LoginUser fresh) {

@@ -4,6 +4,7 @@ import com.alpha.system.domain.SysRoleMenu;
 import com.mybatisflex.core.BaseMapper;
 import org.apache.ibatis.annotations.*;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -18,6 +19,14 @@ public interface SysRoleMenuMapper extends BaseMapper<SysRoleMenu> {
      */
     @Delete("DELETE FROM sys_role_menu WHERE role_id = #{roleId}")
     int deleteByRoleId(@Param("roleId") Long roleId);
+
+    @Delete("""
+            <script>
+            DELETE FROM sys_role_menu WHERE role_id IN
+            <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">#{roleId}</foreach>
+            </script>
+            """)
+    int deleteByRoleIds(@Param("roleIds") Collection<Long> roleIds);
 
     /**
      * 批量删除菜单的所有角色关联

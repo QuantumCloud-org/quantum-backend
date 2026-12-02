@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.alpha.system.domain.table.SysRoleTableDef.SYS_ROLE;
@@ -240,23 +241,30 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteRoleByIds(List<Long> roleIds) {
+        // 角色、占用情况、委派校验数据各一次查询；仍按入参顺序逐个校验，首个不合规角色决定错误消息
+        Map<Long, SysRole> roles = roleIds.isEmpty() ? Map.of() : listByIds(roleIds).stream()
+                .collect(Collectors.toMap(SysRole::getId, Function.identity()));
+        Set<Long> used = roleIds.isEmpty() ? Set.of() : userRoleMapper.selectAssignedRoleIds(roleIds);
+        var definitions = roleDelegation.prepareDefinitions(roles.values());
         for (Long roleId : roleIds) {
             checkRoleAllowed(roleId);
 
-            if (isRoleUsed(roleId)) {
-                SysRole role = getById(roleId);
+            if (used.contains(roleId)) {
+                SysRole role = roles.get(roleId);
                 throw new BizException("角色 " + role.getRoleName() + " 已分配给用户，不能删除");
             }
 
-            var role = getById(roleId);
+            var role = roles.get(roleId);
             if (role != null) {
-                roleDelegation.checkDefinition(role, null, null);
+                definitions.check(role);
             }
+        }
 
+        if (!roleIds.isEmpty()) {
             // 删除角色菜单关联
-            roleMenuMapper.deleteByRoleId(roleId);
+            roleMenuMapper.deleteByRoleIds(roleIds);
             // 删除角色部门关联
-            roleDeptMapper.deleteByRoleId(roleId);
+            roleDeptMapper.deleteByRoleIds(roleIds);
         }
 
         return removeByIds(roleIds);

@@ -28,7 +28,7 @@ status: confirmed
 | D9 | 开 React Compiler（单刀） |
 | D10 | 开虚拟线程；审计池保持有界 |
 | D11 | Spring Boot 4.1.2 → 4.2.0 |
-| D12 | GraalVM 25.0.0 → 最新 25.0.x 由用户本机安装（待用户） |
+| D12 | GraalVM 25.0.0 → 最新 25.0.x 由用户本机安装（用户 2026-12-02 已在安装） |
 | D13 | 不做：radix-ui 统一包、TS 7、vitest browser |
 | D14 | ~~a 方案~~ 被 D15 取代： 角色列表按数据范围过滤（用户 2026-12-01）：采用 be-1 已实现的「创建人在可见用户范围内」；/role/all 分配下拉不过滤；日志按用户名关联可见用户（Q2 维持） |
 | D15 | 数据范围按「部门 + 角色」：范围只由角色决定（删 sys_user.data_scope）；数据归属统一为 dept_id + create_by；sys_role / sys_file 加 dept_id（用户 2026-12-01 选 c，取代 D14 的 a 方案） |
@@ -80,3 +80,5 @@ forward-headers-strategy 使 HSTS 生效；SPA CSP + 字体自托管；refresh c
 - 打开加密后浏览器 Network 面板业务接口载荷为密文，功能全通；文件与 MCP 不受影响。
 - 按钮按压有阻尼回弹；系统开启「减少动态效果」时动效关闭。
 - 现有功能、数据兼容与对外契约保持。
+
+- 2026-12-02 用户：运行时联调项由用户空闲时自测，主 agent 不再记录待测项；工作做完即推送。

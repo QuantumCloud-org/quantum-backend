@@ -111,6 +111,32 @@ class TransportSecurityTest {
     }
 
     @Test
+    void multiHopForwardedValuesUseTheClientMostEntry() throws Exception {
+        var request = request(PROXY, " https , http");
+        request.addHeader("X-Forwarded-Port", " 8443 ,443");
+        var terminal = new MockFilterChain();
+
+        send(request, terminal);
+
+        var forwarded = (HttpServletRequest) terminal.getRequest();
+        assertThat(forwarded.isSecure()).isTrue();
+        assertThat(forwarded.getRequestURL()).hasToString("https://localhost:8443/crypto/server-key");
+    }
+
+    @Test
+    void unparsableForwardedPortFallsBackToTheSchemeDefault() throws Exception {
+        var request = request(PROXY, "https");
+        request.addHeader("X-Forwarded-Port", "x443");
+        var terminal = new MockFilterChain();
+
+        send(request, terminal);
+
+        var forwarded = (HttpServletRequest) terminal.getRequest();
+        assertThat(forwarded.getServerPort()).isEqualTo(443);
+        assertThat(forwarded.getRequestURL()).hasToString("https://localhost/crypto/server-key");
+    }
+
+    @Test
     void forwardedPortFromAnUntrustedAddressIsIgnored() throws Exception {
         var request = request(CLIENT, "https");
         request.addHeader("X-Forwarded-Port", "8443");

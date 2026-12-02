@@ -31,10 +31,28 @@ public class TrustedForwardedProtoFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
-        boolean secure = "https".equalsIgnoreCase(proto.strip());
-        String forwardedPort = request.getHeader(PORT_HEADER);
-        int port = forwardedPort != null ? Integer.parseInt(forwardedPort.strip()) : secure ? 443 : 80;
-        filterChain.doFilter(new ForwardedProtoRequest(request, secure, port), response);
+        boolean secure = "https".equalsIgnoreCase(clientMost(proto));
+        filterChain.doFilter(new ForwardedProtoRequest(request, secure, port(request.getHeader(PORT_HEADER), secure)), response);
+    }
+
+    /** 多跳代理追加为逗号列表，最左是最靠近客户端的一跳 */
+    private static String clientMost(String header) {
+        int comma = header.indexOf(',');
+        return (comma < 0 ? header : header.substring(0, comma)).strip();
+    }
+
+    /** 端口头无法解析时忽略，按 scheme 默认端口 */
+    private static int port(String header, boolean secure) {
+        int fallback = secure ? 443 : 80;
+        if (header == null) {
+            return fallback;
+        }
+        try {
+            int port = Integer.parseInt(clientMost(header));
+            return port > 0 && port <= 65535 ? port : fallback;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     /** scheme / port 与 getRequestURL 保持一致，避免基于请求 URL 生成的回调、重定向地址仍是 http 或容器内端口。 */

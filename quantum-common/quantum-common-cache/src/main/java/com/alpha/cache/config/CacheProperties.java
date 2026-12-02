@@ -9,7 +9,9 @@ import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 缓存容量与过期配置（cache.mode 由各配置类的条件注解读取，不在此绑定）
@@ -24,11 +26,14 @@ public class CacheProperties {
      */
     private Spec defaults = new Spec(1000, Duration.ofMinutes(10), Duration.ofHours(1));
 
+    private static final Map<String, Spec> BUILT_IN = Map.of(
+            CacheKeyConstant.SYS_DICT, new Spec(200, Duration.ofMinutes(30), Duration.ofHours(24)));
+
     /**
-     * 按 cacheName 覆盖；含冒号的名字在 YAML 中写作 "[sys:dict]"
+     * 按 cacheName 覆盖；含冒号的名字在 YAML 中写作 "[sys:dict]"。
+     * 只写部分字段时，其余字段取内置值或 defaults（Map 绑定会新建 Spec，未写字段为空）。
      */
-    private Map<String, Spec> caches = new HashMap<>(Map.of(
-            CacheKeyConstant.SYS_DICT, new Spec(200, Duration.ofMinutes(30), Duration.ofHours(24))));
+    private Map<String, Spec> caches = new HashMap<>();
 
     /**
      * cache.mode=local 时 LocalCacheClient 各存储的条目上限
@@ -36,7 +41,22 @@ public class CacheProperties {
     private Local local = new Local();
 
     public Spec spec(String cacheName) {
-        return caches.getOrDefault(cacheName, defaults);
+        Spec base = BUILT_IN.getOrDefault(cacheName, defaults);
+        Spec override = caches.get(cacheName);
+        if (override == null) {
+            return base;
+        }
+        return new Spec(
+                override.getMaxSize() > 0 ? override.getMaxSize() : base.getMaxSize(),
+                override.getLocalTtl() != null ? override.getLocalTtl() : base.getLocalTtl(),
+                override.getRedisTtl() != null ? override.getRedisTtl() : base.getRedisTtl());
+    }
+
+    /** 有专属配置的 cacheName：内置条目与 cache.caches 的并集。 */
+    public Set<String> namedCaches() {
+        Set<String> names = new HashSet<>(BUILT_IN.keySet());
+        names.addAll(caches.keySet());
+        return names;
     }
 
     @Data

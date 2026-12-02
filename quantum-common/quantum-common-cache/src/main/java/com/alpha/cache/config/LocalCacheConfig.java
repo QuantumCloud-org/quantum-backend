@@ -33,11 +33,14 @@ public class LocalCacheConfig {
     public CacheManager cacheManager(CacheProperties properties) {
         CaffeineCacheManager manager = new CaffeineCacheManager();
         manager.setAllowNullValues(false);
-        properties.getCaches().forEach((name, spec) -> manager.registerCustomCache(name, Caffeine.newBuilder()
-                .maximumSize(spec.getMaxSize())
-                .expireAfterWrite(spec.getLocalTtl())
-                .recordStats()
-                .build()));
+        properties.namedCaches().forEach(name -> {
+            CacheProperties.Spec spec = properties.spec(name);
+            manager.registerCustomCache(name, Caffeine.newBuilder()
+                    .maximumSize(spec.getMaxSize())
+                    .expireAfterWrite(spec.getLocalTtl())
+                    .recordStats()
+                    .build());
+        });
         manager.setCaffeine(Caffeine.newBuilder()
                 .maximumSize(properties.getDefaults().getMaxSize())
                 .expireAfterWrite(properties.getDefaults().getLocalTtl()));

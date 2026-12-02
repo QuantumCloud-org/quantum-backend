@@ -24,7 +24,7 @@
 4. 构建并启动：
 
 ```sh
-mvn -DskipTests package
+mvn package
 java -jar quantum-server/target/quantum-server.jar
 ```
 
@@ -34,7 +34,7 @@ java -jar quantum-server/target/quantum-server.jar
 
 | 命令 | 作用 |
 | --- | --- |
-| `mvn -DskipTests package` | 打包 |
+| `mvn package` | 打包 |
 
 ## 关键配置
 

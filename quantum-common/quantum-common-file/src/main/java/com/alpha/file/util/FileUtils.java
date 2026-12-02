@@ -70,13 +70,11 @@ public final class FileUtils {
             throw new BizException("文件不能为空");
         }
 
-        // 文件大小校验
         long maxSize = properties.getUpload().getMaxSize() * 1024 * 1024L;
         if (file.getSize() > maxSize) {
             throw new BizException("文件大小超过限制（最大 " + properties.getUpload().getMaxSize() + "MB）");
         }
 
-        // 扩展名校验
         String extension = extensionOf(file.getOriginalFilename());
         validateExtension(extension, properties);
 
@@ -101,12 +99,10 @@ public final class FileUtils {
 
         String normalized = extension.trim().toLowerCase(Locale.ROOT);
 
-        // 禁止的扩展名
         if (properties.getUpload().normalizedForbidden().contains(normalized)) {
             throw new BizException("不允许上传该类型文件");
         }
 
-        // 允许的扩展名（如果配置了白名单）
         List<String> allowedExtensions = properties.getUpload().normalizedAllowed();
         if (!allowedExtensions.isEmpty() && !allowedExtensions.contains(normalized)) {
             throw new BizException("不支持的文件类型");

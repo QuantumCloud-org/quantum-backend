@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * <p>
  * 用深度计数器而非布尔标记实现，支持 {@link SystemDataScope#execute} 嵌套调用：
  * 仅当最外层调用退出时才真正清空 ThreadLocal，避免内层 finally 提前关闭
- * 外层仍在进行中的系统权限窗口（防泄漏回归见 SystemDataScopeTest 嵌套用例）。
+ * 外层仍在进行中的系统权限窗口。
  */
 public final class SystemDataScopeContext {
 

@@ -48,7 +48,6 @@ public class RepeatSubmitFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        // 生成请求唯一标识
         String key = generateKey(request);
 
         boolean isRepeat = !cacheClient.setIfAbsent(key, "1", Duration.ofSeconds(securityProperties.getRepeatSubmitInterval()));
@@ -68,11 +67,9 @@ public class RepeatSubmitFilter extends OncePerRequestFilter {
     private String generateKey(HttpServletRequest request) {
         StringBuilder sb = new StringBuilder();
 
-        // 1. URI
         sb.append(request.getRequestURI());
         sb.append(":");
 
-        // 2. 用户标识（优先用户ID，否则用 IP）
         Long userId = UserContext.getUserId();
         if (userId != null) {
             sb.append("u:").append(userId);
@@ -81,7 +78,6 @@ public class RepeatSubmitFilter extends OncePerRequestFilter {
         }
         sb.append(":");
 
-        // 3. 请求参数
         String queryString = request.getQueryString();
         if (StringUtils.hasText(queryString)) {
             sb.append(md5Hex(queryString));
@@ -110,7 +106,6 @@ public class RepeatSubmitFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String method = request.getMethod();
-        // GET 和 OPTIONS 不过滤
         return HttpMethod.GET.name().equals(method) || HttpMethod.OPTIONS.name().equals(method) || REFRESH.matches(request);
     }
 }

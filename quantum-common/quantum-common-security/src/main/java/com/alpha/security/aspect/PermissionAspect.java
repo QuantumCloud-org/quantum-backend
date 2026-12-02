@@ -41,7 +41,6 @@ public class PermissionAspect {
             throw new BizException(ResultCode.UNAUTHORIZED);
         }
 
-        // 管理员跳过权限校验
         if (loginUser.isAdmin()) {
             return;
         }
@@ -71,7 +70,6 @@ public class PermissionAspect {
             throw new BizException(ResultCode.UNAUTHORIZED);
         }
 
-        // 管理员跳过角色校验
         if (loginUser.isAdmin()) {
             return;
         }

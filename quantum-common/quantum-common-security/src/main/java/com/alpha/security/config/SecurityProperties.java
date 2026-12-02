@@ -22,7 +22,7 @@ public class SecurityProperties {
     private List<String> whitelist = new ArrayList<>();
 
     /**
-     * 是否启用全局入参 XSS 剥离；默认关闭（D29），依赖前端输出转义与 CSP
+     * 是否启用全局入参 XSS 剥离；默认关闭，依赖前端输出转义与 CSP
      */
     private boolean xssEnabled = false;
 

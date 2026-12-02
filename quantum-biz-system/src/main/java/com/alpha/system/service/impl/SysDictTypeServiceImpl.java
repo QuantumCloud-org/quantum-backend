@@ -80,10 +80,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
         }
         assertWritableBusiness(oldDict.getBusiness());
         assertWritableBusiness(dictType.getBusiness());
-        // 如果字典类型变更，同步更新字典数据
         if (!oldDict.getDictType().equals(dictType.getDictType())) {
-            // 这里可以考虑更新字典数据的 dict_type 字段
-            // 为简化处理，暂不支持修改字典类型
             throw new BizException("不支持修改字典类型");
         }
 

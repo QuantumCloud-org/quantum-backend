@@ -45,43 +45,33 @@ public class TraceFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-        // 0. 记录请求开始时间
         long startTime = System.currentTimeMillis();
 
         try {
-            // 1. 设置 TraceId
             String traceId = request.getHeader(CommonConstants.HEADER_TRACE_ID);
             if (traceId == null || !TRACE_ID.matcher(traceId).matches()) {
                 traceId = IdUtil.simpleUuid().substring(0, 16);
             }
             UserContext.setTraceId(traceId);
 
-            // 2. 设置 IP
             String ip = IpUtil.getClientIp(request);
             UserContext.setIp(ip);
 
-            // 3. 设置 UserAgent
             String userAgent = request.getHeader("User-Agent");
             UserContext.setUserAgent(userAgent);
 
-            // 4. 设置请求 URI
             UserContext.setRequestUri(request.getRequestURI());
 
-            // 5. 设置 MDC（日志链路追踪）
             MDC.put(CommonConstants.MDC_TRACE_ID, traceId);
             MDC.put(CommonConstants.MDC_IP, ip);
             MDC.put(CommonConstants.MDC_REQUEST_URI, request.getRequestURI());
 
-            // 6. 响应头返回 TraceId
             response.setHeader(CommonConstants.HEADER_TRACE_ID, traceId);
 
-            // 7. 继续处理
             filterChain.doFilter(request, response);
 
         } finally {
-            // 8. 记录访问日志 (输出到文件)
             recordAccessLog(request, response, startTime);
-            // 彻底清理所有 ThreadLocal
             UserContext.clear();
             MDC.clear();
         }
@@ -89,7 +79,6 @@ public class TraceFilter extends OncePerRequestFilter {
 
     private void recordAccessLog(HttpServletRequest request, HttpServletResponse response, long startTime) {
         try {
-            // 排除静态资源和健康检查
             if (shouldNotFilter(request)) {
                 return;
             }
@@ -113,11 +102,9 @@ public class TraceFilter extends OncePerRequestFilter {
         info.setUserId(UserContext.getUserId());
         info.setUsername(UserContext.getUsername());
 
-        // IP
         info.setIp(UserContext.getIp());
         info.setIpAddress(IpUtil.getCityInfo(UserContext.getIp()));
 
-        // User-Agent
         String uaString = UserContext.getUserAgent();
         info.setUserAgent(uaString);
         UserAgent ua = UserContext.getParsedUserAgent();
@@ -125,7 +112,6 @@ public class TraceFilter extends OncePerRequestFilter {
             info.setDeviceType(ua.getPlatform().getName());
         }
 
-        // 请求信息
         info.setRequestUri(UserContext.getRequestUri());
         info.setRequestMethod(request.getMethod());
         info.setStartTime(startTime);

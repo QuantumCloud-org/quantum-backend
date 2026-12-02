@@ -74,7 +74,6 @@ public class SecurityRequestWrapper extends HttpServletRequestWrapper {
 
     @Override
     public ServletInputStream getInputStream() throws IOException {
-        // 如果缓存了 Body，从缓存读
         if (body != null) {
             final ByteArrayInputStream bais = new ByteArrayInputStream(body);
             return new ServletInputStream() {
@@ -98,7 +97,6 @@ public class SecurityRequestWrapper extends HttpServletRequestWrapper {
                 }
             };
         }
-        // 否则直接返回原始流
         return super.getInputStream();
     }
 

@@ -57,7 +57,6 @@ public class LoginServiceImpl {
         String clientIpEarly = UserContext.getIp();
         UserAgent ua = UserContext.getParsedUserAgent();
 
-        // 1. 校验验证码
         if (securityProperties.isCaptchaRequired()) {
             if (!StringUtils.hasText(request.captchaKey()) || !StringUtils.hasText(request.captchaCode())) {
                 recordLoginLog(username, clientIpEarly, ua, false, "验证码错误");
@@ -69,7 +68,6 @@ public class LoginServiceImpl {
             }
         }
 
-        // 2. 检查账号是否被锁定
         try {
             loginFailures.checkLocked(username);
         } catch (BizException e) {
@@ -77,7 +75,6 @@ public class LoginServiceImpl {
             throw e;
         }
 
-        // 3. 执行认证
         LoginUser loginUser;
         String ip = UserContext.getIp();
         String userAgent = UserContext.getUserAgent();
@@ -88,7 +85,6 @@ public class LoginServiceImpl {
             loginUser = (LoginUser) authentication.getPrincipal();
         } catch (BadCredentialsException e) {
             loginFailures.recordFailure(username);
-            // 记录登录失败日志
             recordLoginLog(username, ip, ua, false, "用户名或密码错误");
             throw new BizException(ResultCode.UNAUTHORIZED, "用户名或密码错误");
         } catch (DisabledException e) {

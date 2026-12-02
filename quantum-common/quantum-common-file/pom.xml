@@ -15,7 +15,6 @@
     <description>文件服务模块（上传/下载/Excel）</description>
 
     <dependencies>
-        <!-- Framework -->
         <dependency>
             <groupId>com.alpha</groupId>
             <artifactId>quantum-common-framework</artifactId>

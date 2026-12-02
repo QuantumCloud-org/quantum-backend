@@ -365,8 +365,8 @@ public class TokenService {
         var claims = new JWTClaimsSet.Builder()
                 .jwtID(tokenId)
                 .subject(identity.userId().toString())
-                .issueTime(Date.from(now)) // nimbus boundary
-                .expirationTime(Date.from(now.plus(ttl))) // nimbus boundary
+                .issueTime(Date.from(now))
+                .expirationTime(Date.from(now.plus(ttl)))
                 .claim("username", username)
                 .claim("sessionId", identity.sessionId())
                 .claim("generation", identity.generation())
@@ -416,7 +416,7 @@ public class TokenService {
     }
 
     private static boolean hasValidExpiration(JWTClaimsSet claims) {
-        Date expiration = claims.getExpirationTime(); // nimbus boundary
+        Date expiration = claims.getExpirationTime();
         return expiration != null && expiration.toInstant().isAfter(Instant.now());
     }
 

@@ -36,17 +36,13 @@ public class CaptchaServiceImpl implements ICaptchaService {
         // 构造器已用默认字符集生成过一次 code，setGenerator 不会触发重新生成，必须显式调用
         captcha.createCode();
 
-        // 获取验证码文本
         String code = captcha.getCode();
 
-        // 生成唯一 Key
         String key = IdUtil.simpleUuid();
 
-        // 存入 Redis
         String cacheKey = CacheKeyConstant.AUTH_CAPTCHA + key;
         cacheClient.set(cacheKey, code.toLowerCase(), Duration.ofSeconds(config.getExpire()));
 
-        // 返回 Base64 图片
         String imageBase64 = captcha.getImageBase64Data();
 
         return new CaptchaResult(key, imageBase64, config.getLength());

@@ -34,21 +34,17 @@ public class MybatisFlexConfig implements MyBatisFlexCustomizer, ConfigurationCu
      */
     @Override
     public void customize(FlexGlobalConfig globalConfig) {
-        // 1. 注册自动填充监听器
         globalConfig.registerInsertListener(new EntityInsertListener(), BaseEntity.class);
         globalConfig.registerUpdateListener(new EntityUpdateListener(), BaseEntity.class);
 
-        // 2. SQL 审计配置
         boolean auditEnabled = properties.getAudit().isEnabled();
         boolean sqlPrintEnabled = properties.getSqlPrint().isEnabled();
         if (auditEnabled || sqlPrintEnabled) {
             AuditManager.setAuditEnable(true);
             AuditManager.setMessageCollector(message -> {
-                // SQL 打印
                 if (sqlPrintEnabled && log.isDebugEnabled()) {
                     log.debug("SQL执行 | {}ms | {}", message.getElapsedTime(), message.getQuery());
                 }
-                // 审计收集
                 if (auditEnabled) {
                     auditMessage.collect(message);
                 }
@@ -67,9 +63,7 @@ public class MybatisFlexConfig implements MyBatisFlexCustomizer, ConfigurationCu
     public void customize(FlexConfiguration configuration) {
         // SQL diagnostics use the parameterized query collector above.
         configuration.setLogImpl(NoLoggingImpl.class);
-        // 下划线转驼峰
         configuration.setMapUnderscoreToCamelCase(true);
-        // 空值也调用 setter
         configuration.setCallSettersOnNulls(true);
     }
 

@@ -14,7 +14,6 @@ import java.util.Map;
  *   <li>{@code cache.mode=redis}（默认）→ {@link RedisUtil}，L1 Caffeine + L2 Redis 双级缓存</li>
  *   <li>{@code cache.mode=local} → {@link LocalCacheClient}，纯内存，无需 Redis</li>
  * </ul>
-
  */
 public interface CacheClient {
 

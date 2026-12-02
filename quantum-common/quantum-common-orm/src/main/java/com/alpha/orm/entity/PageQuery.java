@@ -13,7 +13,7 @@ import java.io.Serializable;
  * <p>
  * 业务模块继承此类，添加业务查询参数：
  * <pre>
- * public class UserQuery extends BasePageQuery {
+ * public class UserQuery extends PageQuery {
  *     private String username;
  *     private Integer status;
  * }

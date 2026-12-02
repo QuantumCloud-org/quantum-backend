@@ -38,7 +38,7 @@ spring:
       # 单文件上限单一来源：file.upload.max-size（MB），与 FileUtils 校验、/system/file/policy 一致
       max-file-size: ${file.upload.max-size:50}MB
       # 整个请求上限独立配置：批量上传（/system/file/upload/batch）一次可含多个文件，
-      # 必须 ≥ file.upload.max-size（ConfigBindingContractTest 守护）
+      # 必须 ≥ file.upload.max-size
       max-request-size: 200MB
   autoconfigure:
     exclude:
@@ -187,18 +187,15 @@ security:
   # 基线 Secure；经非 localhost 的 http 地址联调时在本地 profile 覆盖为 false
   refresh-cookie-secure: true
   refresh-cookie-path: /api/auth
-  # 全局入参 XSS 剥离默认关闭（D29）：防线为前端输出转义 + CSP；需要渲染 HTML 的字段显式调用 XssCleaner
+  # 全局入参 XSS 剥离默认关闭：防线为前端输出转义 + CSP；需要渲染 HTML 的字段显式调用 XssCleaner
   xss-enabled: false
-  # 允许传 HTML 的富文本字段接口
-  #xss-excludes:
-  #  - /notice/content
   # 白名单路径
   whitelist:
     - /auth/login
     - /auth/captcha
   # JSON 请求体（明文）上限；E2E 密文体上限按 base64 膨胀由它推导
   max-json-body: 2MB
-  # 应用层端到端加密（线协议 v1，D21 默认开启）
+  # 应用层端到端加密（线协议 v1，默认开启）
   crypto:
     enabled: true
     # 握手签名私钥（P-256 PKCS#8 base64）只经环境变量注入，禁止写入仓库；

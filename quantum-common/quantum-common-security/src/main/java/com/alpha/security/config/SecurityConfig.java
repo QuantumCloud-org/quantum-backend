@@ -205,54 +205,42 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http, RequestWrapperFilter requestWrapper,
                                                    com.alpha.framework.util.ServletJsonWriter jsonWriter,
                                                    E2eCryptoFilter e2eCryptoFilter) throws Exception {
-        // 白名单路径
         String[] whitelist = securityProperties.getWhitelist().toArray(new String[0]);
 
         http
                 // CSRF（前后端分离不需要）
                 .csrf(AbstractHttpConfigurer::disable)
 
-                // Session（无状态）
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                // CORS
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
-                // Headers
                 .headers(headers -> headers
-                        // 允许 iframe（如需要）
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
                         // HSTS：仅在 isSecure 时下发（TLS 在反代终止时由 TrustedForwardedProtoFilter 还原）
                         .httpStrictTransportSecurity(hsts -> hsts
                                 .maxAgeInSeconds(31_536_000)
                                 .includeSubDomains(true))
-                        // XSS 保护：X-XSS-Protection 已废弃（现代浏览器忽略，旧审计器反而可被利用），不再下发，由 CSP 负责
+                        // XSS 保护：X-XSS-Protection 已废弃（现代浏览器忽略，旧审计器反而可被利用），不下发，由 CSP 负责
                         .xssProtection(HeadersConfigurer.XXssConfig::disable)
                         // 跨站只带 origin，不泄露路径与查询参数
                         .referrerPolicy(referrer -> referrer.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
-                        // 禁用摄像头、麦克风、定位
                         .permissionsPolicyHeader(permissions -> permissions.policy("camera=(), microphone=(), geolocation=()"))
-                        // 内容类型嗅探保护
                         .contentTypeOptions(contentType -> {
                         })
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-ancestors 'self'")))
 
-                // 异常处理
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
 
-                // 授权配置
                 .authorizeHttpRequests(auth -> auth
-                        // 白名单路径
                         .requestMatchers(HttpMethod.POST, "/auth/refresh").permitAll()
                         // 端到端加密握手（匿名）与 dev 签名公钥
                         .requestMatchers(HttpMethod.POST, "/crypto/handshake").permitAll()
                         .requestMatchers(HttpMethod.GET, "/crypto/server-key").permitAll()
                         .requestMatchers(whitelist).permitAll()
-                        // 探活端点公开
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                        // 其他 actuator 端点仅管理员
                         .requestMatchers("/actuator/**").access((authentication, context) -> {
                             var auth2 = authentication.get();
                             if (auth2 == null || !auth2.isAuthenticated()) {
@@ -264,14 +252,10 @@ public class SecurityConfig {
                             }
                             return new org.springframework.security.authorization.AuthorizationDecision(false);
                         })
-                        // 静态资源
                         .requestMatchers(HttpMethod.GET, "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/*.html", "/*.css", "/*.js", "/favicon.ico", "/static/**", "/webjars/**", "/doc.html", "/error").permitAll()
-                        // OPTIONS 预检请求
                         .requestMatchers(HttpMethod.OPTIONS).permitAll()
-                        // 其他请求需要认证
                         .anyRequest().authenticated())
 
-                // 登出
                 .logout(logout -> logout
                         .logoutUrl("/auth/logout")
                         .logoutSuccessHandler(logoutSuccessHandler)

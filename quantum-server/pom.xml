@@ -13,7 +13,6 @@
     <packaging>jar</packaging>
 
     <dependencies>
-        <!-- System 模块 -->
         <dependency>
             <groupId>com.alpha.system</groupId>
             <artifactId>quantum-biz-system</artifactId>

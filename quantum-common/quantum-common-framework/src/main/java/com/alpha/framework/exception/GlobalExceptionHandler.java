@@ -32,8 +32,7 @@ import java.util.stream.Collectors;
 /**
  * 全局异常处理器
  * <p>
- * 变更说明：
- * 已同步调整 @ResponseStatus 状态码，使其与 ResultCode 中的 HTTP 标准码保持一致。
+ * @ResponseStatus 与 ResultCode 中的 HTTP 标准码保持一致：
  * - 业务/参数异常 -> HTTP 400
  * - 认证异常 -> HTTP 401
  * - 授权异常 -> HTTP 403
@@ -165,14 +164,14 @@ public class GlobalExceptionHandler {
     // ==================== 认证授权异常 (HTTP 401/403) ====================
 
     @ExceptionHandler(AuthenticationException.class)
-    @ResponseStatus(HttpStatus.UNAUTHORIZED) // 401
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
     public Result<Void> handleAuthenticationException(AuthenticationException e) {
         log.warn("认证失败: {}", e.getMessage());
         return Result.fail(ResultCode.UNAUTHORIZED);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    @ResponseStatus(HttpStatus.FORBIDDEN) // 403
+    @ResponseStatus(HttpStatus.FORBIDDEN)
     public Result<Void> handleAccessDeniedException(AccessDeniedException e) {
         log.warn("权限不足: {}", e.getMessage());
         return Result.fail(ResultCode.ACCESS_DENIED);
@@ -181,21 +180,21 @@ public class GlobalExceptionHandler {
     // ==================== HTTP 路由/资源异常 (HTTP 404/405/415) ====================
 
     @ExceptionHandler(NoHandlerFoundException.class)
-    @ResponseStatus(HttpStatus.NOT_FOUND) // 404
+    @ResponseStatus(HttpStatus.NOT_FOUND)
     public Result<Void> handleNoHandlerFoundException(NoHandlerFoundException e) {
         log.warn("接口不存在: {}", e.getRequestURL());
         return Result.fail(ResultCode.DATA_NOT_FOUND, "接口不存在");
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED) // 405
+    @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
     public Result<Void> handleHttpRequestMethodNotSupportedException(HttpRequestMethodNotSupportedException e) {
         log.warn("请求方法不支持: {}", e.getMethod());
         return Result.fail(ResultCode.PARAM_ERROR, "不支持 " + e.getMethod() + " 请求");
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-    @ResponseStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE) // 415
+    @ResponseStatus(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
     public Result<Void> handleHttpMediaTypeNotSupportedException(HttpMediaTypeNotSupportedException e) {
         log.warn("媒体类型不支持: {}", e.getContentType());
         return Result.fail(ResultCode.PARAM_ERROR, "不支持的媒体类型");
@@ -209,7 +208,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR) // 500
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<Void> handleException(Exception e, HttpServletRequest request) {
         log.error("系统异常 | URI: {} | Error: {}", request.getRequestURI(), e.getMessage(), e);
         return Result.fail(ResultCode.SYSTEM_ERROR);

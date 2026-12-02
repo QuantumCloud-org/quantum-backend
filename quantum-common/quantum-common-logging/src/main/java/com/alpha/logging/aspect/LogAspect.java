@@ -102,35 +102,28 @@ public class LogAspect {
     private SysOperLog buildOperLog(JoinPoint point, SystemLog systemLog, Exception e, Object result, long startTime) {
         SysOperLog operLog = new SysOperLog();
 
-        // 基本信息
         operLog.setTitle(systemLog.title());
         operLog.setBusinessType(systemLog.businessType().getCode());
         operLog.setOperatorType(systemLog.operatorType().getCode());
         operLog.setOperTime(LocalDateTime.now());
         operLog.setCostTime(System.currentTimeMillis() - startTime);
 
-        // 方法信息
         setMethodInfo(operLog, point);
 
-        // 请求信息
         setRequestInfo(operLog);
 
-        // 用户信息
         setUserInfo(operLog);
 
-        // 请求参数
         if (systemLog.saveParams()) {
             String params = extractRequestParams(point, systemLog.excludeParams());
             operLog.setOperParam(truncate(params, MAX_PARAM_LENGTH));
         }
 
-        // 响应结果
         if (systemLog.saveResult() && result != null) {
             String resultJson = serializeSensitiveAware(result);
             operLog.setJsonResult(truncate(resultJson, MAX_PARAM_LENGTH));
         }
 
-        // 异常信息
         if (e != null) {
             operLog.setStatus(1);
             operLog.setErrorMsg(e instanceof BizException ? truncate(e.getMessage(), MAX_PARAM_LENGTH) : e.getClass().getSimpleName());

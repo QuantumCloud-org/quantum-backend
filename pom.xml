@@ -27,7 +27,6 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>25</java.version>
-        <!--核心框架-->
         <!-- Spring Boot 版本由 <parent> 单点声明; 此处不再重复属性, 避免升级时两处漂移。
              banner.txt 的 ${spring-boot.version} 由 Boot 运行期 ResourceBanner 解析, 不经 Maven 过滤。 -->
         <!-- 覆盖 Boot 管理版本: Boot 4.2.0 BOM 为 42.7.14, 取最新补丁; BOM ≥ 42.7.15 时删除本覆盖 -->
@@ -58,7 +57,6 @@
 
     <dependencyManagement>
         <dependencies>
-            <!-- MyBatis-Flex Starter -->
             <dependency>
                 <groupId>com.mybatis-flex</groupId>
                 <artifactId>mybatis-flex-dependencies</artifactId>
@@ -79,21 +77,18 @@
                 <version>${hutool.version}</version>
             </dependency>
 
-            <!--数据库支持-->
             <dependency>
                 <groupId>org.postgresql</groupId>
                 <artifactId>postgresql</artifactId>
                 <version>${postgresql.version}</version>
             </dependency>
 
-            <!-- JWT -->
             <dependency>
                 <groupId>com.nimbusds</groupId>
                 <artifactId>nimbus-jose-jwt</artifactId>
                 <version>${nimbus-jose-jwt.version}</version>
             </dependency>
 
-            <!-- Redisson -->
             <dependency>
                 <groupId>org.redisson</groupId>
                 <artifactId>redisson-spring-boot-starter</artifactId>
@@ -117,7 +112,6 @@
                 <version>${disruptor.version}</version>
             </dependency>
 
-            <!-- ip2region -->
             <dependency>
                 <groupId>org.lionsoul</groupId>
                 <artifactId>ip2region</artifactId>
@@ -168,7 +162,6 @@
             <scope>runtime</scope>
             <optional>true</optional>
         </dependency>
-        <!-- 配置处理器 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-configuration-processor</artifactId>

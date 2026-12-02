@@ -90,7 +90,6 @@ public class MultiLevelCacheConfig {
          */
         private void subscribeSyncMessage() {
             syncTopic.addListener(SyncMessage.class, (channel, msg) -> {
-                // 忽略自己发送的消息
                 if (instanceId.equals(msg.instanceId())) {
                     return;
                 }
@@ -155,14 +154,12 @@ public class MultiLevelCacheConfig {
 
         @Override
         protected Object lookup(@NonNull Object key) {
-            // L1: Caffeine
             Object value = localCache.getIfPresent(key);
             if (value != null) {
                 log.trace("L1 命中: {} -> {}", name, key);
                 return NULL_PLACEHOLDER.equals(value) ? null : value;
             }
 
-            // L2: Redis
             value = redis.get(keyPrefix + key);
             if (value != null) {
                 log.trace("L2 命中: {} -> {}", name, key);
@@ -176,13 +173,11 @@ public class MultiLevelCacheConfig {
         @Override
         @SuppressWarnings("unchecked")
         public <T> T get(@NonNull Object key, @NonNull Callable<T> valueLoader) {
-            // L1 检查
             Object value = localCache.getIfPresent(key);
             if (value != null) {
                 return NULL_PLACEHOLDER.equals(value) ? null : (T) value;
             }
 
-            // L2 检查
             String redisKey = keyPrefix + key;
             value = redis.get(redisKey);
             if (value != null) {
@@ -195,17 +190,14 @@ public class MultiLevelCacheConfig {
             RLock lock = redissonClient.getLock(lockKey);
 
             try {
-                // 尝试获取锁，最多等待 3 秒
                 if (lock.tryLock(3, 10, TimeUnit.SECONDS)) {
                     try {
-                        // Double Check
                         value = redis.get(redisKey);
                         if (value != null) {
                             localCache.put(key, value);
                             return NULL_PLACEHOLDER.equals(value) ? null : (T) value;
                         }
 
-                        // 加载数据
                         T loaded = valueLoader.call();
                         if (loaded != null) {
                             redis.set(redisKey, loaded, redisTtl);

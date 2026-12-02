@@ -14,7 +14,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * 日志定时清理任务(Sprint 2 P2-B)。
+ * 日志定时清理任务。
  * <p>
  * 按 {@code logging.oper-log.retentionDays / loginLogRetentionDays} 配置清理
  * {@code sys_oper_log} / {@code sys_login_log} 过期记录。默认凌晨 3:00 跑,

@@ -56,15 +56,10 @@ public class ServerInfo implements Serializable {
      * 收集服务器信息
      */
     public void collect() {
-        // 收集 JVM 信息
         collectJvmInfo();
-        // 收集内存信息
         collectMemInfo();
-        // 收集系统信息
         collectSysInfo();
-        // 收集 CPU 信息
         collectCpuInfo();
-        // 收集磁盘信息
         collectDiskInfo();
     }
 
@@ -78,7 +73,6 @@ public class ServerInfo implements Serializable {
         jvm.setStartTime(START_TIME_FORMAT.format(Instant.ofEpochMilli(runtimeMXBean.getStartTime()).atZone(ZoneId.systemDefault())));
         jvm.setRunTime(formatRunTime(runtimeMXBean.getUptime()));
 
-        // JVM 内存
         MemoryMXBean memoryMXBean = ManagementFactory.getMemoryMXBean();
         long heapUsed = memoryMXBean.getHeapMemoryUsage().getUsed();
         long heapCommitted = memoryMXBean.getHeapMemoryUsage().getCommitted();
@@ -126,7 +120,7 @@ public class ServerInfo implements Serializable {
         int processors = Runtime.getRuntime().availableProcessors();
         cpu.setCpuNum(processors);
 
-        // 简化的 CPU 使用率（实际应该使用 OperatingSystemMXBean）
+        // 按系统负载估算的 CPU 使用率，非精确值
         com.sun.management.OperatingSystemMXBean osBean =
                 (com.sun.management.OperatingSystemMXBean) ManagementFactory.getOperatingSystemMXBean();
 

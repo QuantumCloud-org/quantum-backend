@@ -91,7 +91,6 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
     @Override
     public List<SysMenu> selectMenuTreeByUserId(Long userId) {
         List<SysMenu> menus;
-        // 管理员显示所有菜单
         if (LoginUser.isSuperAdmin(userId)) {
             QueryWrapper wrapper = QueryWrapper.create()
                     .where(SYS_MENU.MENU_TYPE.in(TYPE_DIR, TYPE_MENU))
@@ -124,7 +123,6 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
         menu.setParentId(normalizeParentId(menu.getParentId()));
         menu.setOrderNum(normalizeOrderNum(menu.getOrderNum()));
 
-        // 检查名称唯一
         if (!checkMenuNameUnique(menu.getMenuName(), menu.getParentId(), null)) {
             throw new BizException("菜单名称已存在");
         }
@@ -149,12 +147,10 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
                 ? normalizeOrderNum(menu.getOrderNum())
                 : oldMenu.getOrderNum();
 
-        // 检查名称唯一
         if (!checkMenuNameUnique(menu.getMenuName(), effectiveParentId, menu.getId())) {
             throw new BizException("菜单名称已存在");
         }
 
-        // 不能设置自己为父菜单
         if (java.util.Objects.equals(menu.getId(), effectiveParentId)) {
             throw new BizException("父菜单不能是自己");
         }

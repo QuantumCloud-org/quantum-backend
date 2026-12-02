@@ -56,7 +56,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
      * 生成限流 Key
      */
     private String generateKey(HttpServletRequest request) {
-        // 优先使用用户 ID，否则使用 IP
         Long userId = UserContext.getUserId();
         String identifier = userId != null ? String.valueOf(userId) : UserContext.getIp();
         return RATE_LIMIT_KEY + identifier + ":" + request.getRequestURI();
@@ -72,7 +71,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        // 静态资源不限流
         return path.startsWith("/static") || path.endsWith(".ico");
     }
 }

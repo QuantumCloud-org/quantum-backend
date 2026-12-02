@@ -90,7 +90,7 @@ public class SysLoginLogServiceImpl extends ServiceImpl<SysLoginLogMapper, SysLo
 
     @Override
     public int cleanExpiredLogs(int days) {
-        // 每批独立提交，不再把整段清理包进一个长事务
+        // 每批独立提交，避免整段清理成为长事务
         LocalDateTime expireTime = LocalDateTime.now().minusDays(days);
         int count = 0;
         int removed;

@@ -16,7 +16,7 @@ import java.time.Duration;
 public class E2eProperties {
 
     /**
-     * 是否强制加密（D21 默认开启，含 dev）；关闭时不校验、不加密，握手仍可用
+     * 是否强制加密（默认开启，含 dev）；关闭时不校验、不加密，握手仍可用
      */
     private boolean enabled = true;
 

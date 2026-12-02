@@ -81,12 +81,10 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long insertDept(SysDept dept) {
-        // 检查名称唯一性
         if (!checkDeptNameUnique(dept.getDeptName(), dept.getParentId(), null)) {
             throw new BizException("部门名称已存在");
         }
 
-        // 设置祖级列表
         if (dept.getParentId() != 0) {
             SysDept parent = getById(dept.getParentId());
             if (parent == null) {
@@ -116,7 +114,6 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
                 oldDept.getParentId(),
                 oldDept.getAncestors()));
 
-        // 检查名称唯一性
         if (!checkDeptNameUnique(dept.getDeptName(), dept.getParentId(), dept.getId())) {
             throw new BizException("部门名称已存在");
         }
@@ -129,7 +126,6 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
         Long originalParentId = oldDept.getParentId();
         String originalAncestors = oldDept.getAncestors();
 
-        // 如果父部门变更，更新祖级列表
         if (!Objects.equals(originalParentId, dept.getParentId())) {
             String newAncestors;
             if (Objects.equals(dept.getParentId(), CommonConstants.ROOT_PARENT_ID)) {
@@ -139,7 +135,6 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
                 if (newParent == null) {
                     throw new BizException("父部门不存在");
                 }
-                // 不能设置子部门为父部门
                 if (Arrays.asList(newParent.getAncestors().split(",")).contains(String.valueOf(dept.getId()))) {
                     throw new BizException("不能设置子部门为父部门");
                 }
@@ -147,7 +142,6 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
             }
             oldDept.setAncestors(newAncestors);
 
-            // 更新子部门的祖级列表
             String oldAncestors = originalAncestors + "," + oldDept.getId();
             String newChildAncestors = newAncestors + "," + dept.getId();
             deptMapper.updateChildrenAncestors(oldAncestors, newChildAncestors);
@@ -207,11 +201,9 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteDeptById(Long deptId) {
-        // 检查是否有子部门
         if (hasChildDept(deptId)) {
             throw new BizException("存在子部门，不能删除");
         }
-        // 检查是否有用户
         if (hasUserInDept(deptId)) {
             throw new BizException("部门下存在用户，不能删除");
         }

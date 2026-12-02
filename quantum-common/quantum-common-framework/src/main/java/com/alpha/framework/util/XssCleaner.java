@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 /**
  * HTML 标签剥离工具（线性时间，输出不含可执行标签，不闭合的 {@code <} 原样保留）。
  * <p>
- * 全局入参剥离默认关闭（{@code security.xss-enabled=false}，D29）：主防线是前端输出转义与 CSP，
+ * 全局入参剥离默认关闭（{@code security.xss-enabled=false}）：主防线是前端输出转义与 CSP，
  * 全局剥离会改写正常文本（如 {@code List<String>}）。需要以 HTML 渲染的字段应在业务层显式调用本工具。
  */
 public final class XssCleaner {

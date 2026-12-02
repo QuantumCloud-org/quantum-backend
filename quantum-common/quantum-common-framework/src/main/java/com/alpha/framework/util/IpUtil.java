@@ -144,12 +144,10 @@ public class IpUtil {
             return UNKNOWN;
         }
 
-        // 内网 IP
         if (isInternalIp(ip)) {
             return INTERNAL_IP;
         }
 
-        // 搜索器未初始化
         if (searcher == null) {
             return UNKNOWN;
         }
@@ -179,16 +177,15 @@ public class IpUtil {
             return region;
         }
 
-        String country = parts[0];  // 国家
-        String province = parts[2]; // 省份
-        String city = parts[3];     // 城市
-        String isp = parts[4];      // 运营商
+        String country = parts[0];
+        String province = parts[2];
+        String city = parts[3];
+        String isp = parts[4];
 
         // 去除 "0" 占位符
         province = "0".equals(province) ? "" : province;
         city = "0".equals(city) ? "" : city;
 
-        // 国内地址
         if ("中国".equals(country)) {
             if (StringUtils.hasText(province) && StringUtils.hasText(city)) {
                 return province + " " + city;
@@ -197,7 +194,6 @@ public class IpUtil {
             }
         }
 
-        // 国外地址
         if (StringUtils.hasText(country) && !"0".equals(country)) {
             if (StringUtils.hasText(city) && !"0".equals(city)) {
                 return country + " " + city;
@@ -260,7 +256,6 @@ public class IpUtil {
             return false;
         }
 
-        // localhost
         if (LOCALHOST_IP.equals(ip) || LOCALHOST_IPV6.equals(ip) || "localhost".equalsIgnoreCase(ip)) {
             return true;
         }
@@ -269,7 +264,6 @@ public class IpUtil {
             return false;
         }
 
-        // 内网 IP 段判断
         String[] parts = ip.split("\\.");
         if (parts.length != 4) {
             return false;

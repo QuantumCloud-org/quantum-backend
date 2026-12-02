@@ -140,15 +140,12 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long insertUser(SysUser user, List<Long> roleIds) {
-        // 校验用户名
         if (!checkUsernameUnique(user.getUsername())) {
             throw new BizException("用户名已存在");
         }
-        // 校验手机号
         if (StringUtils.hasText(user.getPhone()) && !checkPhoneUnique(user.getPhone(), null)) {
             throw new BizException("手机号已存在");
         }
-        // 校验邮箱
         if (StringUtils.hasText(user.getEmail()) && !checkEmailUnique(user.getEmail(), null)) {
             throw new BizException("邮箱已存在");
         }
@@ -163,14 +160,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         assertDeptInDataScope(user.getDeptId());
         roleDelegation.checkAssignment(roleIds, user.getDeptId());
 
-        // 加密密码
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setPwdResetRequired(PWD_RESET_REQUIRED);
 
-        // 保存用户
         save(user);
 
-        // 保存用户角色关联
         if (!CollectionUtils.isEmpty(roleIds)) {
             userRoleMapper.batchInsert(user.getId(), roleIds);
         }
@@ -181,11 +175,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean updateUser(SysUser user, List<Long> roleIds) {
-        // 校验手机号
         if (StringUtils.hasText(user.getPhone()) && !checkPhoneUnique(user.getPhone(), user.getId())) {
             throw new BizException("手机号已存在");
         }
-        // 校验邮箱
         if (StringUtils.hasText(user.getEmail()) && !checkEmailUnique(user.getEmail(), user.getId())) {
             throw new BizException("邮箱已存在");
         }
@@ -218,13 +210,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             roleDelegation.checkAssignment(List.copyOf(userRoleMapper.selectRoleIdsByUserId(user.getId())), user.getDeptId());
         }
 
-        // 更新用户
         boolean updated = updateById(user);
         if (!updated) {
             throw new BizException(ResultCode.DATA_CONFLICT, "用户信息已变更，请刷新后重试");
         }
 
-        // 更新用户角色关联
         if (roleIds != null) {
             userRoleMapper.deleteByUserId(user.getId());
             if (!CollectionUtils.isEmpty(roleIds)) {
@@ -244,7 +234,6 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteUserByIds(List<Long> userIds) {
-        // 不能删除管理员
         if (userIds.contains(CommonConstants.SUPER_ADMIN_ID)) {
             throw new BizException("不能删除超级管理员");
         }
@@ -255,7 +244,6 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         listByIds(userIds).forEach(this::assertTargetUserWritable);
         userRoleMapper.deleteByUserIds(userIds);
 
-        // 逻辑删除用户
         boolean result = removeByIds(userIds);
         if (result) {
             eventPublisher.publishEvent(new ForceLogoutEvent(Set.copyOf(userIds)));
@@ -321,7 +309,6 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         if (!CommonConstants.STATUS_DISABLE.equals(status) && !CommonConstants.STATUS_NORMAL.equals(status)) {
             throw new BizException("状态值无效，仅支持0(禁用)和1(正常)");
         }
-        // 不能禁用管理员
         if (CommonConstants.SUPER_ADMIN_ID.equals(userId) && CommonConstants.STATUS_DISABLE.equals(status)) {
             throw new BizException("不能禁用超级管理员");
         }
@@ -676,7 +663,6 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             wrapper.and(SYS_USER.STATUS.eq(query.getStatus()));
         }
         if (query.getDeptId() != null) {
-            // 查询部门及子部门的用户
             Set<Long> deptIds = deptMapper.selectChildDeptIds(query.getDeptId());
             if (deptIds.isEmpty()) {
                 // 部门不存在或已删除；MyBatis-Flex 会把空集合渲染成非法的 IN ()
@@ -791,7 +777,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     private void applyVisibility(QueryWrapper query) {
         Long self = UserContext.getUserId();
-        // 无上下文时 applyDataScope 已 fail-closed，不再放出本人
+        // 无上下文时 applyDataScope 已 fail-closed，不放出本人
         boolean hasScopeContext = DataPermissionContext.get() != null;
         query.and(scope -> {
             // 受限范围下本人始终可见（CUSTOM 角色未必包含本人部门）

@@ -88,7 +88,7 @@ public enum ResultCode {
 
     /**
      * 根据 code 获取枚举
-     * 注意：改为 HTTP 标准后，会有多个枚举对应同一个 code（例如多个 400），
+     * 多个枚举可能对应同一个 code（例如多个 400），
      * 此方法只会返回第一个匹配项，建议仅用于根据 code 获取默认 message 场景。
      */
     public static ResultCode of(int code) {

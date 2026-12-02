@@ -93,7 +93,6 @@ public class DataScopeAspect {
             return;
         }
 
-        // ③ 管理员跳过数据权限
         if (UserContext.isAdmin()) {
             DataPermissionContext.DataPermission permission = new DataPermissionContext.DataPermission();
             permission.setUserId(userId);
@@ -102,7 +101,6 @@ public class DataScopeAspect {
             return;
         }
 
-        // 构建数据权限
         DataPermissionContext.DataPermission permission = buildPermission(userId, scope);
         DataPermissionContext.set(permission);
 
@@ -122,10 +120,8 @@ public class DataScopeAspect {
         permission.setUserField(scope.userField());
         permission.setTableAlias(scope.tableAlias());
 
-        // 确定数据权限类型
         DataScopeType scopeType = scope.type();
         if (scopeType == DataScopeType.DEFAULT) {
-            // 使用用户配置的数据权限
             Integer dataScope = UserContext.getDataScope();
             scopeType = DataScopeType.fromCode(dataScope);
         }

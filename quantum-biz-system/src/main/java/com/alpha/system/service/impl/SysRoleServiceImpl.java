@@ -120,26 +120,21 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     public Long insertRole(SysRole role, List<Long> menuIds, List<Long> deptIds) {
         validateDataScope(role.getDataScope());
         roleDelegation.checkDefinition(role, menuIds, deptIds);
-        // 检查名称唯一性
         if (!checkRoleNameUnique(role.getRoleName(), null)) {
             throw new BizException("角色名称已存在");
         }
-        // 检查标识唯一性
         if (!checkRoleKeyUnique(role.getRoleKey(), null)) {
             throw new BizException("角色标识已存在");
         }
 
         // 归属部门取创建人所在部门，不信任请求体
         role.setDeptId(UserContext.getDeptId());
-        // 保存角色
         save(role);
 
-        // 保存角色菜单关联
         if (!CollectionUtils.isEmpty(menuIds)) {
             roleMenuMapper.batchInsert(role.getId(), menuIds);
         }
 
-        // 保存角色部门关联（自定义数据权限）
         if (DataScopeType.fromCode(role.getDataScope()) == DataScopeType.CUSTOM && !CollectionUtils.isEmpty(deptIds)) {
             roleDeptMapper.batchInsert(role.getId(), deptIds);
         }
@@ -152,14 +147,11 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
     @Transactional(rollbackFor = Exception.class)
     public boolean updateRole(SysRole role, List<Long> menuIds, List<Long> deptIds) {
         validateDataScope(role.getDataScope());
-        // 检查是否为管理员角色
         checkRoleAllowed(role.getId());
 
-        // 检查名称唯一性
         if (!checkRoleNameUnique(role.getRoleName(), role.getId())) {
             throw new BizException("角色名称已存在");
         }
-        // 检查标识唯一性
         if (!checkRoleKeyUnique(role.getRoleKey(), role.getId())) {
             throw new BizException("角色标识已存在");
         }
@@ -181,7 +173,6 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
             throw new BizException(ResultCode.DATA_CONFLICT, "角色信息已变更，请刷新后重试");
         }
 
-        // 更新角色菜单关联
         if (menuIds != null) {
             roleMenuMapper.deleteByRoleId(role.getId());
             if (!CollectionUtils.isEmpty(menuIds)) {
@@ -189,7 +180,6 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
             }
         }
 
-        // 更新角色部门关联
         if (deptIds != null) {
             roleDeptMapper.deleteByRoleId(role.getId());
             if (DataScopeType.fromCode(oldRole.getDataScope()) == DataScopeType.CUSTOM && !CollectionUtils.isEmpty(deptIds)) {
@@ -197,7 +187,6 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
             }
         }
 
-        // 角色变更后刷新关联用户缓存
         refreshAssignedUsers(role.getId());
         return true;
     }
@@ -238,13 +227,11 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
             throw new BizException("数据权限更新失败，请刷新后重试");
         }
 
-        // 更新角色部门关联
         roleDeptMapper.deleteByRoleId(roleId);
         if (DataScopeType.fromCode(dataScope) == DataScopeType.CUSTOM && !CollectionUtils.isEmpty(deptIds)) {
             roleDeptMapper.batchInsert(roleId, deptIds);
         }
 
-        // 数据权限变更后刷新关联用户缓存
         refreshAssignedUsers(roleId);
         return true;
     }
@@ -271,9 +258,7 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
         }
 
         if (!roleIds.isEmpty()) {
-            // 删除角色菜单关联
             roleMenuMapper.deleteByRoleIds(roleIds);
-            // 删除角色部门关联
             roleDeptMapper.deleteByRoleIds(roleIds);
         }
 

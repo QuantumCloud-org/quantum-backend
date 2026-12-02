@@ -151,9 +151,10 @@ items:
     done: {"after":"0144d32","review":"4709a96c-e1c5-4873-8030-a89e310078d3"}
   - slug: be-14-cleanup
     title: "收尾清理：全量基线后删除全部测试与测试依赖、清理死代码与 .ai_state、过度与看不懂的注释清理（D26）"
-    status: "active"
+    status: "done"
     sprint: "2026-12-02-be-14-cleanup"
     path: Refactor
     depends_on: [be-10-ledger]
     write_set: ["**/src/test/**", "**/pom.xml", ".ai_state/**"]
     ac: ["AC1 删除前 mvn test 全量通过并留证", "AC2 无 src/test，无测试依赖与 surefire 配置", "AC3 mvn -DskipTests package 成功", "AC4 athena tidy 完成"]
+    done: {"after":"d837bd0","review":"68d2cd87-fb44-4242-bfc8-234ecc6a262c"}

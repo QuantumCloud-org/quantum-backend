@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "run": "68d2cd87-fb44-4242-bfc8-234ecc6a262c",
+  "scope": "implementation",
+  "base_commit": "e1dc15a",
+  "tree_sha": "2b11ff566e2fc7dd008ab7e7f10b591455a1bede",
+  "ignore": [],
+  "packet_sha": "7a73f95b5ea6ce82443149b932774108ce98aa09da6ff6344e80d71c6acf54ba",
+  "ac_sha": "74261d5622bd313e714b564479d6492439cb41f7ba6d44793a75556a2b2a0674",
+  "output_sha": "9b31ecff728cce3c611eba43c1c5dba798ce1ade57eaa4ce4a5db26d350bb486",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "quantum-biz-system/src/main/java/com/alpha/system/security/RoleDelegationPolicy.java:56",
+      "text": "角色分配不按数据范围限制（D-004 记债）",
+      "tag": "guard-scope"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-02T08:16:24.825Z"
+}

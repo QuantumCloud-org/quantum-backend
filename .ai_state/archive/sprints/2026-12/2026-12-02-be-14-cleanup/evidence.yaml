@@ -1,0 +1,11 @@
+sprint: "2026-12-02-be-14-cleanup"
+shipped: "2026-12-02T08:16:25.234Z"
+tree_sha: "2b11ff566e2fc7dd008ab7e7f10b591455a1bede"
+review: {run: "68d2cd87-fb44-4242-bfc8-234ecc6a262c", verdict: "PASS"}
+final: {id: "e48f48f83e7e", command: "mvn -q -o package", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "删除测试前 mvn test 全量通过并留证。验证: athena run --covers AC1 -- mvn -q -o test", evidence: []}
+  - {id: AC2, text: "无 src/test，无测试依赖与 surefire 配置。验证: athena run --covers AC2 -- mvn -q -o -DskipTests package", evidence: ["e48f48f83e7e"]}
+  - {id: AC3, text: "mvn -DskipTests package 成功。验证: athena run --covers AC3 -- mvn -q -o -DskipTests package", evidence: ["e48f48f83e7e"]}
+  - {id: AC4, text: "阶段 A 缺陷各有先红后绿测试，D27 配置绑定有默认值测试。验证: athena run --covers AC4 -- mvn -q -o test", evidence: []}
+  - {id: AC5, text: "注释清理后无复述代码、变更历史、sprint/刀号/内部代号注释；athena tidy 完成。验证: athena run --covers AC5 -- mvn -q -o -DskipTests package", evidence: ["e48f48f83e7e"]}

@@ -30,7 +30,6 @@ import java.util.List;
  */
 @Tag(name = "字典管理")
 @RestController
-@Validated
 @RequestMapping("/system/dict")
 @RequiredArgsConstructor
 public class SysDictController {

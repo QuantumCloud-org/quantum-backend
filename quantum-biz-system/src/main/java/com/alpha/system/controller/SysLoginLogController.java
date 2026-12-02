@@ -24,7 +24,6 @@ import java.util.List;
  */
 @Tag(name = "登录日志")
 @RestController
-@Validated
 @RequestMapping("/monitor/login/log")
 @RequiredArgsConstructor
 public class SysLoginLogController {

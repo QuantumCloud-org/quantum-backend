@@ -49,7 +49,6 @@ import java.util.stream.Collectors;
 @Slf4j
 @Tag(name = "用户管理")
 @RestController
-@Validated
 @RequestMapping("/system/user")
 @RequiredArgsConstructor
 public class SysUserController {

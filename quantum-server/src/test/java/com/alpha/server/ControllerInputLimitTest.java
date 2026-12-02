@@ -4,7 +4,6 @@ import jakarta.validation.constraints.Size;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.core.type.filter.AnnotationTypeFilter;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -16,7 +15,7 @@ import java.util.Collection;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 批量删除类接口的 id 列表是用户输入边界：上限 500，且所在控制器开启方法校验（违规走 400 而非 500）。
+ * 批量删除类接口的 id 列表是用户输入边界：上限 500（Spring MVC 内置方法校验，违规由全局异常处理映射为 400）。
  */
 class ControllerInputLimitTest {
 
@@ -27,6 +26,10 @@ class ControllerInputLimitTest {
         var checked = new ArrayList<String>();
         for (var candidate : scanner.findCandidateComponents("com.alpha")) {
             Class<?> controller = Class.forName(candidate.getBeanClassName());
+            if (controller.isMemberClass()) {
+                // 测试里内嵌的示例控制器
+                continue;
+            }
             for (Method method : controller.getDeclaredMethods()) {
                 if (!method.isAnnotationPresent(DeleteMapping.class)) {
                     continue;
@@ -39,7 +42,6 @@ class ControllerInputLimitTest {
                     Size size = parameter.getAnnotation(Size.class);
                     assertThat(size).as(name + " 缺少 @Size").isNotNull();
                     assertThat(size.max()).as(name).isEqualTo(500);
-                    assertThat(controller.isAnnotationPresent(Validated.class)).as(name + " 所在控制器缺少 @Validated").isTrue();
                     checked.add(name);
                 }
             }

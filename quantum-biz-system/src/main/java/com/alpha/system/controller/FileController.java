@@ -39,7 +39,6 @@ import java.util.List;
 @Slf4j
 @Tag(name = "文件管理")
 @RestController
-@Validated
 @RequestMapping("/system/file")
 @RequiredArgsConstructor
 public class FileController {

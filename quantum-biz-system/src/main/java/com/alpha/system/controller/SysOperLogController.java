@@ -24,7 +24,6 @@ import java.util.List;
  */
 @Tag(name = "操作日志")
 @RestController
-@Validated
 @RequestMapping("/monitor/operlog")
 @RequiredArgsConstructor
 public class SysOperLogController {

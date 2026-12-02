@@ -30,7 +30,6 @@ import java.util.Set;
  */
 @Tag(name = "角色管理")
 @RestController
-@Validated
 @RequestMapping("/system/role")
 @RequiredArgsConstructor
 public class SysRoleController {

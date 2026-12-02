@@ -2,11 +2,12 @@ package com.alpha.logging.aspect;
 
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
+import com.alpha.framework.exception.BizException;
 import com.alpha.framework.util.JsonUtil;
 import com.alpha.logging.annotation.SystemLog;
 import com.alpha.logging.event.OperLogEvent;
 import com.alpha.logging.properties.OperLogProperties;
-import org.aspectj.lang.JoinPoint;
+import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -31,13 +33,13 @@ class LogAspectTest {
     }
 
     @Test
-    void recordsTheOperatorsDeptOnTheRequestThread() throws Exception {
+    void recordsTheOperatorsDeptOnTheRequestThread() throws Throwable {
         var events = new ArrayList<Object>();
         var aspect = new LogAspect(new JsonUtil(JsonMapper.builder().build()), events::add, new OperLogProperties());
         aspect.initSensitiveAwareMapper();
         UserContext.setUser(new LoginUser().setUserId(9L).setUsername("alice").setDeptId(10L));
 
-        aspect.afterReturning(point(new String[0], new Object[0]), systemLog(), null);
+        aspect.around(point(new String[0], new Object[0], null), systemLog());
         UserContext.clear();
 
         var entry = ((OperLogEvent) events.getFirst()).getOperLog();
@@ -47,7 +49,7 @@ class LogAspectTest {
     }
 
     @Test
-    void masksSensitiveArgumentNamesAndValuesThatCouldNotBeSanitized() throws Exception {
+    void masksSensitiveArgumentNamesAndValuesThatCouldNotBeSanitized() throws Throwable {
         var mapper = spy(JsonMapper.builder().build());
         var events = new ArrayList<Object>();
         var aspect = new LogAspect(new JsonUtil(mapper), events::add, new OperLogProperties());
@@ -55,8 +57,8 @@ class LogAspectTest {
         var arg = Map.of("password", "synthetic-password");
         doThrow(new IllegalArgumentException("cannot convert")).when(mapper).valueToTree(arg);
 
-        aspect.afterReturning(point(new String[]{"accessToken", "body"},
-                new Object[]{"synthetic-token", arg}), systemLog(), null);
+        aspect.around(point(new String[]{"accessToken", "body"},
+                new Object[]{"synthetic-token", arg}, null), systemLog());
 
         var entry = ((OperLogEvent) events.getFirst()).getOperLog();
         assertThat(entry.getOperParam())
@@ -65,7 +67,7 @@ class LogAspectTest {
     }
 
     @Test
-    void omitsResponseWhenFilteredSerializationFails() throws Exception {
+    void omitsResponseWhenFilteredSerializationFails() throws Throwable {
         var events = new ArrayList<Object>();
         var aspect = new LogAspect(new JsonUtil(JsonMapper.builder().build()), events::add, new OperLogProperties());
         aspect.initSensitiveAwareMapper();
@@ -74,20 +76,55 @@ class LogAspectTest {
         when(filteredMapper.writeValueAsString(result)).thenThrow(new IllegalArgumentException("cannot serialize"));
         ReflectionTestUtils.setField(aspect, "sensitiveAwareMapper", filteredMapper);
 
-        aspect.afterReturning(point(new String[0], new Object[0]), systemLog(), result);
+        aspect.around(point(new String[0], new Object[0], result), systemLog());
 
         var entry = ((OperLogEvent) events.getFirst()).getOperLog();
         assertThat(entry.getJsonResult()).isNull();
     }
 
-    private JoinPoint point(String[] parameterNames, Object[] arguments) {
+    @Test
+    void measuresCostTimeWithinTheAdviceAndReturnsTheResult() throws Throwable {
+        var events = new ArrayList<Object>();
+        var aspect = new LogAspect(new JsonUtil(JsonMapper.builder().build()), events::add, new OperLogProperties());
+        aspect.initSensitiveAwareMapper();
+        var point = point(new String[0], new Object[0], null);
+        when(point.proceed()).thenAnswer(call -> {
+            Thread.sleep(20);
+            return "done";
+        });
+
+        assertThat(aspect.around(point, systemLog())).isEqualTo("done");
+
+        var entry = ((OperLogEvent) events.getFirst()).getOperLog();
+        assertThat(entry.getCostTime()).isGreaterThanOrEqualTo(20L);
+        assertThat(entry.getStatus()).isZero();
+    }
+
+    @Test
+    void recordsAFailedOperationAndRethrows() throws Throwable {
+        var events = new ArrayList<Object>();
+        var aspect = new LogAspect(new JsonUtil(JsonMapper.builder().build()), events::add, new OperLogProperties());
+        aspect.initSensitiveAwareMapper();
+        var point = point(new String[0], new Object[0], null);
+        var failure = new BizException("用户不存在");
+        when(point.proceed()).thenThrow(failure);
+
+        assertThatThrownBy(() -> aspect.around(point, systemLog())).isSameAs(failure);
+
+        var entry = ((OperLogEvent) events.getFirst()).getOperLog();
+        assertThat(entry.getStatus()).isEqualTo(1);
+        assertThat(entry.getErrorMsg()).isEqualTo("用户不存在");
+    }
+
+    private ProceedingJoinPoint point(String[] parameterNames, Object[] arguments, Object result) throws Throwable {
         var signature = mock(MethodSignature.class);
         when(signature.getName()).thenReturn("operation");
         when(signature.getParameterNames()).thenReturn(parameterNames);
-        var point = mock(JoinPoint.class);
+        var point = mock(ProceedingJoinPoint.class);
         when(point.getSignature()).thenReturn(signature);
         when(point.getArgs()).thenReturn(arguments);
         when(point.getTarget()).thenReturn(this);
+        when(point.proceed()).thenReturn(result);
         return point;
     }
 

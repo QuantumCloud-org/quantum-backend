@@ -15,10 +15,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
-import org.aspectj.lang.annotation.AfterReturning;
-import org.aspectj.lang.annotation.AfterThrowing;
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.annotation.Order;
@@ -57,7 +56,6 @@ public class LogAspect {
     private static final String SENSITIVE_FILTER_ID = "sensitiveFilter";
     private static final String PROTECTED_VALUE = "[PROTECTED]";
     private static final int MAX_PARAM_LENGTH = 2000;
-    private static final ThreadLocal<Long> START_TIME = new ThreadLocal<>();
 
     private final JsonUtil jsonUtil;
     private final ApplicationEventPublisher eventPublisher;
@@ -72,39 +70,36 @@ public class LogAspect {
         this.sensitiveAwareMapper = createSensitiveAwareMapper();
     }
 
-    @Before("@annotation(systemLog)")
-    public void before(JoinPoint point, SystemLog systemLog) {
-        START_TIME.set(System.currentTimeMillis());
-    }
-
-    @AfterReturning(pointcut = "@annotation(systemLog)", returning = "result")
-    public void afterReturning(JoinPoint point, SystemLog systemLog, Object result) {
-        publishLogEvent(point, systemLog, null, result);
-    }
-
-    @AfterThrowing(pointcut = "@annotation(systemLog)", throwing = "e")
-    public void afterThrowing(JoinPoint point, SystemLog systemLog, Exception e) {
-        publishLogEvent(point, systemLog, e, null);
+    @Around("@annotation(systemLog)")
+    public Object around(ProceedingJoinPoint point, SystemLog systemLog) throws Throwable {
+        long startTime = System.currentTimeMillis();
+        Object result;
+        try {
+            result = point.proceed();
+        } catch (Exception e) {
+            publishLogEvent(point, systemLog, e, null, startTime);
+            throw e;
+        }
+        publishLogEvent(point, systemLog, null, result, startTime);
+        return result;
     }
 
     /**
      * 构建日志并发布事件
      */
-    private void publishLogEvent(JoinPoint point, SystemLog systemLog, Exception e, Object result) {
+    private void publishLogEvent(JoinPoint point, SystemLog systemLog, Exception e, Object result, long startTime) {
         try {
-            SysOperLog operLog = buildOperLog(point, systemLog, e, result);
+            SysOperLog operLog = buildOperLog(point, systemLog, e, result, startTime);
             eventPublisher.publishEvent(new OperLogEvent(operLog));
         } catch (Exception ex) {
             log.error("操作日志构建失败", ex);
-        } finally {
-            START_TIME.remove();
         }
     }
 
     /**
      * 构建操作日志实体
      */
-    private SysOperLog buildOperLog(JoinPoint point, SystemLog systemLog, Exception e, Object result) {
+    private SysOperLog buildOperLog(JoinPoint point, SystemLog systemLog, Exception e, Object result, long startTime) {
         SysOperLog operLog = new SysOperLog();
 
         // 基本信息
@@ -112,7 +107,7 @@ public class LogAspect {
         operLog.setBusinessType(systemLog.businessType().getCode());
         operLog.setOperatorType(systemLog.operatorType().getCode());
         operLog.setOperTime(LocalDateTime.now());
-        operLog.setCostTime(calculateCostTime());
+        operLog.setCostTime(System.currentTimeMillis() - startTime);
 
         // 方法信息
         setMethodInfo(operLog, point);
@@ -144,11 +139,6 @@ public class LogAspect {
         }
 
         return operLog;
-    }
-
-    private long calculateCostTime() {
-        Long startTime = START_TIME.get();
-        return startTime != null ? System.currentTimeMillis() - startTime : 0;
     }
 
     private void setMethodInfo(SysOperLog operLog, JoinPoint point) {

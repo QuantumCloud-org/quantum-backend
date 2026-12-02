@@ -176,6 +176,12 @@ class ConfigBindingContractTest {
         }
     }
 
+    /** 请求线程走虚拟线程；审计等异步任务仍由有界平台线程池承载（AsyncConfig）。 */
+    @Test
+    void requestsRunOnVirtualThreads() throws IOException {
+        assertThat(baseline().bind("spring.threads.virtual.enabled", Boolean.class).orElse(false)).isTrue();
+    }
+
     /** 只加载基线 application.yml；占位符只在其自身内解析，取默认值而不受本机环境变量影响。 */
     private static Binder baseline() throws IOException {
         List<PropertySource<?>> sources = new YamlPropertySourceLoader().load("application.yml", new ClassPathResource("application.yml"));

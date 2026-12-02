@@ -23,6 +23,10 @@ spring:
     active: dev
   lifecycle:
     timeout-per-shutdown-phase: 30s
+  # 请求线程用虚拟线程（启用后 Tomcat 不再使用 server.tomcat.threads.*）；审计异步任务仍走 AsyncConfig 的有界平台线程池以保留背压
+  threads:
+    virtual:
+      enabled: true
   # multipart 必须挂在 spring.servlet 下，挂在 server.servlet 下不会生效（默认 1MB 会拦掉上传）
   servlet:
     multipart:

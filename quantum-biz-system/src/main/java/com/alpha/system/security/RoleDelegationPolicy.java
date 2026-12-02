@@ -6,8 +6,11 @@ import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
 import com.alpha.orm.enums.DataScopeType;
+import com.alpha.system.domain.DeptDescendant;
+import com.alpha.system.domain.RolePermission;
 import com.alpha.system.domain.SysMenu;
 import com.alpha.system.domain.SysRole;
+import com.alpha.system.domain.SysRoleDept;
 import com.alpha.system.mapper.SysDeptMapper;
 import com.alpha.system.mapper.SysMenuMapper;
 import com.alpha.system.mapper.SysRoleMapper;
@@ -17,7 +20,11 @@ import org.springframework.stereotype.Component;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -31,29 +38,74 @@ public class RoleDelegationPolicy {
         if (roleIds == null || roleIds.isEmpty()) {
             return;
         }
-        LoginUser actor = actor();
-        if (actor.isAdmin()) {
-            return;
+        prepareAssignments(roleIds, targetDepartment == null ? List.of() : List.of(targetDepartment))
+                .check(roleIds, targetDepartment);
+    }
+
+    /**
+     * 一次性加载一批委派校验所需的角色、权限、自定义部门与目标部门子树，
+     * 之后逐行 {@link Assignments#check} 只在内存判断；查询次数与行数、角色数无关。
+     * 未登录或超管时不查询，未登录的错误仍在逐行 check 时抛出。
+     */
+    public Assignments prepareAssignments(Collection<Long> roleIds, Collection<Long> targetDepartments) {
+        LoginUser actor = UserContext.getUser();
+        var ids = roleIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        if (actor == null || actor.isAdmin() || ids.isEmpty()) {
+            return new Assignments(Map.of(), Map.of(), Map.of(), Map.of());
         }
-        var ids = new HashSet<>(roleIds);
-        if (ids.contains(null)) {
-            throw denied();
-        }
-        var assignedRoles = roles.selectListByIds(ids);
-        if (assignedRoles.size() != ids.size()) {
-            throw denied();
-        }
-        checkPermissions(actor, roles.selectDelegatedPermissions(ids));
-        for (SysRole role : assignedRoles) {
-            checkRole(actor, role);
-            switch (DataScopeType.fromCode(role.getDataScope())) {
-                case DEPT -> checkDepartment(actor, targetDepartment);
-                case DEPT_AND_CHILD -> {
-                    checkDepartment(actor, targetDepartment);
-                    departments.selectChildDeptIds(targetDepartment).forEach(id -> checkDepartment(actor, id));
+        Map<Long, SysRole> loaded = roles.selectListByIds(ids).stream()
+                .collect(Collectors.toMap(SysRole::getId, Function.identity()));
+        Map<Long, Set<String>> permissions = roles.selectRolePermissions(ids).stream()
+                .collect(Collectors.groupingBy(RolePermission::getRoleId, Collectors.mapping(RolePermission::getPerms, Collectors.toSet())));
+        var custom = idsWithScope(loaded, DataScopeType.CUSTOM);
+        Map<Long, Set<Long>> customDepartments = custom.isEmpty() ? Map.of() : departments.selectRoleDepts(custom).stream()
+                .collect(Collectors.groupingBy(SysRoleDept::getRoleId, Collectors.mapping(SysRoleDept::getDeptId, Collectors.toSet())));
+        var targets = targetDepartments.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        boolean needsTree = !idsWithScope(loaded, DataScopeType.DEPT_AND_CHILD).isEmpty() && !targets.isEmpty();
+        Map<Long, Set<Long>> subtrees = needsTree ? departments.selectDescendants(targets).stream()
+                .collect(Collectors.groupingBy(DeptDescendant::getAncestorId, Collectors.mapping(DeptDescendant::getDeptId, Collectors.toSet())))
+                : Map.of();
+        return new Assignments(loaded, permissions, customDepartments, subtrees);
+    }
+
+    private static Set<Long> idsWithScope(Map<Long, SysRole> loaded, DataScopeType scope) {
+        return loaded.values().stream()
+                .filter(role -> DataScopeType.fromCode(role.getDataScope()) == scope)
+                .map(SysRole::getId)
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * 预加载后的委派校验；与逐次查询版本判定一致。
+     */
+    public record Assignments(Map<Long, SysRole> roles, Map<Long, Set<String>> permissions,
+                              Map<Long, Set<Long>> customDepartments, Map<Long, Set<Long>> subtrees) {
+
+        public void check(List<Long> roleIds, Long targetDepartment) {
+            if (roleIds == null || roleIds.isEmpty()) {
+                return;
+            }
+            LoginUser actor = actor();
+            if (actor.isAdmin()) {
+                return;
+            }
+            var ids = new HashSet<>(roleIds);
+            if (ids.contains(null) || !roles.keySet().containsAll(ids)) {
+                throw denied();
+            }
+            ids.forEach(id -> checkPermissions(actor, permissions.getOrDefault(id, Set.of())));
+            for (Long id : ids) {
+                SysRole role = roles.get(id);
+                checkRole(actor, role);
+                switch (DataScopeType.fromCode(role.getDataScope())) {
+                    case DEPT -> checkDepartment(actor, targetDepartment);
+                    case DEPT_AND_CHILD -> {
+                        checkDepartment(actor, targetDepartment);
+                        subtrees.getOrDefault(targetDepartment, Set.of()).forEach(dept -> checkDepartment(actor, dept));
+                    }
+                    case CUSTOM -> customDepartments.getOrDefault(id, Set.of()).forEach(dept -> checkDepartment(actor, dept));
+                    default -> { }
                 }
-                case CUSTOM -> departments.selectDeptIdsByRoleId(role.getId()).forEach(id -> checkDepartment(actor, id));
-                default -> { }
             }
         }
     }

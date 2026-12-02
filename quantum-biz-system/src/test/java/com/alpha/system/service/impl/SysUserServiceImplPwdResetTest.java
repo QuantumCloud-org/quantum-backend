@@ -23,6 +23,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -40,10 +42,12 @@ class SysUserServiceImplPwdResetTest {
     @BeforeEach
     void setUp() {
         PasswordEncoder encoder = mock(PasswordEncoder.class);
+        RoleDelegationPolicy delegation = mock(RoleDelegationPolicy.class);
+        when(delegation.prepareAssignments(any(), any())).thenReturn(mock(RoleDelegationPolicy.Assignments.class));
         when(encoder.encode(any())).thenReturn("{bcrypt}encoded");
         service = spy(new SysUserServiceImpl(userMapper, mock(SysDeptMapper.class), mock(SysUserRoleMapper.class),
                 encoder, new SecurityProperties(), mock(ApplicationEventPublisher.class),
-                Validation.buildDefaultValidatorFactory().getValidator(), mock(RoleDelegationPolicy.class),
+                Validation.buildDefaultValidatorFactory().getValidator(), delegation,
                 mock(LoginFailureLimiter.class)));
         UserContext.setUser(new LoginUser().setUserId(1L).setUsername("admin"));
     }
@@ -83,7 +87,7 @@ class SysUserServiceImplPwdResetTest {
 
     @Test
     void importedUserMustChangeTheInitialPassword() {
-        doReturn(true).when(service).save(any(SysUser.class));
+        doReturn(true).when(service).saveBatch(anyCollection(), anyInt());
         var row = new UserImportRequest();
         row.setUsername("carol");
         row.setNickname("carol");
@@ -96,7 +100,10 @@ class SysUserServiceImplPwdResetTest {
 
         service.importUsers(List.of(new ReadRow<>(2, row, null)), false);
 
-        assertThat(saved().getPwdResetRequired()).isEqualTo(1);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<java.util.Collection<SysUser>> captor = ArgumentCaptor.forClass(java.util.Collection.class);
+        verify(service).saveBatch(captor.capture(), anyInt());
+        assertThat(captor.getValue()).singleElement().satisfies(user -> assertThat(user.getPwdResetRequired()).isEqualTo(1));
     }
 
     private SysUser saved() {

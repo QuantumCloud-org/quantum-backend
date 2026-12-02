@@ -1,6 +1,7 @@
 package com.alpha.system.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alpha.file.util.ExcelUtil.ReadRow;
 import com.alpha.framework.constant.CommonConstants;
@@ -17,6 +18,7 @@ import com.alpha.security.config.SecurityProperties;
 import com.alpha.security.util.BcryptPasswords;
 import com.alpha.system.domain.SysDept;
 import com.alpha.system.domain.SysUser;
+import com.alpha.system.domain.SysUserRole;
 import com.alpha.system.dto.request.UserImportRequest;
 import com.alpha.system.dto.response.ImportRowResult;
 import com.alpha.system.security.UserImportException;
@@ -29,6 +31,8 @@ import com.alpha.system.security.LoginFailureLimiter;
 import com.alpha.system.security.RoleDelegationPolicy;
 import com.alpha.system.security.UserCacheRefreshEvent;
 import com.alpha.system.service.ISysUserService;
+import com.mybatisflex.core.keygen.KeyGeneratorFactory;
+import com.mybatisflex.core.keygen.KeyGenerators;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
@@ -43,6 +47,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +69,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     /** 管理员代设的密码只作临时凭据，用户首次登录后必须自行修改。 */
     private static final int PWD_RESET_REQUIRED = 1;
+
+    /** 导入批量写入的分片大小，控制单条语句的绑定参数个数 */
+    private static final int IMPORT_BATCH_SIZE = 500;
 
     private final SysUserMapper userMapper;
     private final SysDeptMapper deptMapper;
@@ -362,13 +370,15 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             throw new BizException("导入最多 " + MAX_IMPORT_ROWS + " 行");
         }
         validateImportRows(rows);
-        var lookup = loadImportLookup(rows.stream().map(ReadRow::data).toList());
+        var inputs = rows.stream().map(ReadRow::data).toList();
+        var lookup = loadImportLookup(inputs);
+        var batch = prepareImportBatch(inputs, lookup);
         var successes = new ArrayList<ImportRowResult>();
         var errors = new ArrayList<ImportRowResult>();
         for (var row : rows) {
             var input = row.data();
             try {
-                String outcome = importRow(input, updateSupport, lookup);
+                String outcome = importRow(input, updateSupport, lookup, batch);
                 successes.add(new ImportRowResult(row.number(), input.getUsername(), true, outcome));
             } catch (BizException e) {
                 errors.add(new ImportRowResult(row.number(), input.getUsername(), false, e.getMessage()));
@@ -377,10 +387,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         if (!errors.isEmpty()) {
             throw new UserImportException(errors);
         }
+        insertImportedUsers(batch);
         return successes;
     }
 
-    private String importRow(UserImportRequest input, boolean updateSupport, ImportLookup lookup) {
+    private String importRow(UserImportRequest input, boolean updateSupport, ImportLookup lookup, ImportBatch batch) {
         var old = lookup.users().get(input.getUsername());
         if (old != null && !updateSupport) {
             throw new BizException("用户名已存在");
@@ -401,9 +412,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
                 throw new BizException("请至少选择一个角色");
             }
             row.setPassword(securityProperties.getInitPassword());
-            saveNewUser(row, input.getRoleIds());
+            stageNewUser(row, input.getRoleIds(), batch);
         } else {
-            updateImportedUser(row, old, input.getRoleIds());
+            updateImportedUser(row, old, input.getRoleIds(), batch);
             lookup.phones().remove(old.getPhone(), oldId);
             lookup.emails().remove(old.getEmail(), oldId);
         }
@@ -413,7 +424,32 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         return old == null ? "导入成功" : "更新成功";
     }
 
-    private void updateImportedUser(SysUser row, SysUser old, List<Long> roleIds) {
+    /**
+     * 与 saveNewUser 相同的校验顺序，但只登记到批次：主键预生成，供角色关联与后续行查重使用，
+     * 写库推迟到全部行通过后批量执行（任一行失败整批回滚，本就不会落库）。
+     */
+    private void stageNewUser(SysUser user, List<Long> roleIds, ImportBatch batch) {
+        validatePassword(user.getPassword());
+        assertDeptInDataScope(user.getDeptId());
+        batch.delegation().check(roleIds, user.getDeptId());
+        user.setPassword(batch.encodedInitPassword());
+        user.setPwdResetRequired(PWD_RESET_REQUIRED);
+        user.setId((Long) KeyGeneratorFactory.getKeyGenerator(KeyGenerators.snowFlakeId).generate(user, "id"));
+        batch.users().add(user);
+        roleIds.forEach(roleId -> batch.links().add(new SysUserRole().setUserId(user.getId()).setRoleId(roleId)));
+    }
+
+    private void insertImportedUsers(ImportBatch batch) {
+        if (batch.users().isEmpty()) {
+            return;
+        }
+        // 走 JDBC batch（驱动 reWriteBatchedInserts 合并为多值 INSERT），返回计数可能是 SUCCESS_NO_INFO(-2)，
+        // Flex 的 SqlUtil.toBool 已按成功处理；主键已预生成，不依赖回填
+        saveBatch(batch.users(), IMPORT_BATCH_SIZE);
+        ListUtil.partition(batch.links(), IMPORT_BATCH_SIZE).forEach(userRoleMapper::insertLinks);
+    }
+
+    private void updateImportedUser(SysUser row, SysUser old, List<Long> roleIds, ImportBatch batch) {
         assertTargetUserWritable(old);
         row.setId(old.getId());
         row.setVersion(old.getVersion());
@@ -422,9 +458,9 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             assertDeptInDataScope(row.getDeptId());
         }
         if (roleIds != null) {
-            roleDelegation.checkAssignment(roleIds, row.getDeptId());
+            batch.delegation().check(roleIds, row.getDeptId());
         } else if (newDept) {
-            roleDelegation.checkAssignment(List.copyOf(userRoleMapper.selectRoleIdsByUserId(old.getId())), row.getDeptId());
+            batch.delegation().check(batch.existingRoles().getOrDefault(old.getId(), List.of()), row.getDeptId());
         }
         if (!updateById(row)) {
             throw new BizException(ResultCode.DATA_CONFLICT, "用户信息已变更，请刷新后重试");
@@ -478,6 +514,58 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     }
 
     private record ImportLookup(Map<String, SysUser> users, Map<String, Long> phones, Map<String, Long> emails) {
+    }
+
+    /**
+     * 一次预加载整批导入的委派校验数据与已有用户的角色，逐行校验只在内存完成。
+     */
+    private ImportBatch prepareImportBatch(List<UserImportRequest> rows, ImportLookup lookup) {
+        var existingIds = rows.stream().map(row -> lookup.users().get(row.getUsername()))
+                .filter(Objects::nonNull).map(SysUser::getId).distinct().toList();
+        Map<Long, List<Long>> existingRoles = existingIds.isEmpty() ? Map.of() : userRoleMapper.selectByUserIds(existingIds).stream()
+                .collect(Collectors.groupingBy(SysUserRole::getUserId, Collectors.mapping(SysUserRole::getRoleId, Collectors.toList())));
+        var roleIds = new HashSet<Long>();
+        rows.stream().map(UserImportRequest::getRoleIds).filter(Objects::nonNull).forEach(roleIds::addAll);
+        existingRoles.values().forEach(roleIds::addAll);
+        var departments = rows.stream().map(UserImportRequest::getDeptId).filter(Objects::nonNull).collect(Collectors.toSet());
+        return new ImportBatch(roleDelegation.prepareAssignments(roleIds, departments), existingRoles);
+    }
+
+    private final class ImportBatch {
+        private final RoleDelegationPolicy.Assignments delegation;
+        private final Map<Long, List<Long>> existingRoles;
+        private final List<SysUser> users = new ArrayList<>();
+        private final List<SysUserRole> links = new ArrayList<>();
+        private String encodedInitPassword;
+
+        private ImportBatch(RoleDelegationPolicy.Assignments delegation, Map<Long, List<Long>> existingRoles) {
+            this.delegation = delegation;
+            this.existingRoles = existingRoles;
+        }
+
+        RoleDelegationPolicy.Assignments delegation() {
+            return delegation;
+        }
+
+        Map<Long, List<Long>> existingRoles() {
+            return existingRoles;
+        }
+
+        List<SysUser> users() {
+            return users;
+        }
+
+        List<SysUserRole> links() {
+            return links;
+        }
+
+        /** 所有新用户共用同一初始密码，BCrypt 只算一次 */
+        String encodedInitPassword() {
+            if (encodedInitPassword == null) {
+                encodedInitPassword = passwordEncoder.encode(securityProperties.getInitPassword());
+            }
+            return encodedInitPassword;
+        }
     }
 
     private void validateImportRows(List<ReadRow<UserImportRequest>> rows) {

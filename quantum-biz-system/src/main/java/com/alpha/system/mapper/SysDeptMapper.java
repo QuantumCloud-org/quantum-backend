@@ -1,10 +1,13 @@
 package com.alpha.system.mapper;
 
+import com.alpha.system.domain.DeptDescendant;
 import com.alpha.system.domain.SysDept;
+import com.alpha.system.domain.SysRoleDept;
 import com.mybatisflex.core.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 
@@ -28,6 +31,16 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
      * 根据多个角色ID批量查询关联的部门ID
      */
     Set<Long> selectDeptIdsByRoleIds(@Param("roleIds") List<Long> roleIds);
+
+    /**
+     * 批量查询角色与自定义数据权限部门的关联
+     */
+    List<SysRoleDept> selectRoleDepts(@Param("roleIds") Collection<Long> roleIds);
+
+    /**
+     * 批量查询多个部门各自的子树（含自身），一条递归 CTE
+     */
+    List<DeptDescendant> selectDescendants(@Param("deptIds") Collection<Long> deptIds);
 
     /**
      * 检查部门名称是否存在

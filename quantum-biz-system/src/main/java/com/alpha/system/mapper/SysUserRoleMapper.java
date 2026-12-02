@@ -42,6 +42,19 @@ public interface SysUserRoleMapper extends BaseMapper<SysUserRole> {
     int batchInsert(@Param("userId") Long userId, @Param("roleIds") List<Long> roleIds);
 
     /**
+     * 多用户的角色关联一次写入（导入用），调用方负责分片控制参数个数
+     */
+    @Insert("""
+            <script>
+            INSERT INTO sys_user_role (user_id, role_id) VALUES
+            <foreach collection="links" item="link" separator=",">
+                (#{link.userId}, #{link.roleId})
+            </foreach>
+            </script>
+            """)
+    int insertLinks(@Param("links") List<SysUserRole> links);
+
+    /**
      * 根据角色ID查询关联的用户ID集合
      */
     @Select("""

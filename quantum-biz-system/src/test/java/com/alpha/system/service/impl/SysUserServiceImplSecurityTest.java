@@ -168,8 +168,8 @@ class SysUserServiceImplSecurityTest {
                 .isInstanceOf(BizException.class)
                 .hasMessageContaining("手机号格式不正确");
 
-        verify(service, never()).save(any(SysUser.class));
-        verify(userRoleMapper, never()).batchInsert(any(), any());
+        verify(service, never()).saveBatch(org.mockito.ArgumentMatchers.anyCollection(), org.mockito.ArgumentMatchers.anyInt());
+        verify(userRoleMapper, never()).insertLinks(any());
     }
 
     @Test
@@ -180,16 +180,15 @@ class SysUserServiceImplSecurityTest {
         when(userMapper.checkUsernameExists("alice")).thenReturn(0);
         when(userMapper.checkPhoneExists("13800000002", 0L)).thenReturn(0);
         when(userMapper.checkEmailExists("alice@example.com", 0L)).thenReturn(0);
-        doAnswer(invocation -> {
-            SysUser user = invocation.getArgument(0);
-            user.setId(20L);
-            return true;
-        }).when(service).save(any(SysUser.class));
+        doReturn(true).when(service).saveBatch(org.mockito.ArgumentMatchers.anyCollection(), org.mockito.ArgumentMatchers.anyInt());
+        var links = org.mockito.ArgumentCaptor.forClass(List.class);
         UserContext.setUser(operator());
 
         service.importUsers(importRows(importRequest("alice", "13800000002", "alice@example.com", 10L, List.of(2L, 3L))), false);
 
-        verify(userRoleMapper).batchInsert(20L, List.of(2L, 3L));
+        verify(userRoleMapper).insertLinks(links.capture());
+        assertThat(links.getValue()).extracting("roleId").containsExactly(2L, 3L);
+        verify(userRoleMapper, never()).batchInsert(any(), any());
     }
 
     @Test
@@ -238,6 +237,8 @@ class SysUserServiceImplSecurityTest {
     private SysUserServiceImpl newService(SysUserMapper userMapper, SysUserRoleMapper userRoleMapper, ApplicationEventPublisher publisher) {
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
         when(passwordEncoder.encode(any())).thenReturn("encoded");
+        var delegation = mock(com.alpha.system.security.RoleDelegationPolicy.class);
+        when(delegation.prepareAssignments(any(), any())).thenReturn(mock(com.alpha.system.security.RoleDelegationPolicy.Assignments.class));
         SecurityProperties properties = new SecurityProperties();
         Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
         return new SysUserServiceImpl(
@@ -248,7 +249,7 @@ class SysUserServiceImplSecurityTest {
                 properties,
                 publisher,
                 validator,
-                mock(com.alpha.system.security.RoleDelegationPolicy.class),
+                delegation,
                 mock(LoginFailureLimiter.class)
         );
     }

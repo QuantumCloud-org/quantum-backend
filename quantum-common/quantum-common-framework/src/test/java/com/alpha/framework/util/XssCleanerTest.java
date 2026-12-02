@@ -140,4 +140,50 @@ class XssCleanerTest {
         String cleaned = assertTimeoutPreemptively(LINEAR_BUDGET, () -> XssCleaner.clean("remark", input));
         assertThat(COMPLETE_TAG.matcher(cleaned).find()).isFalse();
     }
+
+    /** 输出中不得有 '<'+字母//!/? 出现在任意 '>' 之前（浏览器可能把它解析成标签） */
+    private static boolean hasTagOpenerBeforeAGreaterThan(String value) {
+        int lastGt = value.lastIndexOf('>');
+        return Pattern.compile("<[A-Za-z/!?]").matcher(value.substring(0, Math.max(lastGt, 0))).find();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "<img src=x onerror=alert(1) x=<>",
+            "<svg onload=alert(1) <>",
+            "<img src=x onerror=alert(1)//<>",
+            "<a href=javascript:alert(1) <>click</a>",
+    })
+    void tagsHidingALessThanInsideTheirAttributesAreNeutralized(String input) {
+        assertThat(hasTagOpenerBeforeAGreaterThan(XssCleaner.clean("remark", input))).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"x <= 5", "if a<b then c", "{\"k\":\"<v\"}", "1 < 2 > 0"})
+    void plainTextWithLessThanIsNotEscaped(String value) {
+        assertThat(XssCleaner.clean("remark", value)).isEqualTo(value);
+    }
+
+    /** 已知文本损失（有意接受）：形如完整标签的普通文本会被当作标签去掉。 */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "a<b && c>d|ad",
+            "List<String> x|List x",
+    })
+    void textShapedLikeACompleteTagIsStrippedAsDocumented(String input, String expected) {
+        assertThat(XssCleaner.clean("remark", input)).isEqualTo(expected);
+    }
+
+    @Test
+    void twoMegabyteAdversarialInputsStayLinear() {
+        int n = 1 << 20;
+        for (String input : new String[]{
+                "<<b>".repeat(n / 4) + "x" + "b>".repeat(n / 4),
+                "<".repeat(n) + "b>" + "b>".repeat(n / 2),
+                "<a x=<>".repeat(n / 7 * 2),
+                "<script".repeat(n / 7 * 2) + ">"}) {
+            String cleaned = assertTimeoutPreemptively(LINEAR_BUDGET, () -> XssCleaner.clean("remark", input));
+            assertThat(hasTagOpenerBeforeAGreaterThan(cleaned)).isFalse();
+        }
+    }
 }

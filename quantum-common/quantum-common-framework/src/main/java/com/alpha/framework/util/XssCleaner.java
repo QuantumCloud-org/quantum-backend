@@ -28,7 +28,8 @@ public final class XssCleaner {
      * <p>
      * 依次去掉 script/style 整块（含其内容）、HTML 注释、完整标签；未闭合的 '<'（如 {@code if a<b then c}）
      * 不构成标签，原样保留；实体不解码、普通文本不转义。每轮为线性扫描，最多 {@value #MAX_PASSES} 轮，
-     * 之后若仍能拼出完整标签，把剩余 '<' 转义为 {@code &lt;}。
+     * 之后若仍有标签开头位于某个 '>' 之前，把全部 '<' 转义为 {@code &lt;}。
+     * 已知文本损失：形如完整标签的普通文本会被去掉（{@code List<String> x} → {@code List x}）。
      */
     public static String clean(String field, String value) {
         if (value == null || value.isBlank() || isPasswordField(field) || value.indexOf('<') < 0) {
@@ -38,11 +39,29 @@ public final class XssCleaner {
         for (int pass = 0; pass < MAX_PASSES; pass++) {
             String next = stripTags(cleaned);
             if (next.equals(cleaned)) {
-                return cleaned;
+                break;
             }
             cleaned = next;
         }
-        return COMPLETE_TAG.matcher(cleaned).find() ? cleaned.replace("<", "&lt;") : cleaned;
+        return hasTagOpenerBeforeLastGreaterThan(cleaned) ? cleaned.replace("<", "&lt;") : cleaned;
+    }
+
+    /**
+     * 剩余文本里若有标签开头（'<' 紧跟字母、'/'、'!'、'?'）出现在最后一个 '>' 之前，浏览器可能把它解析成标签
+     * （如属性里藏 '<' 的 {@code <img onerror=... x=<>}），此时整体转义；单次线性扫描。
+     */
+    private static boolean hasTagOpenerBeforeLastGreaterThan(String value) {
+        int lastGreaterThan = value.lastIndexOf('>');
+        for (int i = 0; i + 1 < lastGreaterThan; i++) {
+            if (value.charAt(i) == '<' && isTagStart(value.charAt(i + 1))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isTagStart(char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '/' || c == '!' || c == '?';
     }
 
     private static String stripTags(String value) {

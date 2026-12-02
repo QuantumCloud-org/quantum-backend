@@ -1,6 +1,7 @@
 package com.alpha.server;
 
 import com.alpha.file.config.FileProperties;
+import com.alpha.framework.config.RequestConcurrencyProperties;
 import com.alpha.orm.config.MybatisFlexAuditProperties;
 import com.alpha.security.config.SecurityProperties;
 import com.alpha.system.config.SystemUserProperties;
@@ -21,6 +22,7 @@ import org.springframework.util.unit.DataSize;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -180,6 +182,17 @@ class ConfigBindingContractTest {
     @Test
     void requestsRunOnVirtualThreads() throws IOException {
         assertThat(baseline().bind("spring.threads.virtual.enabled", Boolean.class).orElse(false)).isTrue();
+    }
+
+    /** 虚拟线程下 Tomcat 线程上限失效，并发上限改由 RequestConcurrencyFilter 承担 */
+    @Test
+    void requestConcurrencyReplacesTheTomcatThreadCap() throws IOException {
+        Binder baseline = baseline();
+        RequestConcurrencyProperties bound = baseline.bind("server.request-concurrency", RequestConcurrencyProperties.class)
+                .orElseGet(RequestConcurrencyProperties::new);
+        assertThat(bound.getMax()).isEqualTo(200);
+        assertThat(bound.getAcquireTimeout()).isEqualTo(Duration.ofSeconds(10));
+        assertThat(baseline.bind("server.tomcat.threads.max", Integer.class).isBound()).isFalse();
     }
 
     /** 只加载基线 application.yml；占位符只在其自身内解析，取默认值而不受本机环境变量影响。 */

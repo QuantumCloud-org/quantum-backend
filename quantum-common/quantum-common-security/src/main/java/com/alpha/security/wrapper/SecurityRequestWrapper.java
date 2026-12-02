@@ -18,7 +18,7 @@ import java.nio.charset.StandardCharsets;
  * 安全防护核心请求包装器
  * <p>
  * 功能合集：
- * 1. XSS 清洗 (针对 Parameter 和 Header)
+ * 1. XSS 清洗 (针对 Parameter)
  * 2. Body 可重复读 (针对 JSON 请求)
  */
 public class SecurityRequestWrapper extends HttpServletRequestWrapper {

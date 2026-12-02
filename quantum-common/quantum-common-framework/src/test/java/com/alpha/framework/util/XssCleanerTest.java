@@ -164,6 +164,30 @@ class XssCleanerTest {
         assertThat(XssCleaner.clean("remark", value)).isEqualTo(value);
     }
 
+    /** 剥掉藏 '<' 的属性后残留的开标签没有 '>'，拼接进页面会被后续 '>' 闭合，须整体转义 */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "<img src=x onerror=alert(1) x=<b>|&lt;img src=x onerror=alert(1) x=",
+            "a<img src=x onerror=alert(1) then <i>c</i>|a&lt;img src=x onerror=alert(1) then c",
+            "<svg onload=alert(1) <x|&lt;svg onload=alert(1) &lt;x",
+    })
+    void residualTagOpenerAlongsideAnotherOpenerIsEscaped(String input, String expected) {
+        assertThat(XssCleaner.clean("remark", input)).isEqualTo(expected).doesNotContain("<img", "<svg");
+    }
+
+    /**
+     * 取舍（有意接受）：原文只有一个开标签且未闭合时与 {@code if a<b then c} 无法区分，原样保留；
+     * 原文另有开标签时（疑似被截断的标签属性）才整体转义，代价是夹杂标签的文本里的 {@code a<b} 也被转义。
+     */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "<img src=x onerror=alert(1)|<img src=x onerror=alert(1)",
+            "if a<b then <i>c</i>|if a&lt;b then c",
+    })
+    void loneUnclosedOpenerIsKeptAndMixedMarkupIsEscapedAsDocumented(String input, String expected) {
+        assertThat(XssCleaner.clean("remark", input)).isEqualTo(expected);
+    }
+
     /** 已知文本损失（有意接受）：形如完整标签的普通文本会被当作标签去掉。 */
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {

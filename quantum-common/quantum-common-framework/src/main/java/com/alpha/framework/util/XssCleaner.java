@@ -34,7 +34,9 @@ public final class XssCleaner {
      * <p>
      * 依次去掉 script/style 整块（含其内容）、HTML 注释、完整标签；未闭合的 '<'（如 {@code if a<b then c}）
      * 不构成标签，原样保留；实体不解码、普通文本不转义。每轮为线性扫描，最多 {@value #MAX_PASSES} 轮，
-     * 之后若仍有标签开头位于某个 '>' 之前，把全部 '<' 转义为 {@code &lt;}。
+     * 之后若仍有标签开头位于某个 '>' 之前，或残留标签开头而原文另有标签开头（疑似被截断的标签属性，
+     * 如 {@code <img onerror=... x=<b>} 剥掉 {@code <b>} 后剩下无 '>' 的 {@code <img}），把全部 '<' 转义为 {@code &lt;}。
+     * 原文只有一个未闭合的标签开头时与普通文本无法区分，原样保留。
      * 已知文本损失：形如完整标签的普通文本会被去掉（{@code List<String> x} → {@code List x}）。
      */
     public static String clean(String field, String value) {
@@ -49,7 +51,19 @@ public final class XssCleaner {
             }
             cleaned = next;
         }
-        return hasTagOpenerBeforeLastGreaterThan(cleaned) ? cleaned.replace("<", "&lt;") : cleaned;
+        boolean residualOpener = countTagOpeners(cleaned) > 0 && countTagOpeners(value) > 1;
+        return residualOpener || hasTagOpenerBeforeLastGreaterThan(cleaned) ? cleaned.replace("<", "&lt;") : cleaned;
+    }
+
+    /** 统计标签开头（'<' 紧跟字母、'/'、'!'、'?'），数到 2 即止；单次线性扫描 */
+    private static int countTagOpeners(String value) {
+        int count = 0;
+        for (int i = 0; i + 1 < value.length() && count < 2; i++) {
+            if (value.charAt(i) == '<' && isTagStart(value.charAt(i + 1))) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /**

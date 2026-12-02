@@ -27,6 +27,15 @@ class SysMenuMapperContractTest {
                 .doesNotContain("UNION ALL");
     }
 
+    @Test
+    void ancestorChainIsOneRecursiveStatementLockingOnlyMenuRows() throws Exception {
+        var statement = readMapper().getMappedStatement(SysMenuMapper.class.getName() + ".selectAncestorChainForUpdate");
+        String sql = statement.getBoundSql(Map.of("menuId", 1L, "parentId", 2L)).getSql().replaceAll("\\s+", " ");
+        assertThat(sql)
+                .contains("WITH RECURSIVE", "UNION ALL", "ANY(c.path)", "FOR UPDATE")
+                .containsPattern("FROM sys_menu m WHERE m.deleted = 0 AND m.id IN \\(SELECT id FROM chain\\) FOR UPDATE$");
+    }
+
     private Configuration readMapper() throws Exception {
         var config = new Configuration();
         String resource = "mapper/SysMenuMapper.xml";

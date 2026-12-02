@@ -24,4 +24,10 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
      */
     List<SysMenu> selectMenusByUserId(@Param("userId") Long userId);
 
+    /**
+     * 一条语句取 parentId 起的祖先链（只含 id/parent_id）并对链上菜单行加 FOR UPDATE；
+     * 到达 menuId 或已访问节点即停止递归，历史脏数据成环也能终止
+     */
+    List<SysMenu> selectAncestorChainForUpdate(@Param("menuId") Long menuId, @Param("parentId") Long parentId);
+
 }

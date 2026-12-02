@@ -23,6 +23,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
@@ -376,7 +377,16 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
         return parentId == null ? 0L : parentId;
     }
 
+    /**
+     * 一条语句锁住新父菜单起的整条祖先链，再在内存中沿 parent_id 走链，判定与逐层查询一致。
+     * <p>
+     * 并发防环：CTE 按语句快照取链，外层 FOR UPDATE 等锁后返回的是最新已提交的 parent_id。
+     * 若走链时遇到不在已锁集合里的节点，说明链在加锁前被并发改动，从该节点起再锁一次；
+     * 因此走过的每一环都持锁到本事务提交，两个相向的移动不会同时通过校验。
+     */
     private void checkParentAncestry(Long menuId, Long parentId) {
+        Map<Long, Long> lockedParents = new HashMap<>();
+        Set<Long> lockedFrom = new HashSet<>();
         Set<Long> visited = new HashSet<>();
         while (parentId != null && parentId != 0L) {
             if (parentId.equals(menuId)) {
@@ -385,12 +395,12 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
             if (!visited.add(parentId)) {
                 throw new BizException("所选父菜单的层级存在循环");
             }
-            // Keep inspected parent links stable until the move commits.
-            SysMenu parent = getOne(QueryWrapper.create()
-                    .select(SYS_MENU.ID, SYS_MENU.PARENT_ID)
-                    .where(SYS_MENU.ID.eq(parentId))
-                    .forUpdate());
-            parentId = parent == null ? null : parent.getParentId();
+            if (!lockedParents.containsKey(parentId) && lockedFrom.add(parentId)) {
+                // Keep inspected parent links stable until the move commits.
+                menuMapper.selectAncestorChainForUpdate(menuId, parentId)
+                        .forEach(link -> lockedParents.put(link.getId(), link.getParentId()));
+            }
+            parentId = lockedParents.get(parentId);
         }
     }
 

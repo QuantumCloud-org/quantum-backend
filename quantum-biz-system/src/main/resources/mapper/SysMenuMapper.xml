@@ -35,4 +35,22 @@
         AND m.deleted = 0
     </select>
 
+    <!--
+        祖先链校验：递归 CTE 只携带 id/parent_id/path 取出链上 id，外层再对这些 sys_menu 行 FOR UPDATE
+        （PostgreSQL 不允许在递归 CTE 内加行锁）。path 防历史成环无限递归，遇到被移动的菜单即停止。
+    -->
+    <select id="selectAncestorChainForUpdate" resultType="com.alpha.system.domain.SysMenu">
+        WITH RECURSIVE chain AS (
+            SELECT id, parent_id, ARRAY[id] AS path FROM sys_menu
+            WHERE id = #{parentId} AND deleted = 0
+            UNION ALL
+            SELECT m.id, m.parent_id, c.path || m.id FROM sys_menu m
+            INNER JOIN chain c ON m.id = c.parent_id
+            WHERE m.deleted = 0 AND c.id != #{menuId} AND NOT m.id = ANY(c.path)
+        )
+        SELECT m.id, m.parent_id FROM sys_menu m
+        WHERE m.deleted = 0 AND m.id IN (SELECT id FROM chain)
+        FOR UPDATE
+    </select>
+
 </mapper>

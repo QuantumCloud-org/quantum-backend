@@ -3,6 +3,9 @@ package com.alpha.file.util;
 import com.alpha.file.config.FileProperties;
 import com.alpha.framework.exception.BizException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.ByteArrayInputStream;
@@ -15,6 +18,61 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FileUtilsTest {
+
+    /** 唯一扩展名规则：取最后一个 '.' 之后的部分，trim 后小写。 */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "a.tar.gz|gz",
+            "A.TAR.GZ|gz",
+            "'a.pdf '|pdf",
+            ".pdf|pdf",
+            "report.Pdf|pdf",
+            "a.b.c|c",
+    })
+    void extensionIsTheTrimmedLowerCasedLastSegment(String filename, String expected) {
+        assertThat(FileUtils.extensionOf(filename)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"README", "a.", "a. ", "", "dir.v1/README", "dir.v1\\README"})
+    void namesWithoutALastSegmentHaveNoExtension(String filename) {
+        assertThat(FileUtils.extensionOf(filename)).isEmpty();
+    }
+
+    @Test
+    void nullNameHasNoExtension() {
+        assertThat(FileUtils.extensionOf(null)).isEmpty();
+    }
+
+    @Test
+    void validateFileJudgesCompoundSuffixByItsLastSegment() {
+        var forbidGz = upload(List.of(), List.of("gz"));
+        var gzip = new MockMultipartFile("file", "backup.tar.gz", null, new byte[]{0x1f, (byte) 0x8b});
+        assertThatThrownBy(() -> FileUtils.validateFile(gzip, forbidGz)).isInstanceOf(BizException.class);
+
+        var allowPdf = upload(List.of("pdf"), List.of());
+        var pdf = new MockMultipartFile("file", "Report.PDF ", null, "%PDF-1".getBytes(StandardCharsets.US_ASCII));
+        assertThatCode(() -> FileUtils.validateFile(pdf, allowPdf)).doesNotThrowAnyException();
+
+        var noExtension = new MockMultipartFile("file", "README", null, new byte[]{1});
+        assertThatThrownBy(() -> FileUtils.validateFile(noExtension, upload(List.of(), List.of())))
+                .isInstanceOf(BizException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"tar.gz", " .gz", "p df"})
+    void configuredEntriesThatCanNeverMatchFailAtStartup(String entry) {
+        var allowed = upload(List.of("png", entry), List.of());
+        assertThatThrownBy(allowed::validate).isInstanceOf(IllegalStateException.class).hasMessageContaining(entry.trim());
+
+        var forbidden = upload(List.of(), List.of(entry));
+        assertThatThrownBy(forbidden::validate).isInstanceOf(IllegalStateException.class).hasMessageContaining(entry.trim());
+    }
+
+    @Test
+    void defaultExtensionListsPassStartupValidation() {
+        assertThatCode(new FileProperties()::validate).doesNotThrowAnyException();
+    }
 
     @Test
     void forbiddenWinsEvenWhenAlsoAllowed() {

@@ -187,7 +187,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
             throw new BizException(ResultCode.DATA_NOT_FOUND, "未找到可秒传的文件");
         }
         // 文件名由客户端自报，扩展名必须与副本一致并在上传白名单内，否则可把图片挂成 .html 等
-        String extension = FileUtils.getExtension(request.getOriginalName());
+        String extension = FileUtils.extensionOf(request.getOriginalName());
         FileUtils.validateExtension(extension, fileProperties);
         if (!extension.equalsIgnoreCase(copy.getExtension())) {
             throw new BizException(ResultCode.PARAM_ERROR, "文件扩展名与内容不一致");

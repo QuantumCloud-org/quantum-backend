@@ -1,6 +1,5 @@
 package com.alpha.file.service.impl;
 
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.IdUtil;
 import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
@@ -26,7 +25,7 @@ abstract class AbstractFileStorageService implements FileStorageService {
         FileUtils.validateObjectKeyParts(directory, null);
         String path = directory == null || directory.isBlank() ? LocalDate.now().format(UPLOAD_DIRECTORY) : directory;
         String name = file.getOriginalFilename();
-        String extension = FileUtil.extName(name);
+        String extension = FileUtils.extensionOf(name);
         String storageName = IdUtil.fastSimpleUUID() + "." + extension;
         String detectedType = FileUtils.getMimeType(extension);
 

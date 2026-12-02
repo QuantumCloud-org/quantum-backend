@@ -1,6 +1,5 @@
 package com.alpha.system.service.impl;
 
-import cn.hutool.core.io.FileUtil;
 import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
@@ -99,11 +98,13 @@ class SysFileServiceImplTest {
                 upload(List.of("svg"), List.of("svg")), List.of("a.svg", "a.SVG", "a.png"),
                 upload(List.of("PNG"), List.of()), List.of("a.png", "a.PNG", "a.jpg", "noext"),
                 upload(List.of(), List.of("exe")), List.of("a.exe", "a.EXE", "a.zip", "noext", "a."),
-                new FileProperties(), List.of("a.jpg", "a.svg", "a.exe", "a.tsync", "a.html", "a.tar.gz", "a.Pdf"));
+                upload(List.of(), List.of("gz")), List.of("a.tar.gz", "A.TAR.GZ", "a.tgz"),
+                new FileProperties(), List.of("a.jpg", "a.svg", "a.exe", "a.tsync", "a.html", "a.tar.gz", "A.TAR.GZ", "a.Pdf",
+                        "a.pdf ", ".pdf", "README", "a."));
         cases.forEach((properties, names) -> {
             var policy = new SysFileServiceImpl(storage, transactions, properties).uploadPolicy();
             for (String name : names) {
-                String extension = FileUtil.extName(name);
+                String extension = FileUtils.extensionOf(name);
                 boolean serverAccepts = accepts(() -> FileUtils.validateExtension(extension, properties));
                 assertThat(policyAccepts(policy, extension)).as(name + " " + policy).isEqualTo(serverAccepts);
             }

@@ -1,6 +1,5 @@
 package com.alpha.file.util;
 
-import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alpha.file.config.FileProperties;
 import com.alpha.framework.exception.BizException;
@@ -78,7 +77,7 @@ public final class FileUtils {
         }
 
         // 扩展名校验
-        String extension = FileUtil.extName(file.getOriginalFilename());
+        String extension = extensionOf(file.getOriginalFilename());
         validateExtension(extension, properties);
 
         // 魔术字节校验（防止扩展名伪造）
@@ -219,16 +218,24 @@ public final class FileUtils {
     }
 
     /**
-     * 获取文件扩展名（小写）
+     * 获取文件扩展名：上传校验、秒传校验、存储扩展名、Content-Type 映射共用的唯一规则
+     * <p>
+     * 取最后一个 '.' 之后的部分，trim 后按 {@link Locale#ROOT} 小写（{@code a.tar.gz} → {@code gz}，{@code a.pdf } → {@code pdf}）。
+     * 无 '.'、'.' 在末尾（含其后只有空白）、或该部分含路径分隔符时视为无扩展名，返回空串（上传时被拒绝）。
      *
      * @param filename 文件名
-     * @return 扩展名（不含点号），如 "jpg"
+     * @return 扩展名（不含点号、小写），无扩展名时为 ""
      */
-    public static String getExtension(String filename) {
-        if (StrUtil.isBlank(filename)) {
+    public static String extensionOf(String filename) {
+        int dot = filename == null ? -1 : filename.lastIndexOf('.');
+        if (dot < 0) {
             return "";
         }
-        return FileUtil.extName(filename).toLowerCase();
+        String extension = filename.substring(dot + 1).trim();
+        if (extension.contains("/") || extension.contains("\\")) {
+            return "";
+        }
+        return extension.toLowerCase(Locale.ROOT);
     }
 
     /**

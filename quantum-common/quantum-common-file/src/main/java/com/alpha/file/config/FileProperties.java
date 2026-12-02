@@ -48,6 +48,7 @@ public class FileProperties {
                 throw new IllegalStateException("file.rustfs.secret-key 未配置");
             }
         }
+        upload.validateExtensions();
     }
 
     @Data
@@ -140,6 +141,23 @@ public class FileProperties {
          */
         public List<String> normalizedForbidden() {
             return normalize(forbiddenExtensions);
+        }
+
+        /**
+         * 名单条目须是单段扩展名：上传扩展名只取文件名最后一个 '.' 之后的部分，含 '.' 或空白的条目（如 tar.gz）永远匹配不到
+         */
+        void validateExtensions() {
+            requireSingleSegment("file.upload.allowed-extensions", normalizedAllowed());
+            requireSingleSegment("file.upload.forbidden-extensions", normalizedForbidden());
+        }
+
+        private static void requireSingleSegment(String property, List<String> extensions) {
+            for (String extension : extensions) {
+                if (extension.contains(".") || extension.chars().anyMatch(Character::isWhitespace)) {
+                    throw new IllegalStateException(property + " 含无法匹配的扩展名「" + extension
+                            + "」：扩展名按文件名最后一个 '.' 之后的单段匹配，不能含 '.' 或空白");
+                }
+            }
         }
 
         private static List<String> normalize(List<String> extensions) {

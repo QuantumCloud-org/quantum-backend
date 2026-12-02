@@ -408,6 +408,20 @@ class SysFileDedupeTest {
         assertThat(scoped(service).instantUpload(request).getOriginalName()).isEqualTo("C.PNG");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"backup.tar.gz", "BACKUP.TAR.GZ", "backup.gz "})
+    void instantUploadJudgesTheExtensionByTheTrimmedLastSegment(String originalName) {
+        UserContext.setUser(deptManager());
+        var copy = row(7L, "avatar", 1L);
+        copy.setExtension("gz");
+        doAnswer(onlyUnscoped(null, copy)).when(service).getOne(any(QueryWrapper.class));
+        doReturn(true).when(service).save(any(SysFile.class));
+        var request = instant("attachment", 5L);
+        request.setOriginalName(originalName);
+
+        assertThat(scoped(service).instantUpload(request).getExtension()).isEqualTo("gz");
+    }
+
     @Test
     void hashQueryAcceptsOnlyLowercaseSha256AndAPositiveSize() {
         var validator = Validation.buildDefaultValidatorFactory().getValidator();

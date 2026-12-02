@@ -42,6 +42,20 @@ class FileStorageServiceDigestTest {
     }
 
     @Test
+    void storedExtensionStorageNameAndContentTypeUseTheLastSegment(@TempDir Path directory) {
+        var properties = new FileProperties();
+        properties.getLocal().setBasePath(directory.toString());
+        var storage = new LocalFileStorageServiceImpl(properties);
+        var upload = new MockMultipartFile("file", "Report.Final.PDF ", "application/pdf", PDF_HEADER);
+
+        FileInfo info = storage.upload(upload, "reports");
+
+        assertThat(info.getExtension()).isEqualTo("pdf");
+        assertThat(info.getStorageName()).matches("[0-9a-f]{32}\\.pdf");
+        assertThat(info.getContentType()).isEqualTo("application/pdf");
+    }
+
+    @Test
     void s3UploadRecordsTheSha256OfTheStreamItSent() throws Exception {
         var storage = new RustfsFileStorageServiceImpl(new FileProperties());
         var client = mock(S3Client.class);

@@ -120,10 +120,15 @@ class ConfigBindingContractTest {
         assertThat(baseline.bind("ai.mcp.resource", String.class).get()).startsWith("https://");
     }
 
-    /** 转发头只经 TrustedForwardedProtoFilter 按受信代理采信，不交给 framework/native 无条件解析。 */
+    /**
+     * 转发头只经 TrustedForwardedProtoFilter 按受信代理采信，不交给 framework/native 无条件解析。
+     * Boot 4.2 起用 server.request.header.forwarded.strategy；旧键已弃用，且与新键同时设置会启动失败。
+     */
     @Test
     void forwardHeadersStrategyIsPinnedToNone() throws IOException {
-        assertThat(baseline().bind("server.forward-headers-strategy", String.class).get()).isEqualTo("none");
+        Binder baseline = baseline();
+        assertThat(baseline.bind("server.request.header.forwarded.strategy", String.class).get()).isEqualTo("none");
+        assertThat(baseline.bind("server.forward-headers-strategy", String.class).isBound()).isFalse();
     }
 
     /** 用户导入 / 导出行数上限只经 system.user.* 配置，基线显式声明且与类默认值一致。 */

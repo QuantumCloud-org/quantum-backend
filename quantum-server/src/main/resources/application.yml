@@ -28,7 +28,8 @@ spring:
     multipart:
       # 单文件上限单一来源：file.upload.max-size（MB），与 FileUtils 校验、/system/file/policy 一致
       max-file-size: ${file.upload.max-size:50}MB
-      # 整个请求上限独立配置：批量上传（/system/file/upload/batch）一次可含多个文件，需大于单文件上限
+      # 整个请求上限独立配置：批量上传（/system/file/upload/batch）一次可含多个文件，
+      # 必须 ≥ file.upload.max-size（ConfigBindingContractTest 守护）
       max-request-size: 200MB
   autoconfigure:
     exclude:

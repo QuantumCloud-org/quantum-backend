@@ -144,6 +144,9 @@ class ConfigBindingContractTest {
         assertThat(maxSizeMb).isEqualTo(new FileProperties.Upload().getMaxSize());
         assertThat(baseline.bind("spring.servlet.multipart.max-file-size", DataSize.class).get())
                 .isEqualTo(DataSize.ofMegabytes(maxSizeMb));
+        // 批量上传一个请求含多个文件，整请求上限不得小于单文件上限
+        assertThat(baseline.bind("spring.servlet.multipart.max-request-size", DataSize.class).get())
+                .isGreaterThanOrEqualTo(baseline.bind("spring.servlet.multipart.max-file-size", DataSize.class).get());
 
         List<PropertySource<?>> sources = new ArrayList<>();
         sources.add(new MapPropertySource("override", Map.of("file.upload.max-size", "20")));

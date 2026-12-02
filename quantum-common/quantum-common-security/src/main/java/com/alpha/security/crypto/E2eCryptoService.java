@@ -34,7 +34,8 @@ public class E2eCryptoService {
 
     static final int NONCE_BYTES = 16;
     static final int IV_BYTES = 12;
-    static final Duration NONCE_TTL = Duration.ofSeconds(120);
+    /** nonce 保留期 = 2×时钟偏差（时间戳可落在 ±skew 内）+ 此余量 */
+    private static final Duration NONCE_TTL_MARGIN = Duration.ofSeconds(60);
 
     private static final int KEY_BYTES = 32;
     private static final int SALT_BYTES = 32;
@@ -108,7 +109,8 @@ public class E2eCryptoService {
 
     /** 记录 nonce；已存在（重放）返回 false。 */
     public boolean registerNonce(String kid, String nonce) {
-        return cacheClient.setIfAbsent(CacheKeyConstant.CRYPTO_NONCE + kid + ":" + nonce, "1", NONCE_TTL);
+        Duration ttl = properties.getClockSkew().multipliedBy(2).plus(NONCE_TTL_MARGIN);
+        return cacheClient.setIfAbsent(CacheKeyConstant.CRYPTO_NONCE + kid + ":" + nonce, "1", ttl);
     }
 
     /** 会话滑动续期。 */

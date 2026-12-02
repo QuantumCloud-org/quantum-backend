@@ -37,6 +37,10 @@ final class E2eFixture {
         this(new E2eProperties(), new LocalCacheClient());
     }
 
+    E2eFixture(E2eProperties properties) {
+        this(properties, new LocalCacheClient());
+    }
+
     private E2eFixture(E2eProperties properties, LocalCacheClient cache) {
         this(new E2eCryptoService(cache, properties, new MockEnvironment()), cache, properties);
     }

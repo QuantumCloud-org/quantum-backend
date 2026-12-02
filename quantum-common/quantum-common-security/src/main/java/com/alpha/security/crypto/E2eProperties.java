@@ -38,6 +38,11 @@ public class E2eProperties {
     private int handshakeRatePerMinute = 30;
 
     /**
+     * 请求时间戳与服务器时钟的允许偏差（±）；nonce 保留期由它推导
+     */
+    private Duration clockSkew = Duration.ofSeconds(60);
+
+    /**
      * 加密响应的明文缓冲上限（字节），超限改写为加密的系统错误；大文件走白名单的二进制下载接口
      */
     private int maxResponseBytes = 8 * 1024 * 1024;

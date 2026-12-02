@@ -43,9 +43,6 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
     static final String HEADER_CT = "X-E2E-Ct";
     public static final String RESPONSE_HEADER = "X-E2E";
 
-    /** 客户端时间戳允许偏差 */
-    static final long MAX_CLOCK_SKEW_MILLIS = 60_000;
-
     /** 密文体上限（明文 2MB 上限由 RequestWrapperFilter 负责） */
     static final int MAX_CIPHERTEXT_BYTES = 3 * 1024 * 1024;
 
@@ -186,7 +183,7 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
         if (!session.deviceId().equals(request.getHeader(CryptoController.HEADER_DEVICE_ID))) {
             throw E2eCryptoService.invalid();
         }
-        if (Math.abs(System.currentTimeMillis() - Long.parseLong(ts)) > MAX_CLOCK_SKEW_MILLIS) {
+        if (Math.abs(System.currentTimeMillis() - Long.parseLong(ts)) > properties.getClockSkew().toMillis()) {
             throw E2eCryptoService.invalid();
         }
 

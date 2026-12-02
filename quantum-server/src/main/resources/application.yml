@@ -163,6 +163,8 @@ security:
     signing-private-key: ${SECURITY_CRYPTO_SIGNING_PRIVATE_KEY:}
     session-ttl: 30m
     handshake-rate-per-minute: 30
+    # 请求时间戳允许的时钟偏差（±）；nonce 保留期 = 2×偏差 + 60s
+    clock-skew: 60s
   # 密码
   password-min-length: 8
   password-max-length: 20

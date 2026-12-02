@@ -3,7 +3,10 @@ package com.alpha.security.crypto;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.framework.enums.ResultCode;
 import jakarta.servlet.FilterChain;
+import com.alpha.cache.util.CacheClient;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.mock.env.MockEnvironment;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -15,6 +18,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static com.alpha.security.crypto.E2eTestClient.b64;
 import static com.alpha.security.crypto.E2eTestClient.random;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 /** AC3：重放 → 40013；ts 超窗 → 40010；kid 过期 → 40011；未加密非白名单 → 40012。 */
 class E2eReplayTest {
@@ -61,6 +68,38 @@ class E2eReplayTest {
         var request = fx.encrypted("GET", "/system/user/list", null, null, System.currentTimeMillis() + offset, b64(random(16)));
 
         assertThat(send(request).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void configuredClockSkewNarrowsTheWindow() throws Exception {
+        var properties = new E2eProperties();
+        properties.setClockSkew(Duration.ofSeconds(10));
+        var narrow = new E2eFixture(properties);
+        var response = new MockHttpServletResponse();
+
+        narrow.filter.doFilter(narrow.encrypted("GET", "/system/user/list", null, null,
+                System.currentTimeMillis() - 30_000, b64(random(16))), response, chain);
+
+        assertThat(response.getContentAsString()).contains("\"code\":" + ResultCode.E2E_INVALID.getCode());
+        assertThat(downstreamCalls).hasValue(0);
+    }
+
+    /** 偏差 ±skew 意味着同一 nonce 可在 2×skew 的跨度内到达，保留期须覆盖它并留余量 */
+    @Test
+    void nonceOutlivesTheWholeSkewWindowWithAMargin() {
+        assertThat(nonceTtl(new E2eProperties())).isEqualTo(Duration.ofSeconds(180));
+
+        var properties = new E2eProperties();
+        properties.setClockSkew(Duration.ofSeconds(90));
+        assertThat(nonceTtl(properties)).isEqualTo(Duration.ofSeconds(240));
+    }
+
+    private static Duration nonceTtl(E2eProperties properties) {
+        var cache = mock(CacheClient.class);
+        new E2eCryptoService(cache, properties, new MockEnvironment()).registerNonce("kid", "nonce");
+        var ttl = ArgumentCaptor.forClass(Duration.class);
+        verify(cache).setIfAbsent(anyString(), eq("1"), ttl.capture());
+        return ttl.getValue();
     }
 
     @ParameterizedTest

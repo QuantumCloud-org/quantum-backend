@@ -45,7 +45,7 @@ public interface ISysFileService {
     boolean existsVisibleCopy(String sha256, Long size);
 
     /**
-     * 秒传：命中当前用户数据范围内的同内容文件则登记（同业务返回原记录），未命中抛 404 业务码
+     * 秒传：命中当前用户数据范围内的同内容文件则为当前用户新建一行共享其存储对象，未命中抛 404 业务码
      */
     SysFile instantUpload(FileInstantRequest request);
 

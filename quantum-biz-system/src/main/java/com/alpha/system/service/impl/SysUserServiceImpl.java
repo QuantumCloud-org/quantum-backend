@@ -581,7 +581,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         var existingIds = rows.stream().map(row -> lookup.users().get(row.username()))
                 .filter(Objects::nonNull).map(SysUser::getId).distinct().toList();
         Map<Long, List<Long>> existingRoles = existingIds.isEmpty() ? Map.of() : userRoleMapper.selectByUserIds(existingIds).stream()
-                .collect(Collectors.groupingBy(SysUserRole::getUserId, Collectors.mapping(SysUserRole::getRoleId, Collectors.toList())));
+                .collect(Collectors.groupingBy(SysUserRole::getUserId, Collectors.mapping(SysUserRole::getRoleId, Collectors.toUnmodifiableList())));
         var roleIds = new HashSet<Long>();
         rows.stream().map(UserImportRequest::roleIds).filter(Objects::nonNull).forEach(roleIds::addAll);
         existingRoles.values().forEach(roleIds::addAll);

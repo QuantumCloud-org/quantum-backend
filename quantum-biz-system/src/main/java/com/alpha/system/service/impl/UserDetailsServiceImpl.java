@@ -96,7 +96,7 @@ public class UserDetailsServiceImpl implements UserDetailsService, UserDetailsPa
         }
         var userIds = users.stream().map(SysUser::getId).toList();
         Map<Long, List<Long>> roleIdsByUser = roleMapper.selectActiveUserRoles(userIds).stream()
-                .collect(Collectors.groupingBy(SysUserRole::getUserId, Collectors.mapping(SysUserRole::getRoleId, Collectors.toList())));
+                .collect(Collectors.groupingBy(SysUserRole::getUserId, Collectors.mapping(SysUserRole::getRoleId, Collectors.toUnmodifiableList())));
         var roleIds = roleIdsByUser.values().stream().flatMap(List::stream).collect(Collectors.toSet());
         Map<Long, SysRole> roles = roleIds.isEmpty() ? Map.of() : roleMapper.selectListByIds(roleIds).stream()
                 .collect(Collectors.toMap(SysRole::getId, Function.identity()));

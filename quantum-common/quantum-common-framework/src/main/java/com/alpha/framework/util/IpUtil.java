@@ -291,7 +291,7 @@ public class IpUtil {
             if (first == 192 && second == 168) {
                 return true;
             }
-        } catch (NumberFormatException ignored) {
+        } catch (NumberFormatException _) {
         }
 
         return false;

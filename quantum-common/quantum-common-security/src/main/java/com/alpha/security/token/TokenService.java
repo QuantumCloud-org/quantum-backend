@@ -25,8 +25,9 @@ import org.springframework.util.StringUtils;
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.Date;
+import java.util.Date; // nimbus boundary
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -360,12 +361,12 @@ public class TokenService {
 
     private String generateJwtToken(String tokenId, SessionIdentity identity, String username, ClientInfo client,
                                     String kind, boolean rememberMe, Duration ttl) throws JOSEException {
-        Date now = new Date();
+        Instant now = Instant.now();
         var claims = new JWTClaimsSet.Builder()
                 .jwtID(tokenId)
                 .subject(identity.userId().toString())
-                .issueTime(now)
-                .expirationTime(new Date(now.getTime() + ttl.toMillis()))
+                .issueTime(Date.from(now)) // nimbus boundary
+                .expirationTime(Date.from(now.plus(ttl))) // nimbus boundary
                 .claim("username", username)
                 .claim("sessionId", identity.sessionId())
                 .claim("generation", identity.generation())
@@ -415,8 +416,8 @@ public class TokenService {
     }
 
     private static boolean hasValidExpiration(JWTClaimsSet claims) {
-        Date expiration = claims.getExpirationTime();
-        return expiration != null && expiration.after(new Date());
+        Date expiration = claims.getExpirationTime(); // nimbus boundary
+        return expiration != null && expiration.toInstant().isAfter(Instant.now());
     }
 
 

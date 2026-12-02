@@ -7,7 +7,6 @@ import com.alpha.system.domain.SysRole;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 角色转换器
@@ -82,6 +81,6 @@ public class RoleConvert {
     public List<RoleVO> toVOList(List<SysRole> roles) {
         return roles.stream()
                 .map(this::toVO)
-                .collect(Collectors.toList());
+                .toList();
     }
 }

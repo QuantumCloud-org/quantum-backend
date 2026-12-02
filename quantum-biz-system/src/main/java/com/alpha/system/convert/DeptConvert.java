@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 部门转换器
@@ -77,7 +76,7 @@ public class DeptConvert {
         if (dept.getChildren() != null && !dept.getChildren().isEmpty()) {
             vo.setChildren(dept.getChildren().stream()
                     .map(this::toVO)
-                    .collect(Collectors.toList()));
+                    .toList());
         }
         return vo;
     }
@@ -91,7 +90,7 @@ public class DeptConvert {
         }
         return depts.stream()
                 .map(this::toVO)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     public List<TreeSelectVO> toTreeSelectList(List<SysDept> depts) {

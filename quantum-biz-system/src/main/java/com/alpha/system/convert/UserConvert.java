@@ -11,7 +11,6 @@ import com.alpha.system.dto.response.UserVO;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * 用户转换器
@@ -147,7 +146,7 @@ public class UserConvert {
      * 实体列表 -> 导出VO列表
      */
     public List<UserExportVO> toExportVOList(List<SysUser> users) {
-        return users.stream().map(this::toExportVO).collect(Collectors.toList());
+        return users.stream().map(this::toExportVO).toList();
     }
 
     private String convertSex(Integer sex) {

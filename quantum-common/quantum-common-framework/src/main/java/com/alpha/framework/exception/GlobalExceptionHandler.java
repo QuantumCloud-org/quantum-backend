@@ -5,7 +5,9 @@ import com.alpha.framework.enums.ResultCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.context.MessageSourceResolvable;
+import org.springframework.core.convert.ConversionFailedException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -42,6 +44,8 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private static final String PARAM_FORMAT_MESSAGE = "参数格式不正确";
+
     // ==================== 业务异常 (HTTP 400) ====================
 
     /**
@@ -68,7 +72,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleMethodArgumentNotValidException(MethodArgumentNotValidException e) {
         String message = e.getBindingResult().getFieldErrors().stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .map(error -> error.getField() + ": " + fieldErrorMessage(error))
                 .collect(Collectors.joining("; "));
         log.warn("参数校验失败: {}", message);
         return Result.fail(ResultCode.PARAM_ERROR, message);
@@ -81,7 +85,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleBindException(BindException e) {
         String message = e.getFieldErrors().stream()
-                .map(FieldError::getDefaultMessage)
+                .map(error -> isTypeMismatch(error) ? error.getField() + ": " + fieldErrorMessage(error) : error.getDefaultMessage())
                 .collect(Collectors.joining("; "));
         log.warn("参数绑定失败: {}", message);
         return Result.fail(ResultCode.PARAM_ERROR, message);
@@ -130,7 +134,22 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException e) {
         log.warn("参数类型错误: {} 应为 {}", e.getName(), e.getRequiredType());
-        return Result.fail(ResultCode.PARAM_TYPE_ERROR, "参数类型错误: " + e.getName());
+        return Result.fail(ResultCode.PARAM_TYPE_ERROR, e.getName() + ": " + PARAM_FORMAT_MESSAGE);
+    }
+
+    /**
+     * 类型转换失败的默认消息含 Java 类型名，只记日志，对外统一为“参数格式不正确”；其余校验消息原样返回
+     */
+    private static String fieldErrorMessage(FieldError error) {
+        if (!isTypeMismatch(error)) {
+            return error.getDefaultMessage();
+        }
+        log.debug("参数格式错误 | field={} | cause={}", error.getField(), error.getDefaultMessage());
+        return PARAM_FORMAT_MESSAGE;
+    }
+
+    private static boolean isTypeMismatch(FieldError error) {
+        return error.contains(TypeMismatchException.class) || error.contains(ConversionFailedException.class);
     }
 
     /**

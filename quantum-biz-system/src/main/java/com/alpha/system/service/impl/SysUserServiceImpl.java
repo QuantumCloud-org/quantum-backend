@@ -104,7 +104,8 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         QueryWrapper wrapper = buildQueryWrapper(query);
         applyVisibility(wrapper);
         int maxRows = userProperties.getExportMaxRows();
-        List<SysUser> users = list(wrapper.limit(maxRows + 1));
+        // 多取一行探测是否超限；按 long 计算，避免 int 上限 +1 溢出
+        List<SysUser> users = list(wrapper.limit((long) maxRows + 1));
         if (users.size() > maxRows) {
             throw new BizException("导出最多 %d 行，请缩小查询范围".formatted(maxRows));
         }

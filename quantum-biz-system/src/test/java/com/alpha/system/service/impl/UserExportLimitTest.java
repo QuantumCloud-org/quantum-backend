@@ -54,6 +54,17 @@ class UserExportLimitTest {
         assertThat(CPI.getLimitRows(queries.getFirst())).isEqualTo(LIMIT + 1L);
     }
 
+    /** 上限 +1 的探测行数按 long 计算，不因 int 溢出变成负数。 */
+    @Test
+    void probeRowIsOverflowSafe() {
+        var service = serviceReturning(1);
+        limits.setExportMaxRows(Integer.MAX_VALUE);
+
+        service.selectUserList(new UserQuery());
+
+        assertThat(CPI.getLimitRows(queries.getFirst())).isEqualTo(Integer.MAX_VALUE + 1L);
+    }
+
     @Test
     void exportAtConfiguredLimitPasses() {
         var service = serviceReturning(LIMIT);

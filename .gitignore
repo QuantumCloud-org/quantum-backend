@@ -37,3 +37,5 @@ logs/
 /docs/superpowers/*
 /.m2/*
 .DS_Store
+.ai_state/.runtime/
+.ai_state/.snapshots/

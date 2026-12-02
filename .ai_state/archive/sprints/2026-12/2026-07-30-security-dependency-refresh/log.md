@@ -1,0 +1,3 @@
+- 2026-11-18 paused at ship (head 8176e44206ec48af23cddb7a5af94faf5ef62480): resume when after 2026-11-deps-upgrade-audit
+- 2026-12-02 resumed at ship (head ebb804cc54b9273cd392c4f31d4a26ba9020ff11)
+- 2026-12-02 dropped: stale since 2026-07; superseded by 2026-12-governance (be-2/be-9 deps)

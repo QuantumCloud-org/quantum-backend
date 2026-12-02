@@ -277,7 +277,7 @@ AI 相关的一切分布在三个平面，quantum-backend 只处在中间平面�
 
 ### 9.1 S3 前置设计结论（2026-07-07）
 
-权威记录见 `.ai_state/sprints/2026-07-07-quantum-mcp-s3-preflight-design/design.md`。
+权威记录见 `.ai_state/archive/sprints/2026-12/2026-07-07-quantum-mcp-s3-preflight-design/design.md`。
 
 1. **OAuth token 存储**: S3 不把 MCP OAuth access token 当普通 Web access token 直接复用。
    新增 `quantum-mcp` 内部 `OAuthTokenService` / `OAuthTokenStore`, 使用 `quantum:oauth:*`

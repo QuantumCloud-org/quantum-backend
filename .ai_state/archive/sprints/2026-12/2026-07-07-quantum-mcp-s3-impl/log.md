@@ -1,0 +1,2 @@
+- 2026-12-02 resumed at impl (head ebb804cc54b9273cd392c4f31d4a26ba9020ff11)
+- 2026-12-02 dropped: stale since 2026-07; closed in be-10 ledger (superseded by 2026-12-governance)

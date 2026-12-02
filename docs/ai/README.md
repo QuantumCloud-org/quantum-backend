@@ -8,7 +8,6 @@ docs/ai/
 ├── convention-pack/            # 平面 B —— quantum-backend 的契约①实现（本仓库的活）
 │   ├── conventions.md          #   生成约定：分层/命名/权限/数据权限 + 验证实体选择原则
 │   ├── db-conventions.md       #   数据库设计约定
-│   ├── test-conventions.md     #   测试约定
 │   ├── runtime-env.md          #   启动命令 / 端口 / 探活 URL（drill 与 skill 消费）
 │   ├── templates/              #   各层骨架模板（占位 {{Entity}} 等）
 │   └── validate.md             #   校验命令 + 自修流程 + 人工确认项

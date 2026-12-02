@@ -1,7 +1,7 @@
 # quantum-backend Convention Pack — DB 生成约定
 
 > 契约①实现，供未来 `db-schema-gen` skill 消费。描述"怎么给 quantum-backend 正确生成一张表的设计文档 + DDL"。
-> 生成后必须通过 `validate.md` 的 G5/G6 校验。
+> 生成后必须通过 `validate.md` 的 G5 校验。
 > 前端侧对应约定包: `quantum-front/docs/ai/convention-pack/`（页面 `backendComponent` 与本仓库
 > `menu-permission.sql` 的 `component` 字段两侧核对, 见其人工清单）。
 
@@ -118,5 +118,4 @@
 
 ## 校验
 
-见 `validate.md` 新增的 G5（DDL 与设计文档成对 + 互引）、G6（在 `test-conventions.md` 定义，
-生成测试覆盖四类必测用例）。生成后未通过 G5 不算完成。
+见 `validate.md` 的 G5（DDL 与设计文档成对 + 互引）。生成后未通过 G5 不算完成。

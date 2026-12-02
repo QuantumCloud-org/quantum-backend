@@ -50,10 +50,6 @@ public class LocalCacheClient implements CacheClient {
     // The size cap is a memory backstop only: keep it well above peak nonces per TTL so eviction never happens in practice.
     private final Cache<String, Entry> nonces;
 
-    public LocalCacheClient() {
-        this(new CacheProperties.Local());
-    }
-
     public LocalCacheClient(CacheProperties.Local caps) {
         this.cache = Caffeine.newBuilder()
                 .maximumSize(caps.getMaxSize())
@@ -240,10 +236,6 @@ public class LocalCacheClient implements CacheClient {
 
     private static Entry entry(Object value, Duration ttl) {
         return new Entry(value, ttl == null ? Long.MAX_VALUE : System.nanoTime() + ttl.toNanos());
-    }
-
-    long nonceCapacity() {
-        return nonces.policy().eviction().orElseThrow().getMaximum();
     }
 
     private Cache<String, Entry> store(String key) {

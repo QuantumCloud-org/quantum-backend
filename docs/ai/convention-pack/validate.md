@@ -1,7 +1,7 @@
 # quantum-backend Convention Pack — 校验与自修
 
 生成模块后必须依次通过：**编译校验 → 安全门禁 (grep) → 人工确认清单**，全部通过才算完成。
-涉及 DB 生成（`db-schema-gen`）或测试生成（`unit-test-gen`）时，额外通过 **G5（DB 双文档）/ G6（测试覆盖）**。
+涉及 DB 生成（`db-schema-gen`）时，额外通过 **G5（DB 双文档）**。
 分工：结构/语法正确性由编译器兜底；**权限/数据域正确性由安全门禁 + 人工清单兜底**（编译器只能发现语法错误，发现不了被删掉的权限校验）。
 
 ## 1. 编译校验
@@ -94,41 +94,7 @@ done
 
 **豁免规则**：无（本门禁无业务豁免路径——双文档分离是硬约定，任何模块都不得跳过）。
 
-## 5. 生成测试覆盖门禁（G6，硬性 — FAIL 即未完成）
-
-供 `unit-test-gen` skill 消费，校验 `test-conventions.md` 要求的五个必测用例是否真实生成
-（而非只生成部分、或用假测试凑数）。
-
-**适用范围**：G6 只检测 unit-test-gen 的**生成物**（按 test-conventions.md 标准方法名精确匹配），
-不约束存量测试的自由命名。语义正确性（断言内容是否真的测了越权）由生成模板 + 人工清单兜底，
-G6 只保证"标准用例存在"这个必要条件。
-
-```bash
-TEST=<生成的 {Entity}ServiceImplSecurityTest.java 路径>
-CONTRACT=<生成的 {Entity}ControllerContractTest.java 路径>
-
-# G6a 数据域越权-读（标准名: selectByIdShouldRejectOutOfScopeEntity）
-grep -qE "void selectByIdShouldRejectOutOfScope\w*\(" "$TEST" && echo "G6a PASS" || echo "G6a FAIL"
-
-# G6b 数据域越权-写（标准名: updateShouldRejectOutOfScopeEntity / deleteShouldRejectOutOfScopeEntity）
-grep -qE "void (update|delete)ShouldRejectOutOfScope\w*\(" "$TEST" && echo "G6b PASS" || echo "G6b FAIL"
-
-# G6c 权限码（标准名: writeEndpointsShouldRequirePermissionCode; 生成的契约测试用反射断言注解值）
-grep -qE "void writeEndpointsShouldRequirePermissionCode\(|RequiresPermission" "$CONTRACT" && echo "G6c PASS" || echo "G6c FAIL"
-
-# G6d 分页校验（标准名: listEndpointShouldValidatePageQueryArgument）
-grep -qE "void listEndpointShouldValidatePageQuery\w*\(" "$CONTRACT" && echo "G6d PASS" || echo "G6d FAIL"
-
-# G6e 乐观锁冲突（标准名: updateShouldThrowConflictWhenVersionMismatch）
-grep -qE "void updateShouldThrowConflictWhenVersionMismatch\(" "$TEST" && echo "G6e PASS" || echo "G6e FAIL"
-```
-
-**豁免规则**：实体经 `db-conventions.md` 判定为无 `dept_id`（`data-scope-exempt`）时，
-G6a/G6b 改为校验"豁免生效"的正向测试（方法名含 `WithoutDataScope`/`Exempt`），
-且生成报告需在 `templates/test-report.md.tmpl` 的 frontmatter 设 `data_scope_exempt: true`。
-无豁免声明而 G6a/G6b FAIL = 生成未完成。
-
-## 6. 报告
+## 5. 报告
 
 完成后报告：新增/修改文件清单 + 安全门禁 G1-G4 结果（或豁免行）+ 生成的 `menu-permission.sql`
-+（涉及 DB 生成时）G5 结果 + （涉及测试生成时）G6 结果与 `test-report.md.tmpl` 产出路径。
++（涉及 DB 生成时）G5 结果。

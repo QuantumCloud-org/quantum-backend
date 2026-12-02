@@ -121,7 +121,7 @@ public class SysDictTypeServiceImpl extends ServiceImpl<SysDictTypeMapper, SysDi
     @Override
     public boolean checkDictTypeUnique(String dictType, Long excludeId) {
         QueryWrapper wrapper = QueryWrapper.create().where(SYS_DICT_TYPE.DICT_TYPE.eq(dictType)).and(SYS_DICT_TYPE.ID.ne(excludeId).when(excludeId != null));
-        return count(wrapper) == 0;
+        return !exists(wrapper);
     }
 
     @Override

@@ -129,7 +129,7 @@ class SysUserServiceImplSecurityTest {
     void importUsersShouldRejectDuplicatePhoneOnCreate() {
         SysUserMapper userMapper = mock(SysUserMapper.class);
         SysUserServiceImpl service = spy(newService(userMapper, mock(ApplicationEventPublisher.class)));
-        when(userMapper.checkUsernameExists("alice")).thenReturn(0);
+        when(userMapper.checkUsernameExists("alice")).thenReturn(false);
         SysUser duplicate = user(2L, "bob", 10L);
         duplicate.setPhone("13800000001");
         when(userMapper.selectListByQuery(any())).thenReturn(List.of(duplicate));
@@ -147,8 +147,8 @@ class SysUserServiceImplSecurityTest {
         ApplicationEventPublisher publisher = mock(ApplicationEventPublisher.class);
         SysUserServiceImpl service = spy(newService(userMapper, publisher));
         when(userMapper.selectListByQuery(any())).thenReturn(List.of(user(2L, "bob", 10L)));
-        when(userMapper.checkPhoneExists("13800000001", 2L)).thenReturn(0);
-        when(userMapper.checkEmailExists("bob@example.com", 2L)).thenReturn(0);
+        when(userMapper.checkPhoneExists("13800000001", 2L)).thenReturn(false);
+        when(userMapper.checkEmailExists("bob@example.com", 2L)).thenReturn(false);
         doReturn(true).when(service).updateById(any(SysUser.class));
         UserContext.setUser(operator());
 
@@ -177,9 +177,9 @@ class SysUserServiceImplSecurityTest {
         SysUserMapper userMapper = mock(SysUserMapper.class);
         SysUserRoleMapper userRoleMapper = mock(SysUserRoleMapper.class);
         SysUserServiceImpl service = spy(newService(userMapper, userRoleMapper, mock(ApplicationEventPublisher.class)));
-        when(userMapper.checkUsernameExists("alice")).thenReturn(0);
-        when(userMapper.checkPhoneExists("13800000002", 0L)).thenReturn(0);
-        when(userMapper.checkEmailExists("alice@example.com", 0L)).thenReturn(0);
+        when(userMapper.checkUsernameExists("alice")).thenReturn(false);
+        when(userMapper.checkPhoneExists("13800000002", 0L)).thenReturn(false);
+        when(userMapper.checkEmailExists("alice@example.com", 0L)).thenReturn(false);
         doReturn(true).when(service).saveBatch(org.mockito.ArgumentMatchers.anyCollection(), org.mockito.ArgumentMatchers.anyInt());
         var links = org.mockito.ArgumentCaptor.forClass(List.class);
         UserContext.setUser(operator());
@@ -199,9 +199,9 @@ class SysUserServiceImplSecurityTest {
         user.setPassword("Init@12345");
         user.setPhone("13800000002");
         user.setEmail("alice@example.com");
-        when(userMapper.checkUsernameExists("alice")).thenReturn(0);
-        when(userMapper.checkPhoneExists("13800000002", 0L)).thenReturn(0);
-        when(userMapper.checkEmailExists("alice@example.com", 0L)).thenReturn(0);
+        when(userMapper.checkUsernameExists("alice")).thenReturn(false);
+        when(userMapper.checkPhoneExists("13800000002", 0L)).thenReturn(false);
+        when(userMapper.checkEmailExists("alice@example.com", 0L)).thenReturn(false);
 
         assertThatThrownBy(() -> service.insertUser(user, List.of(2L)))
                 .isInstanceOf(BizException.class)

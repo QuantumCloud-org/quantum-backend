@@ -1,5 +1,6 @@
 package com.alpha.system.controller;
 
+import jakarta.validation.constraints.Size;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alpha.file.util.ExcelUtil;
@@ -48,6 +49,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Tag(name = "用户管理")
 @RestController
+@Validated
 @RequestMapping("/system/user")
 @RequiredArgsConstructor
 public class SysUserController {
@@ -102,7 +104,7 @@ public class SysUserController {
     @SystemLog(title = "用户管理", businessType = BusinessType.DELETE)
     @RequiresPermission("system:user:remove")
     @DeleteMapping("/{userIds}")
-    public Result<Void> remove(@PathVariable List<Long> userIds) {
+    public Result<Void> remove(@PathVariable @Size(max = 500, message = "单次最多操作 500 条") List<Long> userIds) {
         userService.deleteUserByIds(userIds);
         return Result.ok();
     }

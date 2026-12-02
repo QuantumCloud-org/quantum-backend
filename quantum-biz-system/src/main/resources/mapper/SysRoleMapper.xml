@@ -4,7 +4,8 @@
 
     <!-- 根据用户ID查询角色列表 -->
     <select id="selectRolesByUserId" resultType="com.alpha.system.domain.SysRole">
-        SELECT r.* FROM sys_role r
+        SELECT r.id, r.role_name, r.role_key, r.order_num, r.data_scope, r.status, r.remark, r.create_time, r.create_by, r.update_time, r.update_by, r.deleted, r.version, r.dept_id
+        FROM sys_role r
         INNER JOIN sys_user_role ur ON r.id = ur.role_id
         WHERE ur.user_id = #{userId}
         AND r.status = 1

@@ -45,7 +45,7 @@ public interface SysDeptMapper extends BaseMapper<SysDept> {
     /**
      * 检查部门名称是否存在
      */
-    int checkDeptNameExists(@Param("deptName") String deptName, @Param("parentId") Long parentId, @Param("excludeId") Long excludeId);
+    boolean checkDeptNameExists(@Param("deptName") String deptName, @Param("parentId") Long parentId, @Param("excludeId") Long excludeId);
 
     /**
      * 查询子部门数量

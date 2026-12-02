@@ -83,7 +83,7 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
     /**
      * 查询所有正常状态的角色
      */
-    @Select("SELECT * FROM sys_role WHERE status = 1 AND deleted = 0 ORDER BY order_num")
+    @Select("SELECT id, role_name, role_key, order_num, data_scope, status, remark, create_time, create_by, update_time, update_by, deleted, version, dept_id FROM sys_role WHERE status = 1 AND deleted = 0 ORDER BY order_num")
     List<SysRole> selectAllRoles();
 
     /**
@@ -91,22 +91,26 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
      */
     @Select("""
             <script>
-            SELECT COUNT(*) FROM sys_role WHERE role_name = #{roleName} AND deleted = 0
-            <if test="excludeId != null">AND id != #{excludeId}</if>
+            SELECT EXISTS (
+                SELECT 1 FROM sys_role WHERE role_name = #{roleName} AND deleted = 0
+                <if test="excludeId != null">AND id != #{excludeId}</if>
+            )
             </script>
             """)
-    int checkRoleNameExists(@Param("roleName") String roleName, @Param("excludeId") Long excludeId);
+    boolean checkRoleNameExists(@Param("roleName") String roleName, @Param("excludeId") Long excludeId);
 
     /**
      * 检查角色标识是否存在
      */
     @Select("""
             <script>
-            SELECT COUNT(*) FROM sys_role WHERE role_key = #{roleKey} AND deleted = 0
-            <if test="excludeId != null">AND id != #{excludeId}</if>
+            SELECT EXISTS (
+                SELECT 1 FROM sys_role WHERE role_key = #{roleKey} AND deleted = 0
+                <if test="excludeId != null">AND id != #{excludeId}</if>
+            )
             </script>
             """)
-    int checkRoleKeyExists(@Param("roleKey") String roleKey, @Param("excludeId") Long excludeId);
+    boolean checkRoleKeyExists(@Param("roleKey") String roleKey, @Param("excludeId") Long excludeId);
 
     /**
      * 查询角色关联的用户数量

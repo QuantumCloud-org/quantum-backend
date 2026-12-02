@@ -26,17 +26,17 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
     /**
      * 检查用户名是否存在
      */
-    int checkUsernameExists(@Param("username") String username);
+    boolean checkUsernameExists(@Param("username") String username);
 
     /**
      * 检查手机号是否存在
      */
-    int checkPhoneExists(@Param("phone") String phone, @Param("excludeId") Long excludeId);
+    boolean checkPhoneExists(@Param("phone") String phone, @Param("excludeId") Long excludeId);
 
     /**
      * 检查邮箱是否存在
      */
-    int checkEmailExists(@Param("email") String email, @Param("excludeId") Long excludeId);
+    boolean checkEmailExists(@Param("email") String email, @Param("excludeId") Long excludeId);
     @Update("""
             UPDATE sys_user SET login_ip = #{ip}, login_location = #{location}, login_date = #{loginDate}
             WHERE id = #{userId} AND deleted = 0

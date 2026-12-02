@@ -60,7 +60,7 @@ class SysUserServiceImplPwdResetTest {
     @Test
     void createdUserMustChangePassword() {
         doReturn(true).when(service).save(any(SysUser.class));
-        when(userMapper.checkUsernameExists("alice")).thenReturn(0);
+        when(userMapper.checkUsernameExists("alice")).thenReturn(false);
         var user = new SysUser();
         user.setUsername("alice");
         user.setPassword("Init@12345");

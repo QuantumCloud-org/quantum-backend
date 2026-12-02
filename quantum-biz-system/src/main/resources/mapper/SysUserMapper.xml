@@ -4,27 +4,32 @@
 
     <!-- 根据用户名查询用户 -->
     <select id="selectByUsername" resultType="com.alpha.system.domain.SysUser">
-        SELECT * FROM sys_user WHERE username = #{username} AND deleted = 0
+        SELECT id, username, password, nickname, email, phone, avatar, sex, dept_id, status, pwd_reset_required, login_ip, login_date, login_location, remark, create_time, create_by, update_time, update_by, deleted, version
+        FROM sys_user WHERE username = #{username} AND deleted = 0
     </select>
 
 
     <!-- 检查用户名是否存在 -->
-    <select id="checkUsernameExists" resultType="java.lang.Integer">
-        SELECT COUNT(*) FROM sys_user WHERE username = #{username} AND deleted = 0
+    <select id="checkUsernameExists" resultType="java.lang.Boolean">
+        SELECT EXISTS (SELECT 1 FROM sys_user WHERE username = #{username} AND deleted = 0)
     </select>
 
     <!-- 检查手机号是否存在 -->
-    <select id="checkPhoneExists" resultType="java.lang.Integer">
-        SELECT COUNT(*) FROM sys_user
-        WHERE phone = #{phone} AND deleted = 0
-        <if test="excludeId != null">AND id != #{excludeId}</if>
+    <select id="checkPhoneExists" resultType="java.lang.Boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM sys_user
+            WHERE phone = #{phone} AND deleted = 0
+            <if test="excludeId != null">AND id != #{excludeId}</if>
+        )
     </select>
 
     <!-- 检查邮箱是否存在 -->
-    <select id="checkEmailExists" resultType="java.lang.Integer">
-        SELECT COUNT(*) FROM sys_user
-        WHERE email = #{email} AND deleted = 0
-        <if test="excludeId != null">AND id != #{excludeId}</if>
+    <select id="checkEmailExists" resultType="java.lang.Boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM sys_user
+            WHERE email = #{email} AND deleted = 0
+            <if test="excludeId != null">AND id != #{excludeId}</if>
+        )
     </select>
 
 </mapper>

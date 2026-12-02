@@ -56,12 +56,14 @@
     </select>
 
     <!-- 检查部门名称是否存在 -->
-    <select id="checkDeptNameExists" resultType="java.lang.Integer">
-        SELECT COUNT(*) FROM sys_dept
-        WHERE dept_name = #{deptName}
-        AND parent_id = #{parentId}
-        AND deleted = 0
-        <if test="excludeId != null">AND id != #{excludeId}</if>
+    <select id="checkDeptNameExists" resultType="java.lang.Boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM sys_dept
+            WHERE dept_name = #{deptName}
+            AND parent_id = #{parentId}
+            AND deleted = 0
+            <if test="excludeId != null">AND id != #{excludeId}</if>
+        )
     </select>
 
     <!-- 查询子部门数量 -->

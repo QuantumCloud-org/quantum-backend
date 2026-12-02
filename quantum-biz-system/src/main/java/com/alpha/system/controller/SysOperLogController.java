@@ -1,5 +1,6 @@
 package com.alpha.system.controller;
 
+import jakarta.validation.constraints.Size;
 import com.alpha.framework.entity.Result;
 import com.alpha.logging.annotation.SystemLog;
 import com.alpha.logging.dto.LogPageQuery;
@@ -23,6 +24,7 @@ import java.util.List;
  */
 @Tag(name = "操作日志")
 @RestController
+@Validated
 @RequestMapping("/monitor/operlog")
 @RequiredArgsConstructor
 public class SysOperLogController {
@@ -49,7 +51,7 @@ public class SysOperLogController {
     @Operation(summary = "删除操作日志")
     @RequiresPermission("monitor:operlog:remove")
     @DeleteMapping("/{operIds}")
-    public Result<Void> remove(@PathVariable List<Long> operIds) {
+    public Result<Void> remove(@PathVariable @Size(max = 500, message = "单次最多操作 500 条") List<Long> operIds) {
         operLogService.deleteOperLogByIds(operIds);
         return Result.ok();
     }

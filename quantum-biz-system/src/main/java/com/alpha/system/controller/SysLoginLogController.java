@@ -1,5 +1,6 @@
 package com.alpha.system.controller;
 
+import jakarta.validation.constraints.Size;
 import com.alpha.framework.entity.Result;
 import com.alpha.logging.annotation.SystemLog;
 import com.alpha.logging.enums.BusinessType;
@@ -23,6 +24,7 @@ import java.util.List;
  */
 @Tag(name = "登录日志")
 @RestController
+@Validated
 @RequestMapping("/monitor/login/log")
 @RequiredArgsConstructor
 public class SysLoginLogController {
@@ -41,7 +43,7 @@ public class SysLoginLogController {
     @SystemLog(title = "登录日志", businessType = BusinessType.DELETE)
     @RequiresPermission("monitor:loginlog:remove")
     @DeleteMapping("/{infoIds}")
-    public Result<Void> remove(@PathVariable List<Long> infoIds) {
+    public Result<Void> remove(@PathVariable @Size(max = 500, message = "单次最多操作 500 条") List<Long> infoIds) {
         loginLogService.deleteLoginLogByIds(infoIds);
         return Result.ok();
     }

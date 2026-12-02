@@ -272,12 +272,12 @@ public class SysRoleServiceImpl extends ServiceImpl<SysRoleMapper, SysRole> impl
 
     @Override
     public boolean checkRoleNameUnique(String roleName, Long excludeId) {
-        return roleMapper.checkRoleNameExists(roleName, excludeId) == 0;
+        return !roleMapper.checkRoleNameExists(roleName, excludeId);
     }
 
     @Override
     public boolean checkRoleKeyUnique(String roleKey, Long excludeId) {
-        return roleMapper.checkRoleKeyExists(roleKey, excludeId) == 0;
+        return !roleMapper.checkRoleKeyExists(roleKey, excludeId);
     }
 
     @Override

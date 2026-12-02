@@ -342,17 +342,17 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
     @Override
     public boolean checkUsernameUnique(String username) {
-        return userMapper.checkUsernameExists(username) == 0;
+        return !userMapper.checkUsernameExists(username);
     }
 
     @Override
     public boolean checkPhoneUnique(String phone, Long excludeId) {
-        return userMapper.checkPhoneExists(phone, excludeId) == 0;
+        return !userMapper.checkPhoneExists(phone, excludeId);
     }
 
     @Override
     public boolean checkEmailUnique(String email, Long excludeId) {
-        return userMapper.checkEmailExists(email, excludeId) == 0;
+        return !userMapper.checkEmailExists(email, excludeId);
     }
 
     @Override

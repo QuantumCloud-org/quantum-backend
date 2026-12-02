@@ -240,7 +240,7 @@ public class SysDeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impl
 
     @Override
     public boolean checkDeptNameUnique(String deptName, Long parentId, Long excludeId) {
-        return deptMapper.checkDeptNameExists(deptName, parentId, excludeId) == 0;
+        return !deptMapper.checkDeptNameExists(deptName, parentId, excludeId);
     }
 
     @Override

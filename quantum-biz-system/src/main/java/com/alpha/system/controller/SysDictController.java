@@ -1,5 +1,6 @@
 package com.alpha.system.controller;
 
+import jakarta.validation.constraints.Size;
 import com.alpha.framework.entity.Result;
 import com.alpha.logging.annotation.SystemLog;
 import com.alpha.logging.enums.BusinessType;
@@ -29,6 +30,7 @@ import java.util.List;
  */
 @Tag(name = "字典管理")
 @RestController
+@Validated
 @RequestMapping("/system/dict")
 @RequiredArgsConstructor
 public class SysDictController {
@@ -83,7 +85,7 @@ public class SysDictController {
     @SystemLog(title = "字典类型", businessType = BusinessType.DELETE)
     @RequiresPermission("system:dict:remove")
     @DeleteMapping("/type/{dictIds}")
-    public Result<Void> removeType(@PathVariable List<Long> dictIds) {
+    public Result<Void> removeType(@PathVariable @Size(max = 500, message = "单次最多操作 500 条") List<Long> dictIds) {
         dictTypeService.deleteDictTypeByIds(dictIds);
         return Result.ok();
     }
@@ -144,7 +146,7 @@ public class SysDictController {
     @SystemLog(title = "字典数据", businessType = BusinessType.DELETE)
     @RequiresPermission("system:dict:remove")
     @DeleteMapping("/data/{dictCodes}")
-    public Result<Void> removeData(@PathVariable List<Long> dictCodes) {
+    public Result<Void> removeData(@PathVariable @Size(max = 500, message = "单次最多操作 500 条") List<Long> dictCodes) {
         dictDataService.deleteDictDataByIds(dictCodes);
         return Result.ok();
     }

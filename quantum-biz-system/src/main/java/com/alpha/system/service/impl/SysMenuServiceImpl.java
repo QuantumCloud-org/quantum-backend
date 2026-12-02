@@ -232,7 +232,7 @@ public class SysMenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impl
                 .and(SYS_MENU.PARENT_ID.eq(normalizedParentId))
                 .and(SYS_MENU.DELETED.eq(0))
                 .and(excludeId != null ? SYS_MENU.ID.ne(excludeId) : null);
-        return count(wrapper) == 0;
+        return !exists(wrapper);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.alpha.system.controller;
 
+import jakarta.validation.constraints.Size;
 import com.alpha.framework.entity.Result;
 import com.alpha.logging.annotation.SystemLog;
 import com.alpha.logging.enums.BusinessType;
@@ -29,6 +30,7 @@ import java.util.Set;
  */
 @Tag(name = "角色管理")
 @RestController
+@Validated
 @RequestMapping("/system/role")
 @RequiredArgsConstructor
 public class SysRoleController {
@@ -104,7 +106,7 @@ public class SysRoleController {
     @SystemLog(title = "角色管理", businessType = BusinessType.DELETE)
     @RequiresPermission("system:role:remove")
     @DeleteMapping("/{roleIds}")
-    public Result<Void> remove(@PathVariable List<Long> roleIds) {
+    public Result<Void> remove(@PathVariable @Size(max = 500, message = "单次最多操作 500 条") List<Long> roleIds) {
         roleService.deleteRoleByIds(roleIds);
         return Result.ok();
     }

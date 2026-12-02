@@ -5,7 +5,7 @@
     <!-- 根据用户ID查询菜单列表（包含所有祖先菜单）- 递归CTE -->
     <select id="selectMenusByUserId" resultType="com.alpha.system.domain.SysMenu">
         WITH RECURSIVE menu_tree AS (
-            SELECT m.* FROM sys_menu m
+            SELECT m.id, m.parent_id FROM sys_menu m
             INNER JOIN sys_role_menu rm ON m.id = rm.menu_id
             INNER JOIN sys_user_role ur ON rm.role_id = ur.role_id
             INNER JOIN sys_role r ON r.id = ur.role_id AND r.status = 1 AND r.deleted = 0
@@ -14,12 +14,14 @@
             AND m.status = 1
             AND m.deleted = 0
             UNION
-            SELECT m.* FROM sys_menu m
+            SELECT m.id, m.parent_id FROM sys_menu m
             INNER JOIN menu_tree t ON m.id = t.parent_id
             WHERE m.status = 1 AND m.deleted = 0
         )
-        SELECT * FROM menu_tree
-        ORDER BY parent_id, order_num
+        SELECT m.id, m.parent_id, m.menu_name, m.path, m.component, m.query_param, m.perms, m.icon, m.menu_type, m.order_num, m.visible, m.status, m.is_frame, m.is_cache, m.remark, m.create_time, m.create_by, m.update_time, m.update_by, m.deleted, m.version
+        FROM sys_menu m
+        INNER JOIN menu_tree t ON t.id = m.id
+        ORDER BY m.parent_id, m.order_num
     </select>
 
     <!-- 根据用户ID查询权限标识 -->

@@ -1,5 +1,6 @@
 package com.alpha.system.controller;
 
+import jakarta.validation.constraints.Size;
 import com.alpha.file.util.FileUtils;
 import com.alpha.framework.entity.Result;
 import com.alpha.logging.annotation.SystemLog;
@@ -38,6 +39,7 @@ import java.util.List;
 @Slf4j
 @Tag(name = "文件管理")
 @RestController
+@Validated
 @RequestMapping("/system/file")
 @RequiredArgsConstructor
 public class FileController {
@@ -116,7 +118,7 @@ public class FileController {
     @Operation(summary = "批量删除文件")
     @SystemLog(title = "文件管理", businessType = BusinessType.DELETE)
     @RequiresPermission("system:file:remove")
-    public Result<Integer> deleteByIds(@PathVariable List<Long> ids) {
+    public Result<Integer> deleteByIds(@PathVariable @Size(max = 500, message = "单次最多操作 500 条") List<Long> ids) {
         return Result.ok(sysFileService.deleteByIds(ids));
     }
 

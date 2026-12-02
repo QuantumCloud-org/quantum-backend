@@ -1,12 +1,9 @@
 package com.alpha.cache.config;
 
-import com.alpha.cache.constant.CacheConstants;
-import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
 import com.alpha.cache.util.LocalCacheClient;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.caffeine.CaffeineCacheManager;
@@ -23,37 +20,27 @@ import org.springframework.context.annotation.Configuration;
 @ConditionalOnProperty(name = "cache.mode", havingValue = "local")
 public class LocalCacheConfig {
 
-    /**
-     * @param nonceMaxSize E2E nonce 缓存容量上限（cache.local.nonce-max-size），只作内存兜底，应远高于 TTL 内峰值 nonce 数
-     */
     @Bean
-    public CacheClient cacheClient(@Value("${cache.local.nonce-max-size:" + LocalCacheClient.DEFAULT_NONCE_MAX_SIZE + "}") long nonceMaxSize) {
+    public CacheClient cacheClient(CacheProperties properties) {
         log.info("缓存模式: LOCAL (Caffeine-only)，无需 Redis");
-        return new LocalCacheClient(nonceMaxSize);
+        return new LocalCacheClient(properties.getLocal());
     }
 
     /**
-     * 纯 Caffeine CacheManager，支持 {@code @Cacheable} 等 Spring Cache 注解。
-     * per-cache 的容量和过期时间与 {@link CacheConstants} 保持一致。
+     * 纯 Caffeine CacheManager，支持 {@code @Cacheable} 等 Spring Cache 注解；容量与过期取 cache.caches / cache.defaults。
      */
     @Bean
-    public CacheManager cacheManager() {
+    public CacheManager cacheManager(CacheProperties properties) {
         CaffeineCacheManager manager = new CaffeineCacheManager();
         manager.setAllowNullValues(false);
-
-        String dictionary = CacheKeyConstant.SYS_DICT;
-        manager.registerCustomCache(dictionary, Caffeine.newBuilder()
-                .maximumSize(CacheConstants.getCaffeineMaxSize(dictionary))
-                .expireAfterWrite(CacheConstants.getCaffeineExpire(dictionary))
+        properties.getCaches().forEach((name, spec) -> manager.registerCustomCache(name, Caffeine.newBuilder()
+                .maximumSize(spec.getMaxSize())
+                .expireAfterWrite(spec.getLocalTtl())
                 .recordStats()
-                .build());
-
-        // 其余 cache 使用默认配置
-        manager.setCaffeine(
-                Caffeine.newBuilder()
-                        .maximumSize(CacheConstants.CAFFEINE_MAX_SIZE)
-                        .expireAfterWrite(CacheConstants.CAFFEINE_EXPIRE)
-        );
+                .build()));
+        manager.setCaffeine(Caffeine.newBuilder()
+                .maximumSize(properties.getDefaults().getMaxSize())
+                .expireAfterWrite(properties.getDefaults().getLocalTtl()));
         return manager;
     }
 }

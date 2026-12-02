@@ -20,7 +20,8 @@ import static org.mockito.Mockito.when;
 class CacheModeConfigurationTest {
     private final ApplicationContextRunner context = new ApplicationContextRunner()
             .withUserConfiguration(RedisConfig.class, LocalCacheConfig.class, MultiLevelCacheConfig.class)
-            .withBean(RedissonPoolProperties.class, RedissonPoolProperties::new);
+            .withBean(RedissonPoolProperties.class, RedissonPoolProperties::new)
+            .withBean(CacheProperties.class, CacheProperties::new);
 
     @Test
     void localModeDoesNotInstantiateRedisson() {

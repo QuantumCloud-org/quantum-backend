@@ -1,6 +1,5 @@
 package com.alpha.cache.config;
 
-import com.alpha.cache.constant.CacheConstants;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.RedisUtil;
 import com.github.benmanes.caffeine.cache.Cache;
@@ -19,6 +18,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.DependsOn;
 
+import java.time.Duration;
 import java.util.Collection;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -42,8 +42,8 @@ public class MultiLevelCacheConfig {
     private static final TypedJsonJacksonCodec SYNC_CODEC = new TypedJsonJacksonCodec(SyncMessage.class);
 
     @Bean
-    public CacheManager cacheManager(RedisUtil redisUtil, RedissonClient redissonClient) {
-        return new MultiLevelCacheManager(redisUtil, redissonClient);
+    public CacheManager cacheManager(RedisUtil redisUtil, RedissonClient redissonClient, CacheProperties properties) {
+        return new MultiLevelCacheManager(redisUtil, redissonClient, properties);
     }
 
     /**
@@ -62,9 +62,11 @@ public class MultiLevelCacheConfig {
         private final RedisUtil redisUtil;
         private final RedissonClient redissonClient;
         private final RTopic syncTopic;
+        private final CacheProperties properties;
 
-        public MultiLevelCacheManager(RedisUtil redisUtil, RedissonClient redissonClient) {
+        public MultiLevelCacheManager(RedisUtil redisUtil, RedissonClient redissonClient, CacheProperties properties) {
             this.instanceId = UUID.randomUUID().toString().substring(0, 8);
+            this.properties = properties;
             this.redisUtil = redisUtil;
             this.redissonClient = redissonClient;
             this.syncTopic = redissonClient.getTopic(CacheKeyConstant.CACHE_SYNC_TOPIC, SYNC_CODEC);
@@ -74,7 +76,7 @@ public class MultiLevelCacheConfig {
         @Override
         public org.springframework.cache.Cache getCache(@NonNull String name) {
             return caches.computeIfAbsent(name, n ->
-                    new MultiLevelCache(n, redisUtil, redissonClient, instanceId, syncTopic));
+                    new MultiLevelCache(n, properties.spec(n), redisUtil, redissonClient, instanceId, syncTopic));
         }
 
         @Override
@@ -132,18 +134,21 @@ public class MultiLevelCacheConfig {
         private final RedisUtil redis;
         private final RedissonClient redissonClient;
         private final RTopic syncTopic;
+        private final Duration redisTtl;
 
-        public MultiLevelCache(String name, RedisUtil redis, RedissonClient redissonClient, String instanceId, RTopic syncTopic) {
+        public MultiLevelCache(String name, CacheProperties.Spec spec, RedisUtil redis, RedissonClient redissonClient,
+                               String instanceId, RTopic syncTopic) {
             super(false);
             this.name = name;
+            this.redisTtl = spec.getRedisTtl();
             this.redis = redis;
             this.redissonClient = redissonClient;
             this.syncTopic = syncTopic;
             this.instanceId = instanceId;
             this.keyPrefix = CacheKeyConstant.springCachePrefix(name);
             this.localCache = Caffeine.newBuilder()
-                    .maximumSize(CacheConstants.getCaffeineMaxSize(name))
-                    .expireAfterWrite(CacheConstants.getCaffeineExpire(name))
+                    .maximumSize(spec.getMaxSize())
+                    .expireAfterWrite(spec.getLocalTtl())
                     .recordStats()
                     .build();
         }
@@ -203,11 +208,11 @@ public class MultiLevelCacheConfig {
                         // 加载数据
                         T loaded = valueLoader.call();
                         if (loaded != null) {
-                            redis.set(redisKey, loaded, CacheConstants.getRedisExpire(name));
+                            redis.set(redisKey, loaded, redisTtl);
                             localCache.put(key, loaded);
                         } else {
                             // 缓存穿透保护：缓存空值
-                            redis.set(redisKey, NULL_PLACEHOLDER, java.time.Duration.ofMinutes(1));
+                            redis.set(redisKey, NULL_PLACEHOLDER, Duration.ofMinutes(1));
                             localCache.put(key, NULL_PLACEHOLDER);
                         }
                         return loaded;
@@ -235,7 +240,7 @@ public class MultiLevelCacheConfig {
                 return;
             }
             localCache.put(key, value);
-            redis.set(keyPrefix + key, value, CacheConstants.getRedisExpire(name));
+            redis.set(keyPrefix + key, value, redisTtl);
             publishSync(key, false);
         }
 

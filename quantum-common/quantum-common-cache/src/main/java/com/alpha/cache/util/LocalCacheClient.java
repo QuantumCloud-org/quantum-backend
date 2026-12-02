@@ -1,5 +1,6 @@
 package com.alpha.cache.util;
 
+import com.alpha.cache.config.CacheProperties;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
@@ -38,34 +39,35 @@ public class LocalCacheClient implements CacheClient {
         }
     };
 
-    private final Cache<String, Entry> cache = Caffeine.newBuilder()
-            .maximumSize(50_000)
-            .scheduler(Scheduler.systemScheduler())
-            .expireAfter(PER_ENTRY_TTL)
-            .build();
+    private final Cache<String, Entry> cache;
 
-    private final Cache<String, TokenBucket> limiters = Caffeine.newBuilder()
-            .maximumSize(50_000)
-            .scheduler(Scheduler.systemScheduler())
-            .expireAfterAccess(Duration.ofMinutes(5))
-            .build();
+    private final Cache<String, TokenBucket> limiters;
 
     // Generation loss invalidates the affected sessions. Keep it independent of general cache traffic.
-    private final Cache<String, Entry> sessionGenerations = Caffeine.newBuilder().maximumSize(50_000).build();
-
-    public static final long DEFAULT_NONCE_MAX_SIZE = 2_000_000;
+    private final Cache<String, Entry> sessionGenerations;
 
     // An evicted or admission-rejected E2E nonce reopens replay within its TTL. Nonces only leave by expiry.
     // The size cap is a memory backstop only: keep it well above peak nonces per TTL so eviction never happens in practice.
     private final Cache<String, Entry> nonces;
 
     public LocalCacheClient() {
-        this(DEFAULT_NONCE_MAX_SIZE);
+        this(new CacheProperties.Local());
     }
 
-    public LocalCacheClient(long nonceMaxSize) {
+    public LocalCacheClient(CacheProperties.Local caps) {
+        this.cache = Caffeine.newBuilder()
+                .maximumSize(caps.getMaxSize())
+                .scheduler(Scheduler.systemScheduler())
+                .expireAfter(PER_ENTRY_TTL)
+                .build();
+        this.limiters = Caffeine.newBuilder()
+                .maximumSize(caps.getRateLimiterMaxSize())
+                .scheduler(Scheduler.systemScheduler())
+                .expireAfterAccess(Duration.ofMinutes(5))
+                .build();
+        this.sessionGenerations = Caffeine.newBuilder().maximumSize(caps.getGenerationMaxSize()).build();
         this.nonces = Caffeine.newBuilder()
-                .maximumSize(nonceMaxSize)
+                .maximumSize(caps.getNonceMaxSize())
                 .scheduler(Scheduler.systemScheduler())
                 .expireAfter(PER_ENTRY_TTL)
                 .build();

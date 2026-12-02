@@ -53,7 +53,7 @@ class MultiLevelCacheSyncTest {
     }
 
     private static MultiLevelCache dictionaryCache(RedissonClient redisson, RedisUtil data) {
-        return (MultiLevelCache) new MultiLevelCacheManager(data, redisson).getCache(CacheKeyConstant.SYS_DICT);
+        return (MultiLevelCache) new MultiLevelCacheManager(data, redisson, new CacheProperties()).getCache(CacheKeyConstant.SYS_DICT);
     }
 
     private static RTopic topic(Codec codec, List<Subscription> subscriptions) {

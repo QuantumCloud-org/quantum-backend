@@ -243,13 +243,13 @@ class LocalCacheClientTest {
     @DisplayName("nonce 缓存有容量上限，默认 2_000_000，可配置")
     void testNonceStoreIsBounded() {
         assertThat(cache.nonceCapacity()).isEqualTo(2_000_000);
-        assertThat(new LocalCacheClient(10).nonceCapacity()).isEqualTo(10);
+        assertThat(new LocalCacheClient(nonceCap(10)).nonceCapacity()).isEqualTo(10);
     }
 
     @Test
     @DisplayName("nonce 在容量内仍按 setIfAbsent 防重放")
     void testNonceReplayRejectedWithinCapacity() {
-        var bounded = new LocalCacheClient(10);
+        var bounded = new LocalCacheClient(nonceCap(10));
         String nonce = CacheKeyConstant.CRYPTO_NONCE + "n1";
         assertThat(bounded.setIfAbsent(nonce, "1", Duration.ofMinutes(5))).isTrue();
         assertThat(bounded.setIfAbsent(nonce, "1", Duration.ofMinutes(5))).isFalse();
@@ -257,6 +257,12 @@ class LocalCacheClientTest {
 
 
 
+
+    private static com.alpha.cache.config.CacheProperties.Local nonceCap(long size) {
+        var caps = new com.alpha.cache.config.CacheProperties.Local();
+        caps.setNonceMaxSize(size);
+        return caps;
+    }
 
     // ==================== ZSet 有序集合 ====================
 

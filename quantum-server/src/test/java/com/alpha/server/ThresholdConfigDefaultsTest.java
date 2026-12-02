@@ -1,5 +1,7 @@
 package com.alpha.server;
 
+import com.alpha.cache.config.CacheProperties;
+import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.file.config.FileProperties;
 import com.alpha.logging.config.AuditExecutorProperties;
 import com.alpha.orm.config.MybatisFlexAuditProperties;
@@ -74,6 +76,19 @@ class ThresholdConfigDefaultsTest {
         MybatisFlexAuditProperties bound = baseline().bind("mybatis-flex", MybatisFlexAuditProperties.class).get();
         for (var properties : List.of(new MybatisFlexAuditProperties(), bound)) {
             assertThat(properties.getAudit().getSlowSqlThreshold()).isEqualTo(Duration.ofMillis(1000));
+        }
+    }
+
+    @Test
+    void cacheCapacitiesAndTtlsBindTheFormerValues() throws IOException {
+        CacheProperties bound = baseline().bind("cache", CacheProperties.class).get();
+        for (var properties : List.of(new CacheProperties(), bound)) {
+            assertThat(properties.spec("user"))
+                    .isEqualTo(new CacheProperties.Spec(1000, Duration.ofMinutes(10), Duration.ofHours(1)));
+            assertThat(properties.spec(CacheKeyConstant.SYS_DICT))
+                    .isEqualTo(new CacheProperties.Spec(200, Duration.ofMinutes(30), Duration.ofHours(24)));
+            assertThat(properties.getLocal()).extracting("maxSize", "rateLimiterMaxSize", "generationMaxSize", "nonceMaxSize")
+                    .containsExactly(50_000L, 50_000L, 50_000L, 2_000_000L);
         }
     }
 

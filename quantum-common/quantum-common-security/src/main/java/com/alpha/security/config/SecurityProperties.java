@@ -3,6 +3,7 @@ package com.alpha.security.config;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
+import org.springframework.util.unit.DataSize;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +30,11 @@ public class SecurityProperties {
      * XSS 排除路径
      */
     private List<String> xssExcludes = new ArrayList<>();
+
+    /**
+     * JSON 请求体上限（明文）；E2E 密文体上限由它推导
+     */
+    private DataSize maxJsonBody = DataSize.ofMegabytes(2);
 
     /**
      * 是否启用防重复提交

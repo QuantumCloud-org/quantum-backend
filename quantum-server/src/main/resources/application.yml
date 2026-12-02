@@ -155,6 +155,8 @@ security:
   whitelist:
     - /auth/login
     - /auth/captcha
+  # JSON 请求体（明文）上限；E2E 密文体上限按 base64 膨胀由它推导
+  max-json-body: 2MB
   # 应用层端到端加密（线协议 v1，D21 默认开启）
   crypto:
     enabled: true

@@ -23,8 +23,6 @@ import java.nio.charset.StandardCharsets;
  */
 public class SecurityRequestWrapper extends HttpServletRequestWrapper {
 
-    private static final int MAX_JSON_BYTES = 2 * 1024 * 1024;
-
     /**
      * 缓存的请求体 (仅 JSON 请求会初始化)
      */
@@ -35,17 +33,17 @@ public class SecurityRequestWrapper extends HttpServletRequestWrapper {
      */
     private final boolean xssEnabled;
 
-    public SecurityRequestWrapper(HttpServletRequest request, boolean xssEnabled) throws IOException {
+    public SecurityRequestWrapper(HttpServletRequest request, boolean xssEnabled, int maxJsonBytes) throws IOException {
         super(request);
         this.xssEnabled = xssEnabled;
 
         // 只有 JSON 请求才缓存 Body (避免上传文件等大请求占用内存)
         if (isJsonRequest(request)) {
-            if (request.getContentLengthLong() > MAX_JSON_BYTES) {
+            if (request.getContentLengthLong() > maxJsonBytes) {
                 throw new JsonBodyTooLargeException();
             }
-            this.body = request.getInputStream().readNBytes(MAX_JSON_BYTES + 1);
-            if (body.length > MAX_JSON_BYTES) {
+            this.body = request.getInputStream().readNBytes(maxJsonBytes + 1);
+            if (body.length > maxJsonBytes) {
                 throw new JsonBodyTooLargeException();
             }
         } else {

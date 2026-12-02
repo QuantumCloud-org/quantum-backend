@@ -1,5 +1,6 @@
 package com.alpha.server;
 
+import com.alpha.security.config.SecurityProperties;
 import com.alpha.security.crypto.E2eProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -7,6 +8,8 @@ import org.springframework.boot.context.properties.bind.PropertySourcesPlacehold
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.io.ClassPathResource;
+
+import org.springframework.util.unit.DataSize;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -23,6 +26,13 @@ class ThresholdConfigDefaultsTest {
         assertThat(new E2eProperties().getClockSkew()).isEqualTo(Duration.ofSeconds(60));
         assertThat(baseline().bind("security.crypto", E2eProperties.class).get().getClockSkew())
                 .isEqualTo(Duration.ofSeconds(60));
+    }
+
+    @Test
+    void jsonBodyLimitDefaultsToTwoMegabytes() throws IOException {
+        assertThat(new SecurityProperties().getMaxJsonBody()).isEqualTo(DataSize.ofMegabytes(2));
+        assertThat(baseline().bind("security", SecurityProperties.class).get().getMaxJsonBody())
+                .isEqualTo(DataSize.ofMegabytes(2));
     }
 
     private static Binder baseline() throws IOException {

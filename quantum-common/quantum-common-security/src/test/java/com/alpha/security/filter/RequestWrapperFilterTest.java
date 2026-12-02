@@ -34,6 +34,22 @@ class RequestWrapperFilterTest {
     }
 
     @Test
+    void configuredJsonBodyLimitApplies() throws Exception {
+        var properties = new SecurityProperties();
+        properties.setMaxJsonBody(org.springframework.util.unit.DataSize.ofKilobytes(1));
+        var request = new MockHttpServletRequest("POST", "/resource");
+        request.setContentType("application/json");
+        request.setContent(("{\"notes\":\"" + "a".repeat(2048) + "\"}").getBytes(StandardCharsets.UTF_8));
+        var response = new MockHttpServletResponse();
+        var chain = new MockFilterChain();
+
+        filter(properties).doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(413);
+        assertThat(chain.getRequest()).isNull();
+    }
+
+    @Test
     void globalXssStrippingIsOffByDefault() throws Exception {
         assertThat(new SecurityProperties().isXssEnabled()).isFalse();
         var seen = sendJsonAndForm(new SecurityProperties(), new JacksonConfig());

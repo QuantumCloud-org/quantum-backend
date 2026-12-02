@@ -134,7 +134,7 @@ public class SecurityConfig {
     @Bean
     public E2eCryptoFilter e2eCryptoFilter(E2eCryptoService cryptoService, E2eProperties e2eProperties,
                                            com.alpha.framework.util.ServletJsonWriter writer, ObjectMapper mapper) {
-        return new E2eCryptoFilter(cryptoService, e2eProperties, writer, mapper);
+        return new E2eCryptoFilter(cryptoService, e2eProperties, securityProperties, writer, mapper);
     }
 
     @Bean

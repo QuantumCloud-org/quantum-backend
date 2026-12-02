@@ -3,6 +3,7 @@ package com.alpha.security.crypto;
 import com.alpha.cache.util.LocalCacheClient;
 import com.alpha.framework.config.JacksonConfig;
 import com.alpha.framework.util.ServletJsonWriter;
+import com.alpha.security.config.SecurityProperties;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -41,6 +42,11 @@ final class E2eFixture {
         this(properties, new LocalCacheClient());
     }
 
+    E2eFixture(SecurityProperties securityProperties) {
+        this(new E2eCryptoService(new LocalCacheClient(), new E2eProperties(), new MockEnvironment()),
+                new LocalCacheClient(), new E2eProperties(), securityProperties);
+    }
+
     private E2eFixture(E2eProperties properties, LocalCacheClient cache) {
         this(new E2eCryptoService(cache, properties, new MockEnvironment()), cache, properties);
     }
@@ -51,10 +57,15 @@ final class E2eFixture {
     }
 
     private E2eFixture(E2eCryptoService service, LocalCacheClient cache, E2eProperties properties) {
+        this(service, cache, properties, new SecurityProperties());
+    }
+
+    private E2eFixture(E2eCryptoService service, LocalCacheClient cache, E2eProperties properties,
+                       SecurityProperties securityProperties) {
         this.cache = cache;
         this.properties = properties;
         this.service = service;
-        this.filter = new E2eCryptoFilter(service, properties, jsonWriter, mapper);
+        this.filter = new E2eCryptoFilter(service, properties, securityProperties, jsonWriter, mapper);
         try {
             var client = new E2eTestClient();
             HandshakeResponse response = service.handshake(client.clientPub, DEVICE);

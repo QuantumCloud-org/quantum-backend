@@ -37,7 +37,8 @@ public class RequestWrapperFilter extends OncePerRequestFilter {
 
         SecurityRequestWrapper wrapper;
         try {
-            wrapper = new SecurityRequestWrapper(request, enableXss);
+            wrapper = new SecurityRequestWrapper(request, enableXss,
+                    Math.toIntExact(securityProperties.getMaxJsonBody().toBytes()));
         } catch (SecurityRequestWrapper.JsonBodyTooLargeException e) {
             jsonWriter.write(response, ResultCode.CONTENT_TOO_LARGE.getCode(), Result.fail(ResultCode.CONTENT_TOO_LARGE));
             return;

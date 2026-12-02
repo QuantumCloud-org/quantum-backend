@@ -189,6 +189,30 @@ class E2eRequestTest {
         assertThat(response.getStatus()).isEqualTo(ResultCode.CONTENT_TOO_LARGE.getCode());
     }
 
+    @Test
+    void ciphertextLimitFollowsTheJsonBodyLimit() throws Exception {
+        var properties = new com.alpha.security.config.SecurityProperties();
+        properties.setMaxJsonBody(org.springframework.util.unit.DataSize.ofKilobytes(1));
+        var small = new E2eFixture(properties);
+        var request = small.encrypted("POST", "/system/user", null, "{\"notes\":\"" + "a".repeat(4096) + "\"}");
+        var response = new MockHttpServletResponse();
+
+        small.filter.doFilter(request, response, chain);
+
+        assertThat(downstreamRequest.get()).isNull();
+        assertThat(response.getStatus()).isEqualTo(ResultCode.CONTENT_TOO_LARGE.getCode());
+    }
+
+    @Test
+    void ciphertextOfAPlaintextAtTheJsonBodyLimitIsAccepted() throws Exception {
+        String json = "{\"notes\":\"" + "a".repeat(2 * 1024 * 1024 - 12) + "\"}";
+        var request = fx.encrypted("POST", "/system/user", null, json);
+
+        fx.filter.doFilter(request, new MockHttpServletResponse(), chain);
+
+        assertThat(downstreamBody.get()).isEqualTo(json);
+    }
+
     private void assertRejected(MockHttpServletRequest request, ResultCode code) throws Exception {
         var response = new MockHttpServletResponse();
 

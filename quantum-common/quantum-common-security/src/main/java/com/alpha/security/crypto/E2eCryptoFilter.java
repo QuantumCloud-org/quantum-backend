@@ -4,6 +4,7 @@ import com.alpha.framework.entity.Result;
 import com.alpha.framework.enums.ResultCode;
 import com.alpha.framework.exception.BizException;
 import com.alpha.framework.util.ServletJsonWriter;
+import com.alpha.security.config.SecurityProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,8 +44,11 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
     static final String HEADER_CT = "X-E2E-Ct";
     public static final String RESPONSE_HEADER = "X-E2E";
 
-    /** 密文体上限（明文 2MB 上限由 RequestWrapperFilter 负责） */
-    static final int MAX_CIPHERTEXT_BYTES = 3 * 1024 * 1024;
+    /** AES-GCM 认证标签长度 */
+    private static final int GCM_TAG_BYTES = 16;
+
+    /** 密文信封 {"ct":"…"} 及空白的余量 */
+    private static final int ENVELOPE_MARGIN_BYTES = 1024;
 
     /** 按容器规范化后的 servletPath + pathInfo 匹配（即实际路由目标）；非规范的原始 URI 在匹配之前已被拒绝 */
     static final List<String> PLAINTEXT_PATHS = List.of(
@@ -72,12 +76,15 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
 
     private final E2eCryptoService cryptoService;
     private final E2eProperties properties;
+    private final SecurityProperties securityProperties;
     private final ServletJsonWriter jsonWriter;
     private final ObjectMapper mapper;
 
-    public E2eCryptoFilter(E2eCryptoService cryptoService, E2eProperties properties, ServletJsonWriter jsonWriter, ObjectMapper mapper) {
+    public E2eCryptoFilter(E2eCryptoService cryptoService, E2eProperties properties, SecurityProperties securityProperties,
+                           ServletJsonWriter jsonWriter, ObjectMapper mapper) {
         this.cryptoService = cryptoService;
         this.properties = properties;
+        this.securityProperties = securityProperties;
         this.jsonWriter = jsonWriter;
         this.mapper = mapper;
     }
@@ -281,13 +288,19 @@ public class E2eCryptoFilter extends OncePerRequestFilter {
         }
     }
 
-    private static byte[] readBody(HttpServletRequest request) throws IOException {
-        if (request.getContentLengthLong() > MAX_CIPHERTEXT_BYTES) {
+    /** 密文体上限由明文 JSON 上限推导（base64 膨胀 4/3 + 信封余量）；明文上限本身由 RequestWrapperFilter 负责 */
+    static int maxCiphertextBytes(long maxPlaintextBytes) {
+        return Math.toIntExact((maxPlaintextBytes + GCM_TAG_BYTES + 2) / 3 * 4 + ENVELOPE_MARGIN_BYTES);
+    }
+
+    private byte[] readBody(HttpServletRequest request) throws IOException {
+        int limit = maxCiphertextBytes(securityProperties.getMaxJsonBody().toBytes());
+        if (request.getContentLengthLong() > limit) {
             throw new CiphertextTooLargeException();
         }
         try (InputStream input = request.getInputStream()) {
-            byte[] body = input.readNBytes(MAX_CIPHERTEXT_BYTES + 1);
-            if (body.length > MAX_CIPHERTEXT_BYTES) {
+            byte[] body = input.readNBytes(limit + 1);
+            if (body.length > limit) {
                 throw new CiphertextTooLargeException();
             }
             return body;

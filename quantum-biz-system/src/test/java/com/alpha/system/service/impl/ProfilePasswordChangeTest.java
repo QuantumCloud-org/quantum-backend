@@ -128,9 +128,8 @@ class ProfilePasswordChangeTest {
         assertThatThrownBy(() -> service.changePassword(2L, OLD, "short"))
                 .isInstanceOf(BizException.class).hasMessageContaining("密码长度");
         assertNothingChanged();
-        assertThat(validator.validate(request(OLD, "short"))).extracting(v -> v.getPropertyPath().toString())
-                .containsExactly("newPassword");
-        assertThat(validator.validate(request(OLD, "x".repeat(21)))).isNotEmpty();
+        assertThatThrownBy(() -> service.changePassword(2L, OLD, "x".repeat(21)))
+                .isInstanceOf(BizException.class).hasMessageContaining("密码长度");
         assertThat(validator.validate(request("", NEW))).isNotEmpty();
         assertThat(validator.validate(request(OLD, NEW))).isEmpty();
     }

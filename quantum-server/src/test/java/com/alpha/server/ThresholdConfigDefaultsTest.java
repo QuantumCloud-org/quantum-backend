@@ -35,6 +35,16 @@ class ThresholdConfigDefaultsTest {
                 .isEqualTo(DataSize.ofMegabytes(2));
     }
 
+    @Test
+    void passwordLengthDefaultsToEightToTwenty() throws IOException {
+        var defaults = new SecurityProperties();
+        assertThat(defaults.getPasswordMinLength()).isEqualTo(8);
+        assertThat(defaults.getPasswordMaxLength()).isEqualTo(20);
+        SecurityProperties bound = baseline().bind("security", SecurityProperties.class).get();
+        assertThat(bound.getPasswordMinLength()).isEqualTo(8);
+        assertThat(bound.getPasswordMaxLength()).isEqualTo(20);
+    }
+
     private static Binder baseline() throws IOException {
         var sources = new YamlPropertySourceLoader().load("application.yml", new ClassPathResource("application.yml"));
         return new Binder(ConfigurationPropertySources.from(sources), new PropertySourcesPlaceholdersResolver(sources));

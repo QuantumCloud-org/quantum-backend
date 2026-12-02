@@ -28,7 +28,6 @@ public record UserCreateRequest(
          * 密码
          */
         @NotBlank(message = "密码不能为空")
-        @Size(min = PasswordConstraints.MIN_LENGTH, max = PasswordConstraints.MAX_LENGTH, message = PasswordConstraints.LENGTH_MESSAGE)
         String password,
 
         /**

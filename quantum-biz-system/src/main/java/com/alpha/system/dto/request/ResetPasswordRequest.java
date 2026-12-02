@@ -2,7 +2,6 @@ package com.alpha.system.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -18,7 +17,6 @@ public record ResetPasswordRequest(
         Long version,
 
         @NotBlank(message = "新密码不能为空")
-        @Size(min = PasswordConstraints.MIN_LENGTH, max = PasswordConstraints.MAX_LENGTH, message = PasswordConstraints.LENGTH_MESSAGE)
         String password
 ) implements Serializable {
 

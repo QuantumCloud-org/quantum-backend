@@ -149,7 +149,7 @@ items:
     ac: ["AC1 selectById/download/preview/deleteByIds 对范围外文件返回 404 语义", "AC2 instant 的 originalName 扩展名须等于副本扩展名（忽略大小写）", "AC3 判重仅匹配同 storage_type（rustfs 同 bucket）", "AC4 MCP 过滤链同样拦截 pwdResetRequired（be-13 遗留）", "AC5 自助改密旧密码错误接入登录失败计数/锁定（be-13 review P3）"]
     done: {"after":"0144d32","review":"4709a96c-e1c5-4873-8030-a89e310078d3"}
   - slug: be-14-cleanup
-    title: "收尾清理：全量基线后删除全部测试与测试依赖、清理死代码与 .ai_state（D26）"
+    title: "收尾清理：全量基线后删除全部测试与测试依赖、清理死代码与 .ai_state、过度与看不懂的注释清理（D26）"
     status: pending
     sprint: ""
     path: Refactor

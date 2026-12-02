@@ -8,6 +8,7 @@ import com.alpha.framework.exception.BizException;
 import com.alpha.mcp.config.McpProperties;
 import com.alpha.security.token.SessionGeneration;
 import com.alpha.system.security.ForceLogoutEvent;
+import com.alpha.system.security.UserCacheRefreshEvent;
 import com.alpha.system.service.impl.UserDetailsServiceImpl;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -40,7 +42,7 @@ public class OAuthTokenService {
     private final SessionGeneration generations;
     /**
      * MCP 每个请求都要当前身份；按 userId + 会话代际缓存 60s。强制下线/改密会换代际，键随之失效；
-     * 角色/菜单变更最多延迟一个 TTL 生效。
+     * 角色/菜单变更由 UserCacheRefreshEvent 在本实例立即驱逐，其他实例最多延迟一个 TTL 生效。
      */
     private final Cache<String, LoginUser> currentUsers;
 
@@ -181,6 +183,12 @@ public class OAuthTokenService {
         }
     }
 
+    /** 资料/角色/菜单变更：本实例立即丢弃该用户的缓存身份，下个请求重新加载 */
+    @TransactionalEventListener(fallbackExecution = true)
+    public void onCacheRefresh(UserCacheRefreshEvent event) {
+        event.userIds().forEach(userId -> currentUsers.asMap().keySet().removeIf(key -> key.startsWith(userId + ":")));
+    }
+
     @TransactionalEventListener(fallbackExecution = true)
     public void onForceLogout(ForceLogoutEvent event) {
         if (properties.isEnabled()) {
@@ -284,6 +292,9 @@ public class OAuthTokenService {
     private static LoginUser copy(LoginUser user) {
         var copy = new LoginUser();
         BeanUtils.copyProperties(user, copy);
+        copy.setRoles(user.getRoles() == null ? null : new HashSet<>(user.getRoles()));
+        copy.setPermissions(user.getPermissions() == null ? null : new HashSet<>(user.getPermissions()));
+        copy.setDeptIds(user.getDeptIds() == null ? null : new HashSet<>(user.getDeptIds()));
         return copy;
     }
 

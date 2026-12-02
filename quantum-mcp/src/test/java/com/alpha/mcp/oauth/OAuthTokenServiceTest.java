@@ -200,6 +200,34 @@ class OAuthTokenServiceTest {
     }
 
     @Test
+    void cacheRefreshEventEvictsTheUserImmediately() {
+        String verifier = "test-verifier";
+        String code = tokenService.createAuthorizationCode(authRequest(verifier), loginUser());
+        var tokens = tokenService.exchangeAuthorizationCode(
+                "quantum-local-agent", "http://127.0.0.1/callback", code, verifier, properties.getResource());
+        tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource());
+
+        org.mockito.Mockito.when(userDetails.loadUserById(2L)).thenReturn(loginUser().setPermissions(Set.of("system:new:list")));
+        tokenService.onCacheRefresh(new com.alpha.system.security.UserCacheRefreshEvent(Set.of(2L)));
+
+        assertThat(tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource()).user().getPermissions())
+                .containsExactly("system:new:list");
+    }
+
+    @Test
+    void cachedCollectionsAreNotSharedBetweenRequests() {
+        String verifier = "test-verifier";
+        String code = tokenService.createAuthorizationCode(authRequest(verifier), loginUser());
+        var tokens = tokenService.exchangeAuthorizationCode(
+                "quantum-local-agent", "http://127.0.0.1/callback", code, verifier, properties.getResource());
+
+        tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource()).user().getPermissions().add("tampered");
+
+        assertThat(tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource()).user().getPermissions())
+                .doesNotContain("tampered");
+    }
+
+    @Test
     void cachedUserIsCopiedPerRequest() {
         String verifier = "test-verifier";
         String code = tokenService.createAuthorizationCode(authRequest(verifier), loginUser());

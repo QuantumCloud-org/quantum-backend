@@ -34,9 +34,7 @@ import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Supplier;
 
 import static com.alpha.system.domain.table.SysFileTableDef.SYS_FILE;
 
@@ -103,7 +101,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
 
     /**
      * 同内容（sha256 + size）已有存活行时复用其存储对象，刚写入的对象在提交后删除；
-     * 并发同内容上传可能各存一份，后续上传会收敛到其中一份。
+     * 元数据行总是新建并归当前上传人。并发同内容上传可能各存一份，后续上传会收敛到其中一份。
      */
     private List<SysFile> persistStored(List<FileInfo> stored, String normalizedBiz, Long bizId, AtomicBoolean began) {
         List<FileInfo> duplicates = new ArrayList<>();
@@ -124,7 +122,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
             });
             List<SysFile> result = new ArrayList<>(stored.size());
             for (FileInfo info : stored) {
-                SysFile copy = findCopy(() -> sameContent(info.getSha256(), info.getSize()), normalizedBiz, bizId);
+                SysFile copy = findCopy(sameContent(info.getSha256(), info.getSize()));
                 if (copy == null) {
                     result.add(saveFromFileInfo(info, normalizedBiz, bizId));
                 } else {
@@ -137,16 +135,11 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     }
 
     /**
-     * 先找同业务的副本（可直接返回），再找任意副本（复用其存储对象）
+     * 锁住被复用的存活行（删除是 UPDATE 软删）：删除先提交则 READ COMMITTED 重检看不到该行，改存新对象；
+     * 我们先锁则删除方的 UPDATE 等到我们提交，其 afterCommit 引用检查会看到新行而保留对象
      */
-    private SysFile findCopy(Supplier<QueryWrapper> sameContent, String bizType, Long bizId) {
-        QueryWrapper sameBiz = sameContent.get()
-                .and(SYS_FILE.BIZ_TYPE.eq(bizType))
-                .and(bizId == null ? SYS_FILE.BIZ_ID.isNull() : SYS_FILE.BIZ_ID.eq(bizId));
-        // 锁住被复用的存活行（删除是 UPDATE 软删）：删除先提交则 READ COMMITTED 重检看不到该行，改存新对象；
-        // 我们先锁则删除方的 UPDATE 等到我们提交，其 afterCommit 引用检查会看到新行而保留对象
-        SysFile copy = getOne(sameBiz.limit(1).forUpdate());
-        return copy != null ? copy : getOne(sameContent.get().limit(1).forUpdate());
+    private SysFile findCopy(QueryWrapper sameContent) {
+        return getOne(sameContent.limit(1).forUpdate());
     }
 
     /**
@@ -181,8 +174,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     @Transactional(rollbackFor = Exception.class)
     public SysFile instantUpload(FileInstantRequest request) {
         String normalizedBiz = normalizeBizType(request.bizType());
-        SysFile copy = findCopy(() -> visibleSameContent(request.sha256(), request.size()),
-                normalizedBiz, request.bizId());
+        SysFile copy = findCopy(visibleSameContent(request.sha256(), request.size()));
         if (copy == null) {
             throw new BizException(ResultCode.DATA_NOT_FOUND, "未找到可秒传的文件");
         }
@@ -203,12 +195,9 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     }
 
     /**
-     * 同业务已挂载则返回原记录，否则新建一行指向副本的存储对象
+     * 只共享存储对象：新建一行归当前用户，指向副本的存储对象
      */
     private SysFile attach(SysFile copy, FileInfo info, String bizType, Long bizId) {
-        if (bizType.equals(copy.getBizType()) && Objects.equals(bizId, copy.getBizId())) {
-            return copy;
-        }
         FileInfo shared = new FileInfo()
                 .setOriginalName(info.getOriginalName())
                 .setSize(info.getSize())

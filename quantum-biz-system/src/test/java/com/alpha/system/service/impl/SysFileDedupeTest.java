@@ -67,14 +67,22 @@ class SysFileDedupeTest {
     }
 
     @Test
-    void sameContentForTheSameBizReturnsTheExistingRecordAndDropsTheNewObject() {
+    void sameContentForTheSameBizFromAnotherUserAddsARowOwnedByTheUploader() {
+        UserContext.setUser(deptManager());
         var existing = row(7L, "attachment", 5L);
+        existing.setUploadBy(5L);
+        existing.setDeptId(20L);
         when(storage.upload(input, "files")).thenReturn(fresh());
         doReturn(existing).when(service).getOne(any(QueryWrapper.class));
+        doReturn(true).when(service).save(any(SysFile.class));
 
-        assertThat(service.upload(input, "attachment", 5L, "files")).isSameAs(existing);
+        SysFile saved = service.upload(input, "attachment", 5L, "files");
 
-        verify(service, never()).save(any(SysFile.class));
+        assertThat(saved).isNotSameAs(existing);
+        assertThat(saved.getUploadBy()).isEqualTo(9L);
+        assertThat(saved.getDeptId()).isEqualTo(10L);
+        assertThat(saved.getOriginalName()).isEqualTo("b.png");
+        assertThat(saved.getFilePath()).isEqualTo("files/shared");
         verify(storage).delete("files/fresh");
         verify(storage, never()).delete("files/shared");
     }
@@ -82,7 +90,7 @@ class SysFileDedupeTest {
     @Test
     void sameContentForAnotherBizAddsARowOnTheExistingObject() {
         when(storage.upload(input, "files")).thenReturn(fresh());
-        doReturn(null).doReturn(row(7L, "avatar", 1L)).when(service).getOne(any(QueryWrapper.class));
+        doReturn(row(7L, "avatar", 1L)).when(service).getOne(any(QueryWrapper.class));
         doReturn(true).when(service).save(any(SysFile.class));
 
         SysFile saved = service.upload(input, "attachment", 5L, "files");
@@ -112,7 +120,7 @@ class SysFileDedupeTest {
     }
 
     @Test
-    void looksUpLiveCopiesBySha256AndSizePreferringTheSameBiz() {
+    void looksUpLiveCopiesBySha256AndSizeAcrossBiz() {
         when(storage.upload(input, "files")).thenReturn(fresh());
         doReturn(null).when(service).getOne(any(QueryWrapper.class));
         doReturn(true).when(service).save(any(SysFile.class));
@@ -120,13 +128,8 @@ class SysFileDedupeTest {
         service.upload(input, "attachment", 5L, "files");
 
         var queries = ArgumentCaptor.forClass(QueryWrapper.class);
-        verify(service, times(2)).getOne(queries.capture());
-        assertThat(sql(queries.getAllValues().get(0)))
-                .contains("\"sha256\" = '" + SHA256 + "'")
-                .contains("\"size\" = 3")
-                .contains("\"biz_type\" = 'attachment'")
-                .contains("\"biz_id\" = 5");
-        assertThat(sql(queries.getAllValues().get(1)))
+        verify(service, times(1)).getOne(queries.capture());
+        assertThat(sql(queries.getValue()))
                 .contains("\"sha256\" = '" + SHA256 + "'")
                 .contains("\"size\" = 3")
                 .doesNotContain("biz_");
@@ -141,7 +144,7 @@ class SysFileDedupeTest {
         service.upload(input, "attachment", 5L, "files");
 
         var queries = ArgumentCaptor.forClass(QueryWrapper.class);
-        verify(service, times(2)).getOne(queries.capture());
+        verify(service, times(1)).getOne(queries.capture());
         assertThat(queries.getAllValues()).allSatisfy(query -> assertThat(sql(query))
                 .contains("\"storage_type\" = 'local'")
                 .doesNotContain("bucket"));
@@ -160,7 +163,7 @@ class SysFileDedupeTest {
         rustfs.upload(input, "attachment", 5L, "files");
 
         var queries = ArgumentCaptor.forClass(QueryWrapper.class);
-        verify(rustfs, times(2)).getOne(queries.capture());
+        verify(rustfs, times(1)).getOne(queries.capture());
         assertThat(queries.getAllValues()).allSatisfy(query -> assertThat(sql(query))
                 .contains("\"storage_type\" = 'rustfs'")
                 .contains("\"bucket\" = 'archive'"));
@@ -176,7 +179,7 @@ class SysFileDedupeTest {
         scoped(service).existsVisibleCopy(SHA256, 3L);
         assertThatThrownBy(() -> scoped(service).instantUpload(instant("attachment", 5L))).isInstanceOf(BizException.class);
 
-        assertThat(queries.getAllValues()).hasSize(3).allSatisfy(query -> assertThat(sql(query))
+        assertThat(queries.getAllValues()).hasSize(2).allSatisfy(query -> assertThat(sql(query))
                 .contains("\"storage_type\" = 'local'"));
     }
 
@@ -189,7 +192,7 @@ class SysFileDedupeTest {
         service.upload(input, "attachment", 5L, "files");
 
         var queries = ArgumentCaptor.forClass(QueryWrapper.class);
-        verify(service, times(2)).getOne(queries.capture());
+        verify(service, times(1)).getOne(queries.capture());
         assertThat(queries.getAllValues()).allSatisfy(query -> assertThat(sql(query)).endsWith("FOR UPDATE"));
     }
 
@@ -201,7 +204,7 @@ class SysFileDedupeTest {
         assertThatThrownBy(() -> scoped(service).instantUpload(instant("attachment", 5L))).isInstanceOf(BizException.class);
 
         var queries = ArgumentCaptor.forClass(QueryWrapper.class);
-        verify(service, times(2)).getOne(queries.capture());
+        verify(service, times(1)).getOne(queries.capture());
         assertThat(queries.getAllValues()).allSatisfy(query -> assertThat(sql(query))
                 .contains("\"sys_file\".\"dept_id\" IN (10, 11)")
                 .endsWith("FOR UPDATE"));
@@ -212,7 +215,7 @@ class SysFileDedupeTest {
     @Test
     void failedRowOnASharedObjectRemovesOnlyTheNewObject() {
         when(storage.upload(input, "files")).thenReturn(fresh());
-        doReturn(null).doReturn(row(7L, "avatar", 1L)).when(service).getOne(any(QueryWrapper.class));
+        doReturn(row(7L, "avatar", 1L)).when(service).getOne(any(QueryWrapper.class));
         doThrow(new IllegalStateException("db down")).when(service).save(any(SysFile.class));
 
         assertThatThrownBy(() -> service.upload(input, "attachment", 5L, "files")).hasMessage("db down");
@@ -358,14 +361,21 @@ class SysFileDedupeTest {
     }
 
     @Test
-    void instantUploadForTheSameBizReturnsTheExistingRecord() {
+    void instantUploadForTheSameBizAddsARowOwnedByTheCaller() {
         UserContext.setUser(deptManager());
         var existing = row(7L, "attachment", 5L);
+        existing.setUploadBy(5L);
+        existing.setDeptId(11L);
         doAnswer(onlyUnscoped(null, existing)).when(service).getOne(any(QueryWrapper.class));
+        doReturn(true).when(service).save(any(SysFile.class));
 
-        assertThat(scoped(service).instantUpload(instant("attachment", 5L))).isSameAs(existing);
+        SysFile saved = scoped(service).instantUpload(instant("attachment", 5L));
 
-        verify(service, never()).save(any(SysFile.class));
+        assertThat(saved).isNotSameAs(existing);
+        assertThat(saved.getUploadBy()).isEqualTo(9L);
+        assertThat(saved.getDeptId()).isEqualTo(10L);
+        assertThat(saved.getOriginalName()).isEqualTo("c.png");
+        assertThat(saved.getFilePath()).isEqualTo("files/shared");
     }
 
     @ParameterizedTest

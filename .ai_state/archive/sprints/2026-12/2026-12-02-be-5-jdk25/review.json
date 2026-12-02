@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "run": "48dc5848-5d26-426e-89fd-586ab19b66e5",
+  "scope": "implementation",
+  "base_commit": "85072fc",
+  "tree_sha": "c97deb8af7f696587f8fc8cb8a9a28bb9b8600c1",
+  "ignore": [],
+  "packet_sha": "fe554d83df7a8243e6478389b824ed8fddbb9a823fbcc6a6f9d8f64b1a720cf9",
+  "ac_sha": "6f5e5100b39c798373dc67ba8a74299efbc1796a6cdd039665d154804663207b",
+  "output_sha": "200de8223c75de3e781c985aea21458fe1c5c7a01f9d26959e6bc072897aabaa",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-framework/src/main/java/com/alpha/framework/filter/RequestConcurrencyFilter.java:52",
+      "text": "旁路按原始 getRequestURI 前缀匹配：/actuator/health/../api/x 等非规范路径会跳过闸门，但随后被默认 StrictHttpFirewall（无自定义 firewall）在 FilterChainProxy 拒绝，无法放大到业务端点；匿名 /actuator/health（permitAll，含 DB 健康检查）不受闸门约束，仅受 RateLimitFilter 按 IP 限流，属可接受的设计取舍 <evidence:SecurityConfig.java:254>",
+      "tag": "guard-scope"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-framework/src/test/java/com/alpha/framework/filter/RequestConcurrencyFilterTest.java:82",
+      "text": "未覆盖 tryAcquire 被中断（应恢复中断标志并返回 503）与 max<=0 配置（Semaphore(0) 会让全部非 health 请求 503，Properties 无 @Min 校验）<evidence:—>",
+      "tag": "test-gap"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-02T05:11:35.772Z"
+}

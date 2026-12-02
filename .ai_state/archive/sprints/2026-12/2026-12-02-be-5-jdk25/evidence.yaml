@@ -1,0 +1,12 @@
+sprint: "2026-12-02-be-5-jdk25"
+shipped: "2026-12-02T05:11:36.140Z"
+tree_sha: "c97deb8af7f696587f8fc8cb8a9a28bb9b8600c1"
+review: {run: "48dc5848-5d26-426e-89fd-586ab19b66e5", verdict: "PASS"}
+final: {id: "50a6019574c5", command: "mvn -q -o -pl quantum-common/quantum-common-framework,quantum-common/quantum-common-security -am test '-Dtest=Xss*Test' -Dsurefire.failIfNoSpecifiedTests=false", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "请求 DTO 为 record（列出保留可变的例外及原因），校验与 JSON 绑定行为不变。验证: athena run --covers AC1 -- mvn -q -o -pl quantum-biz-system -am test -Dtest='*Request*Test,PageQueryValidation", evidence: ["7674928604dd"]}
+  - {id: AC2, text: "无 Collectors.toList / java.util.Date（nimbus 边界除外）/ `ignored` 捕获变量（守卫测试）。验证: athena run --covers AC2,AC5 -- mvn -q -o -pl quantum-server -am test -Dtest='ModernJ", evidence: ["a4c0b35995fc"]}
+  - {id: AC3, text: "spring.threads.virtual.enabled=true；InheritableThreadLocal 风险处理有测试。验证: athena run --covers AC3 -- mvn -q -o test", evidence: ["96e94ae8d41b"]}
+  - {id: AC4, text: "XssCleaner 残留开标签转义；注释修正。验证: athena run --covers AC4 -- mvn -q -o -pl quantum-common/quantum-common-security -am test -Dtest='Xss*Test' -Dsurefire.failIfNoSpecif", evidence: ["50a6019574c5"]}
+  - {id: AC5, text: "LogAspect 无 ThreadLocal。验证: 同 AC2", evidence: ["a4c0b35995fc"]}
+  - {id: AC6, text: "运行时：真实 jar dev 启动 UP，日志中请求线程为虚拟线程（主 agent）。", evidence: []}

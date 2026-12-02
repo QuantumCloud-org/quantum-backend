@@ -49,12 +49,13 @@ items:
     done: {"after":"9d539bf","review":"f206c496-eef9-43a8-bdfb-91c8f4fbb32e"}
   - slug: be-5-jdk25
     title: "JDK 25 写法 + 虚拟线程"
-    status: pending
-    sprint: ""
+    status: "done"
+    sprint: "2026-12-02-be-5-jdk25"
     path: Refactor
     depends_on: [be-4-hutool]
     write_set: ["**/src/main/java/**", "quantum-server/src/main/resources/**", "pom.xml"]
     ac: ["AC1 请求 DTO 为 record", "AC2 无 Collectors.toList/Date（nimbus 边界除外）", "AC3 spring.threads.virtual.enabled=true，测试绿", "AC4 be-4 复审 P3：XssCleaner 残留未闭合开标签时一律转义（显式 HTML 字段可安全拼接）；SecurityRequestWrapper 注释去掉 Header"]
+    done: {"after":"edb73b6","review":"48dc5848-5d26-426e-89fd-586ab19b66e5"}
   - slug: be-6-sql
     title: "N+1 / SELECT * / IN 上限 / EXISTS / 日志表查询与保留期"
     status: "done"
@@ -99,7 +100,7 @@ items:
     path: Refactor
     depends_on: [be-5-jdk25]
     write_set: ["pom.xml"]
-    ac: ["AC1 versions:display-property-updates 无落后", "AC2 mvn verify 绿"]
+    ac: ["AC1 versions:display-property-updates 无落后", "AC2 mvn verify 绿", "AC3 be-5 复审 P3：RequestConcurrencyProperties @Validated @Min(1)，中断路径测试"]
   - slug: be-10-ledger
     title: "记账：关停滞 sprint、迁 10.2.1、文档同步"
     status: pending

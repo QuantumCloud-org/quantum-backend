@@ -15,7 +15,7 @@ harness_target_outside_repo: false # 依赖升级切片改动全在 repo 内 (ro
 
 # === 路由审议 (v9.9.0) ===
 route_confidence: 0.96            # 0-1, 入口路由审议置信度 (主 agent 审议 Step 3 写)
-route_history: ["2026-12-02 shipped 2026-12-02-be-4-hutool","2026-12-02 Refactor 2026-12-governance/be-4-hutool","2026-12-02 shipped 2026-12-02-be-2-arch-rules","2026-12-02 Refactor 2026-12-governance/be-2-arch-rules","2026-12-02 shipped 2026-12-01-be-13-password-policy","2026-12-02 shipped 2026-12-02-be-6-sql","2026-12-02 Refactor 2026-12-governance/be-6-sql","2026-12-02 shipped 2026-12-01-x-1-e2e-crypto-be","2026-12-02 shipped 2026-12-02-be-8-pool-secrets","2026-12-02 Refactor 2026-12-governance/be-8-pool-secrets"]
+route_history: ["2026-12-02 shipped 2026-12-02-be-5-jdk25","2026-12-02 Refactor 2026-12-governance/be-5-jdk25","2026-12-02 shipped 2026-12-02-be-4-hutool","2026-12-02 Refactor 2026-12-governance/be-4-hutool","2026-12-02 shipped 2026-12-02-be-2-arch-rules","2026-12-02 Refactor 2026-12-governance/be-2-arch-rules","2026-12-02 shipped 2026-12-01-be-13-password-policy","2026-12-02 shipped 2026-12-02-be-6-sql","2026-12-02 Refactor 2026-12-governance/be-6-sql","2026-12-02 shipped 2026-12-01-x-1-e2e-crypto-be"]
 plan_model: ""                    # "" | "fable" — System/Refactor 的 plan/design 审议切 fable-5 (贵, opt-in)
 
 # === 平台与版本 ===

@@ -1,0 +1,13 @@
+sprint: "2026-12-02-be-6-sql"
+shipped: "2026-12-02T02:34:05.712Z"
+tree_sha: "6a051ebc9e5b16ba9e3f32bdf204db6f4e9a4db3"
+review: {run: "bdf1f0b7-5796-40cf-b308-58979ad76884", verdict: "PASS"}
+final: {id: "2c10d0655138", command: "mvn -q -o -pl quantum-biz-system -am test '-Dtest=SysOperLog*Test,SysLoginLog*Test,LogRetention*Test' -Dsurefire.failIfNoSpecifiedTests=false", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "导入 1000 行时 BCrypt 调用 1 次、角色/部门校验查询常数次、插入为批量；逐行错误报告不变。验证: athena run --covers AC1 -- mvn -q -o -pl quantum-biz-system -am test -Dtest='UserImport*Test,SysUserSer", evidence: ["42270bd27d62"]}
+  - {id: AC2, text: "角色删除、字典类型删除、委派策略、会话刷新的 SQL 次数与 N 无关（计数断言）。验证: athena run --covers AC2,AC3 -- mvn -q -o -pl quantum-biz-system -am test -Dtest='SysRoleServiceImpl*Test,SysDict*T", evidence: ["021083258d3a"]}
+  - {id: AC3, text: "菜单父链校验单条 CTE，仍防环。验证: 同 AC2", evidence: ["021083258d3a"]}
+  - {id: AC4, text: "MCP 用户加载缓存命中且代际变化后失效。验证: athena run --covers AC4 -- mvn -q -o -pl quantum-mcp -am test -Dtest='OAuthTokenService*Test' -Dsurefire.failIfNoSpecifiedTests=false", evidence: ["b41c4161ee8a"]}
+  - {id: AC5, text: "日志查询前缀匹配 + 默认时间范围；保留期清理分批 + 分布式锁。验证: athena run --covers AC5 -- mvn -q -o -pl quantum-biz-system -am test -Dtest='SysOperLog*Test,SysLoginLog*Test,LogRetention*", evidence: ["998e6ad98658","2c10d0655138"]}
+  - {id: AC6, text: "mapper XML 无 `SELECT *`；批量删除接口 ids 上限 500；check*/查重用 exists。验证: athena run --covers AC6 -- mvn -q -o -pl quantum-biz-system,quantum-server -am test -Dtest='Mapp", evidence: ["2577c41a8927"]}
+  - {id: AC7, text: "编译。验证: athena run --covers AC7 -- mvn -q -o -DskipTests compile", evidence: []}

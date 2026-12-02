@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "run": "bdf1f0b7-5796-40cf-b308-58979ad76884",
+  "scope": "implementation",
+  "base_commit": "dd34c86",
+  "tree_sha": "6a051ebc9e5b16ba9e3f32bdf204db6f4e9a4db3",
+  "ignore": [],
+  "packet_sha": "53b07447b5439d170145efd7a5ddb0c448090d21c7817952ba441053084d7e08",
+  "ac_sha": "0c06837f8b9af94a39b03f33d0f5eabbcefbe9ac28a299f7bfcabda3413d7c7f",
+  "output_sha": "b9e6cac6e8ce5fba6a03fc2a290f53d193cf5dbfd1dc43308ceb1a8885dfb3f7",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "quantum-biz-system/src/main/java/com/alpha/system/service/impl/SysUserServiceImpl.java:419",
+      "text": "合并分支在 mergeStagedUser 校验之前就从 lookup 删除了已暂存用户的 phone/email，而 updateImportedUser 分支是校验通过后才删。如果合并行抛出 BizException（例如 deptId 超出数据范围），后续复用该手机号或邮箱的行不会再报\"手机号已存在\"，逐行错误报告会少报。整批仍会回滚，不会写入数据。修法：把两行 remove 移到 mergeStagedUser 之后。复现：updateSupport=true，导入 [alice(dept 在范围内), alice(dept 超出范围), bob(phone 与 alice 相同)]，只有第 3 行（第二个 alice）报错，bob 不报重复。",
+      "tag": "other"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-02T02:34:05.394Z"
+}

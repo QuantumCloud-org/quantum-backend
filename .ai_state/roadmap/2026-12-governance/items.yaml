@@ -55,12 +55,13 @@ items:
     ac: ["AC1 请求 DTO 为 record", "AC2 无 Collectors.toList/Date（nimbus 边界除外）", "AC3 spring.threads.virtual.enabled=true，测试绿"]
   - slug: be-6-sql
     title: "N+1 / SELECT * / IN 上限 / EXISTS / 日志表查询与保留期"
-    status: pending
-    sprint: ""
+    status: "done"
+    sprint: "2026-12-02-be-6-sql"
     path: Refactor
     depends_on: [be-7-schema-flyway]
     write_set: ["quantum-biz-system/**", "quantum-mcp/**", "quantum-common/quantum-common-security/**"]
     ac: ["AC1 列出的 6 处 N+1 消除", "AC2 mapper XML 无 SELECT *", "AC3 日志保留期分批删除 + 分布式锁"]
+    done: {"after":"f14378e","review":"bdf1f0b7-5796-40cf-b308-58979ad76884"}
   - slug: be-8-pool-secrets
     title: "PG 连接参数 / 超时 / Hikari"
     status: "done"

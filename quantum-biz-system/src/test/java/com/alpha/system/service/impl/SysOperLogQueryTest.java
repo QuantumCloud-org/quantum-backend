@@ -1,5 +1,6 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.system.config.SystemLogProperties;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.logging.dto.LogPageQuery;
@@ -30,7 +31,7 @@ import static org.mockito.Mockito.when;
 class SysOperLogQueryTest {
 
     private final SysOperLogMapper mapper = mock(SysOperLogMapper.class);
-    private final SysOperLogServiceImpl service = new SysOperLogServiceImpl(mapper);
+    private final SysOperLogServiceImpl service = new SysOperLogServiceImpl(mapper, new SystemLogProperties());
 
     @AfterEach
     void tearDown() {
@@ -57,6 +58,21 @@ class SysOperLogQueryTest {
         String sql = listSql(new SysOperLog(), page);
 
         assertThat(sql).contains("\"oper_time\" >= '2020-01-01 00:00:00'").doesNotContain(LocalDate.now().minusDays(30).toString());
+    }
+
+    @Test
+    void defaultQueryRangeComesFromConfiguration() {
+        var properties = new SystemLogProperties();
+        properties.setDefaultQueryDays(7);
+        var configured = new SysOperLogServiceImpl(mapper, properties);
+        UserContext.setUser(new LoginUser().setUserId(1L).setUsername("admin"));
+        var wrapper = ArgumentCaptor.forClass(QueryWrapper.class);
+        when(mapper.paginate(any(Page.class), wrapper.capture())).thenReturn(new Page<>());
+
+        configured.selectOperLogPage(new SysOperLog(), new LogPageQuery());
+
+        assertThat(wrapper.getValue().from(SYS_OPER_LOG).toSQL(DbType.POSTGRE_SQL))
+                .contains("\"oper_time\" >= '" + LocalDate.now().minusDays(7));
     }
 
     @Test

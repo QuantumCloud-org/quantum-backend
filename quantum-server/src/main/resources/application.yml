@@ -104,6 +104,9 @@ system:
     # 单次导出 / 导入的最大行数；超出时拒绝并提示上限
     export-max-rows: 10000
     import-max-rows: 1000
+  log:
+    # 操作 / 登录日志列表未给起始时间时只查最近这么多天
+    default-query-days: 30
 
 mybatis-flex:
   audit:

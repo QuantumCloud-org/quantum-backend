@@ -7,6 +7,7 @@ import com.alpha.logging.config.AuditExecutorProperties;
 import com.alpha.mcp.config.McpProperties;
 import com.alpha.orm.config.MybatisFlexAuditProperties;
 import com.alpha.security.config.SecurityProperties;
+import com.alpha.system.config.SystemLogProperties;
 import com.alpha.security.crypto.E2eProperties;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.bind.Binder;
@@ -100,6 +101,12 @@ class ThresholdConfigDefaultsTest {
             assertThat(properties.getCurrentUserCacheTtl()).isEqualTo(Duration.ofSeconds(60));
             assertThat(properties.getCurrentUserCacheMaxSize()).isEqualTo(10_000);
         }
+    }
+
+    @Test
+    void logDefaultQueryRangeBindsThirtyDays() throws IOException {
+        assertThat(new SystemLogProperties().getDefaultQueryDays()).isEqualTo(30);
+        assertThat(baseline().bind("system.log", SystemLogProperties.class).get().getDefaultQueryDays()).isEqualTo(30);
     }
 
     private static Binder baseline() throws IOException {

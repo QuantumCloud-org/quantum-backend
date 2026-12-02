@@ -1,6 +1,7 @@
 package com.alpha.system.service.impl;
 
 import com.alpha.orm.permission.DataScope;
+import com.alpha.system.config.SystemLogProperties;
 import com.alpha.system.domain.SysLoginLog;
 import com.alpha.system.mapper.SysLoginLogMapper;
 import com.alpha.system.dto.request.LoginLogQuery;
@@ -31,11 +32,14 @@ public class SysLoginLogServiceImpl extends ServiceImpl<SysLoginLogMapper, SysLo
 
     private final SysLoginLogMapper loginLogMapper;
     private final TaskExecutor loginAuditExecutor;
+    private final SystemLogProperties logProperties;
 
     public SysLoginLogServiceImpl(SysLoginLogMapper loginLogMapper,
-                                  @Qualifier("loginAuditExecutor") TaskExecutor loginAuditExecutor) {
+                                  @Qualifier("loginAuditExecutor") TaskExecutor loginAuditExecutor,
+                                  SystemLogProperties logProperties) {
         this.loginLogMapper = loginLogMapper;
         this.loginAuditExecutor = loginAuditExecutor;
+        this.logProperties = logProperties;
     }
 
     @Override
@@ -107,7 +111,7 @@ public class SysLoginLogServiceImpl extends ServiceImpl<SysLoginLogMapper, SysLo
                 .and(SYS_LOGIN_LOG.IPADDR.like(query.getIpaddr()).when(StringUtils.hasText(query.getIpaddr())))
                 .and(SYS_LOGIN_LOG.STATUS.eq(query.getStatus()).when(query.getStatus() != null))
                 .and(SYS_LOGIN_LOG.LOGIN_TIME.ge(query.getBeginTime()).when(query.getBeginTime() != null))
-                .and(SYS_LOGIN_LOG.LOGIN_TIME.ge(LogTimeRange.defaultBegin()).when(query.getBeginTime() == null))
+                .and(SYS_LOGIN_LOG.LOGIN_TIME.ge(LocalDateTime.now().minusDays(logProperties.getDefaultQueryDays())).when(query.getBeginTime() == null))
                 .and(SYS_LOGIN_LOG.LOGIN_TIME.le(query.getEndTime()).when(query.getEndTime() != null));
     }
 }

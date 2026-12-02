@@ -1,5 +1,6 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.system.config.SystemLogProperties;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.system.dto.request.LoginLogQuery;
@@ -30,7 +31,7 @@ import static org.mockito.Mockito.when;
 class SysLoginLogQueryTest {
 
     private final SysLoginLogMapper mapper = mock(SysLoginLogMapper.class);
-    private final SysLoginLogServiceImpl service = new SysLoginLogServiceImpl(mapper, new SyncTaskExecutor());
+    private final SysLoginLogServiceImpl service = new SysLoginLogServiceImpl(mapper, new SyncTaskExecutor(), new SystemLogProperties());
 
     @AfterEach
     void tearDown() {
@@ -55,6 +56,22 @@ class SysLoginLogQueryTest {
 
         assertThat(listSql(query)).contains("\"login_time\" >= '2020-01-01 00:00:00'")
                 .doesNotContain(LocalDate.now().minusDays(30).toString());
+    }
+
+    @Test
+    void defaultQueryRangeComesFromConfiguration() {
+        var properties = new SystemLogProperties();
+        properties.setDefaultQueryDays(7);
+        var configured = new SysLoginLogServiceImpl(mapper, new SyncTaskExecutor(), properties);
+        UserContext.setUser(new LoginUser().setUserId(1L).setUsername("admin"));
+        var wrapper = ArgumentCaptor.forClass(QueryWrapper.class);
+        when(mapper.paginate(any(Page.class), wrapper.capture())).thenReturn(new Page<>());
+
+        configured.selectLoginLogPage(new LoginLogQuery());
+
+        assertThat(wrapper.getValue().from(SYS_LOGIN_LOG).toSQL(DbType.POSTGRE_SQL))
+                .contains("\"login_time\" >= '" + LocalDate.now().minusDays(7));
+        assertThat(new SystemLogProperties().getDefaultQueryDays()).isEqualTo(30);
     }
 
     @Test

@@ -45,6 +45,7 @@ class LoginAuditSaturationTest {
         try (var context = new AnnotationConfigApplicationContext()) {
             context.register(AsyncSetup.class, SysLoginLogServiceImpl.class);
             context.registerBean(SysLoginLogMapper.class, () -> mapper);
+            context.registerBean(com.alpha.system.config.SystemLogProperties.class);
             context.registerBean("loginAuditExecutor", ThreadPoolTaskExecutor.class, () -> {
                 var executor = new ThreadPoolTaskExecutor();
                 executor.setCorePoolSize(1);

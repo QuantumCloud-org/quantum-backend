@@ -1,5 +1,6 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.system.config.SystemLogProperties;
 import com.alpha.file.config.FileProperties;
 import com.alpha.file.service.FileStorageService;
 import com.alpha.framework.context.UserContext;
@@ -244,7 +245,7 @@ class DataScopeListQueryTest {
         UserContext.setUser(deptManager());
         var mapper = mock(SysLoginLogMapper.class);
 
-        new SysLoginLogServiceImpl(mapper, mock(TaskExecutor.class)).selectLoginLogPage(new LoginLogQuery());
+        new SysLoginLogServiceImpl(mapper, mock(TaskExecutor.class), new SystemLogProperties()).selectLoginLogPage(new LoginLogQuery());
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Page<SysLoginLog>> page = ArgumentCaptor.forClass(Page.class);
@@ -287,7 +288,7 @@ class DataScopeListQueryTest {
 
     private QueryWrapper operLogPageQuery() {
         var mapper = mock(SysOperLogMapper.class);
-        scoped(new SysOperLogServiceImpl(mapper)).selectOperLogPage(new SysOperLog(), new LogPageQuery());
+        scoped(new SysOperLogServiceImpl(mapper, new SystemLogProperties())).selectOperLogPage(new SysOperLog(), new LogPageQuery());
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Page<SysOperLog>> page = ArgumentCaptor.forClass(Page.class);
         var query = ArgumentCaptor.forClass(QueryWrapper.class);
@@ -297,7 +298,7 @@ class DataScopeListQueryTest {
 
     private QueryWrapper loginLogPageQuery() {
         var mapper = mock(SysLoginLogMapper.class);
-        scoped(new SysLoginLogServiceImpl(mapper, mock(TaskExecutor.class))).selectLoginLogPage(new LoginLogQuery());
+        scoped(new SysLoginLogServiceImpl(mapper, mock(TaskExecutor.class), new SystemLogProperties())).selectLoginLogPage(new LoginLogQuery());
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Page<SysLoginLog>> page = ArgumentCaptor.forClass(Page.class);
         var query = ArgumentCaptor.forClass(QueryWrapper.class);

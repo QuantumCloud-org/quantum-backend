@@ -7,6 +7,7 @@ import com.alpha.logging.entity.SysOperLog;
 import com.alpha.logging.service.ISysOperLogService;
 import com.alpha.orm.interceptor.DataPermissionInterceptor;
 import com.alpha.orm.permission.DataScope;
+import com.alpha.system.config.SystemLogProperties;
 import com.alpha.system.mapper.SysOperLogMapper;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
@@ -30,6 +31,7 @@ import static com.alpha.logging.entity.table.SysOperLogTableDef.SYS_OPER_LOG;
 public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOperLog> implements ISysOperLogService {
 
     private final SysOperLogMapper operLogMapper;
+    private final SystemLogProperties logProperties;
 
     /**
      * 异步新增操作日志
@@ -100,7 +102,7 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
                 .and(SYS_OPER_LOG.OPER_NAME.likeLeft(query.getOperName()).when(StringUtils.hasText(query.getOperName())))
                 .and(SYS_OPER_LOG.STATUS.eq(query.getStatus()).when(query.getStatus() != null))
                 .and(SYS_OPER_LOG.OPER_TIME.ge(pageQuery.getBeginTime()).when(pageQuery.getBeginTime() != null))
-                .and(SYS_OPER_LOG.OPER_TIME.ge(LogTimeRange.defaultBegin()).when(pageQuery.getBeginTime() == null))
+                .and(SYS_OPER_LOG.OPER_TIME.ge(LocalDateTime.now().minusDays(logProperties.getDefaultQueryDays())).when(pageQuery.getBeginTime() == null))
                 .and(SYS_OPER_LOG.OPER_TIME.le(pageQuery.getEndTime()).when(pageQuery.getEndTime() != null));
     }
 }

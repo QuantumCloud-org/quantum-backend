@@ -1,5 +1,6 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.system.config.SystemLogProperties;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
 import com.alpha.framework.exception.BizException;
@@ -49,7 +50,7 @@ class LogScopeByIdTest {
         var query = ArgumentCaptor.forClass(QueryWrapper.class);
         when(operLogMapper.selectOneByQuery(query.capture())).thenReturn(null);
 
-        assertThatThrownBy(() -> scoped(new SysOperLogServiceImpl(operLogMapper)).selectOperLogById(7L))
+        assertThatThrownBy(() -> scoped(new SysOperLogServiceImpl(operLogMapper, new SystemLogProperties())).selectOperLogById(7L))
                 .isInstanceOfSatisfying(BizException.class, e -> assertThat(e.getCode()).isEqualTo(404));
 
         assertThat(sql(query.getValue(), SYS_OPER_LOG)).contains("\"oper_id\" = 7").contains("\"dept_id\" IN (10, 11)");
@@ -63,7 +64,7 @@ class LogScopeByIdTest {
         var query = ArgumentCaptor.forClass(QueryWrapper.class);
         when(operLogMapper.selectOneByQuery(query.capture())).thenReturn(row);
 
-        assertThat(scoped(new SysOperLogServiceImpl(operLogMapper)).selectOperLogById(7L)).isSameAs(row);
+        assertThat(scoped(new SysOperLogServiceImpl(operLogMapper, new SystemLogProperties())).selectOperLogById(7L)).isSameAs(row);
 
         assertThat(sql(query.getValue(), SYS_OPER_LOG)).contains("\"oper_user_id\" = 9");
     }
@@ -72,7 +73,7 @@ class LogScopeByIdTest {
     void operLogDeleteOnlyRemovesVisibleRows() {
         UserContext.setUser(deptManager());
 
-        scoped(new SysOperLogServiceImpl(operLogMapper)).deleteOperLogByIds(List.of(7L, 8L));
+        scoped(new SysOperLogServiceImpl(operLogMapper, new SystemLogProperties())).deleteOperLogByIds(List.of(7L, 8L));
 
         var query = ArgumentCaptor.forClass(QueryWrapper.class);
         verify(operLogMapper).deleteByQuery(query.capture());
@@ -84,7 +85,7 @@ class LogScopeByIdTest {
     void loginLogDeleteOnlyRemovesLoginsOfVisibleUsers() {
         UserContext.setUser(deptManager());
 
-        scoped(new SysLoginLogServiceImpl(loginLogMapper, mock(TaskExecutor.class))).deleteLoginLogByIds(List.of(7L, 8L));
+        scoped(new SysLoginLogServiceImpl(loginLogMapper, mock(TaskExecutor.class), new SystemLogProperties())).deleteLoginLogByIds(List.of(7L, 8L));
 
         var query = ArgumentCaptor.forClass(QueryWrapper.class);
         verify(loginLogMapper).deleteByQuery(query.capture());

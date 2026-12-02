@@ -11,9 +11,14 @@ import com.alpha.system.security.ForceLogoutEvent;
 import com.alpha.system.service.impl.UserDetailsServiceImpl;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.transaction.event.TransactionalEventListener;
-import lombok.RequiredArgsConstructor;
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Ticker;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -21,7 +26,6 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 @Service
-@RequiredArgsConstructor
 public class OAuthTokenService {
 
     private static final String CODE_PREFIX = CacheKeyConstant.OAUTH_CODE;
@@ -29,10 +33,35 @@ public class OAuthTokenService {
     private static final String REFRESH_PREFIX = CacheKeyConstant.OAUTH_REFRESH;
     private static final String USED_REFRESH_PREFIX = CacheKeyConstant.OAUTH_REFRESH_USED;
     private static final String USER_PREFIX = CacheKeyConstant.OAUTH_USER_REFRESH;
+    private static final Duration CURRENT_USER_TTL = Duration.ofSeconds(60);
     private final CacheClient cacheClient;
     private final McpProperties properties;
     private final UserDetailsServiceImpl userDetails;
     private final SessionGeneration generations;
+    /**
+     * MCP 每个请求都要当前身份；按 userId + 会话代际缓存 60s。强制下线/改密会换代际，键随之失效；
+     * 角色/菜单变更最多延迟一个 TTL 生效。
+     */
+    private final Cache<String, LoginUser> currentUsers;
+
+    @Autowired
+    public OAuthTokenService(CacheClient cacheClient, McpProperties properties, UserDetailsServiceImpl userDetails,
+                             SessionGeneration generations) {
+        this(cacheClient, properties, userDetails, generations, Ticker.systemTicker());
+    }
+
+    OAuthTokenService(CacheClient cacheClient, McpProperties properties, UserDetailsServiceImpl userDetails,
+                      SessionGeneration generations, Ticker ticker) {
+        this.cacheClient = cacheClient;
+        this.properties = properties;
+        this.userDetails = userDetails;
+        this.generations = generations;
+        this.currentUsers = Caffeine.newBuilder()
+                .expireAfterWrite(CURRENT_USER_TTL)
+                .maximumSize(10_000)
+                .ticker(ticker)
+                .build();
+    }
 
     public String createAuthorizationCode(AuthorizationRequest request, LoginUser loginUser) {
         requireEnabled();
@@ -136,7 +165,7 @@ public class OAuthTokenService {
         if (!normalizedResource.equals(token.getResource())) {
             return null;
         }
-        LoginUser loginUser = currentUser(token.getUserId(), token.getSessionVersion());
+        LoginUser loginUser = cachedCurrentUser(token.getUserId(), token.getSessionVersion());
         return loginUser == null ? null : new ValidatedAccessToken(token, loginUser);
     }
 
@@ -225,16 +254,37 @@ public class OAuthTokenService {
         }
     }
 
+    /** 每个 MCP 请求走这里：同一代际 60s 内命中缓存，不再查库 */
+    private LoginUser cachedCurrentUser(Long userId, String sessionVersion) {
+        if (!generations.matches(userId, sessionVersion)) {
+            return null;
+        }
+        LoginUser cached = currentUsers.getIfPresent(userId + ":" + sessionVersion);
+        return cached != null ? copy(cached) : currentUser(userId, sessionVersion);
+    }
+
+    /** 换取/刷新令牌仍实时查库，结果顺带写入缓存 */
     private LoginUser currentUser(Long userId, String sessionVersion) {
         if (!generations.matches(userId, sessionVersion)) {
             return null;
         }
         try {
             LoginUser user = userDetails.loadUserById(userId);
-            return user.isEnabled() && generations.matches(userId, sessionVersion) ? user : null;
+            if (!user.isEnabled() || !generations.matches(userId, sessionVersion)) {
+                return null;
+            }
+            currentUsers.put(userId + ":" + sessionVersion, user);
+            return copy(user);
         } catch (UsernameNotFoundException e) {
             return null;
         }
+    }
+
+    /** 每个请求拿独立副本，避免请求内对 LoginUser 的修改污染缓存 */
+    private static LoginUser copy(LoginUser user) {
+        var copy = new LoginUser();
+        BeanUtils.copyProperties(user, copy);
+        return copy;
     }
 
     public record ValidatedAccessToken(OAuthAccessToken token, LoginUser user) {

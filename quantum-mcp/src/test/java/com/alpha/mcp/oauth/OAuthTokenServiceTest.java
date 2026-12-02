@@ -28,6 +28,8 @@ class OAuthTokenServiceTest {
     private LocalCacheClient cache;
     private SessionGeneration generations;
 
+    private final java.util.concurrent.atomic.AtomicLong clock = new java.util.concurrent.atomic.AtomicLong();
+
     @BeforeEach
     void setUp() {
         properties = new McpProperties();
@@ -40,7 +42,7 @@ class OAuthTokenServiceTest {
         org.mockito.Mockito.when(userDetails.loadUserById(2L)).thenAnswer(invocation -> loginUser());
         cache = new LocalCacheClient();
         generations = new SessionGeneration(cache);
-        tokenService = new OAuthTokenService(cache, properties, userDetails, generations);
+        tokenService = new OAuthTokenService(cache, properties, userDetails, generations, clock::get);
     }
 
     @Test
@@ -163,12 +165,53 @@ class OAuthTokenServiceTest {
                 "quantum-local-agent", "http://127.0.0.1/callback", code, verifier, properties.getResource());
 
         org.mockito.Mockito.when(userDetails.loadUserById(2L)).thenReturn(loginUser().setPermissions(Set.of("system:new:list")));
+        // 当前身份按代际缓存 60s：权限变更在 TTL 后生效
+        clock.addAndGet(java.time.Duration.ofSeconds(61).toNanos());
         assertThat(tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource()).user().getPermissions())
                 .containsExactly("system:new:list");
         org.mockito.Mockito.when(userDetails.loadUserById(2L)).thenReturn(loginUser().setStatus(0));
+        clock.addAndGet(java.time.Duration.ofSeconds(61).toNanos());
         assertThat(tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource())).isNull();
         assertThatThrownBy(() -> tokenService.refresh(tokens.getRefreshToken(), "quantum-local-agent", properties.getResource()))
                 .isInstanceOf(BizException.class);
+    }
+
+    @Test
+    void currentUserIsCachedPerGenerationAndDroppedWhenTheGenerationChanges() {
+        String verifier = "test-verifier";
+        String code = tokenService.createAuthorizationCode(authRequest(verifier), loginUser());
+        var tokens = tokenService.exchangeAuthorizationCode(
+                "quantum-local-agent", "http://127.0.0.1/callback", code, verifier, properties.getResource());
+        org.mockito.Mockito.clearInvocations(userDetails);
+
+        for (int i = 0; i < 20; i++) {
+            assertThat(tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource())).isNotNull();
+        }
+        org.mockito.Mockito.verify(userDetails, org.mockito.Mockito.atMost(1)).loadUserById(2L);
+
+        generations.revoke(2L);
+        assertThat(tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource())).isNull();
+        var fresh = tokenService.createAuthorizationCode(authRequest(verifier), loginUser());
+        var renewed = tokenService.exchangeAuthorizationCode(
+                "quantum-local-agent", "http://127.0.0.1/callback", fresh, verifier, properties.getResource());
+        org.mockito.Mockito.clearInvocations(userDetails);
+        assertThat(tokenService.validateAccessToken(renewed.getAccessToken(), properties.getResource())).isNotNull();
+        org.mockito.Mockito.verify(userDetails, org.mockito.Mockito.atMost(1)).loadUserById(2L);
+    }
+
+    @Test
+    void cachedUserIsCopiedPerRequest() {
+        String verifier = "test-verifier";
+        String code = tokenService.createAuthorizationCode(authRequest(verifier), loginUser());
+        var tokens = tokenService.exchangeAuthorizationCode(
+                "quantum-local-agent", "http://127.0.0.1/callback", code, verifier, properties.getResource());
+
+        var first = tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource()).user();
+        first.setPermissions(Set.of("tampered"));
+        var second = tokenService.validateAccessToken(tokens.getAccessToken(), properties.getResource()).user();
+
+        assertThat(second).isNotSameAs(first);
+        assertThat(second.getPermissions()).doesNotContain("tampered");
     }
 
     @Test

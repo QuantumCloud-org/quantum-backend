@@ -1,0 +1,11 @@
+sprint: "2026-12-02-be-2-arch-rules"
+shipped: "2026-12-02T03:19:02.147Z"
+tree_sha: "6353053c757682dbb17629593b2b2054f605de95"
+review: {run: "54bea22c-b604-48ab-a142-521fc01e74a3", verdict: "PASS"}
+final: {id: "25102bc385e9", command: "mvn -q -o -pl quantum-biz-system,quantum-server -am test -Dtest=FileUploadPolicyTest,SysFileServiceImplTest,UserExportLimitTest,UserImportBatchTest,ConfigBindingContractTest -Dsurefire.failIfNoSpecifiedTests=false", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "模块间依赖声明与源码 import 一致；cache 不再依赖 framework。验证: athena run --covers AC1,AC4 -- mvn -q -o -pl quantum-server -am test -Dtest='ModuleDependencyContractTest' -Dsuref", evidence: ["d4593b590de2"]}
+  - {id: AC2, text: "logging 不含 OpenAPI 配置与 springdoc；swagger 在 dev 仍可用（配置类仍被扫描）。验证: athena run --covers AC2 -- mvn -q -o -pl quantum-server -am test -Dtest='ConfigBindingContractTe", evidence: ["b04f0e89ee2d"]}
+  - {id: AC3, text: "native-maven-plugin 仅 server；根 pom 无重复编译属性；`mvn -q -o -DskipTests package` 成功。验证: athena run --covers AC3 -- mvn -q -o -DskipTests package", evidence: []}
+  - {id: AC4, text: "无 Controller 注入 Mapper。验证: 同 AC1", evidence: ["d4593b590de2"]}
+  - {id: AC5, text: "运行时：真实 jar 以 dev 启动 UP（主 agent）。", evidence: []}

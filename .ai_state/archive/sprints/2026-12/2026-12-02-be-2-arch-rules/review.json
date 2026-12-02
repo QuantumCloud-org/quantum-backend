@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "run": "54bea22c-b604-48ab-a142-521fc01e74a3",
+  "scope": "implementation",
+  "base_commit": "718ff06",
+  "tree_sha": "6353053c757682dbb17629593b2b2054f605de95",
+  "ignore": [],
+  "packet_sha": "c210c80aa1803b9785f7c655b8274ffe08b9ad64537b56af8b7d8dfbdae78484",
+  "ac_sha": "b72dfe77eed6ce664bcd09b819c647b0a8fd589ff9c48fe22c6e74840ec96c15",
+  "output_sha": "0241556a0258f7cd10c4f47292bc5f7c9c5def0110c122d5b7820e7c2eca8942",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-file/src/main/java/com/alpha/file/util/FileUtils.java:103",
+      "text": "validateExtension trims the incoming extension, but the shared rule documented in UploadPolicyVO (and policyAccepts in SysFileServiceImplTest) only lowercases. Input \"a. png\" (FileUtil.extName gives \" png\"): the backend accepts it as png, while a frontend following the documented rule rejects it. The frontend is only stricter and the backend still decides, so no security impact. Either drop the trim or write it into the UploadPolicyVO rule.",
+      "tag": "contract"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-02T03:19:01.898Z"
+}

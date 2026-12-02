@@ -22,12 +22,13 @@ items:
     done: {"after":"2b81232","review":"76a7ae6a-a08a-4f4c-aab0-d815465d9c1e"}
   - slug: be-2-arch-rules
     title: "dependency:analyze + pom 依赖修正（D26：不引入 ArchUnit）"
-    status: pending
-    sprint: ""
+    status: "done"
+    sprint: "2026-12-02-be-2-arch-rules"
     path: Refactor
     depends_on: [be-1-p0-fixes]
     write_set: ["pom.xml", "**/pom.xml", "quantum-server/src/test/**", "quantum-biz-system/**"]
     ac: ["AC2 SysRoleController 不再注入 Mapper", "AC3 analyze 无未声明/未使用依赖"]
+    done: {"after":"f17ec75","review":"54bea22c-b604-48ab-a142-521fc01e74a3"}
   - slug: be-3-dedupe
     title: "单一 Result / Properties 收敛 / Redis key 注册表 / 超管判断单点"
     status: "done"

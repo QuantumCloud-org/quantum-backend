@@ -1,5 +1,7 @@
 package com.alpha.system.service.impl;
 
+import com.alpha.framework.enums.ResultCode;
+import com.alpha.framework.exception.BizException;
 import com.alpha.logging.dto.LogPageQuery;
 import com.alpha.logging.entity.SysOperLog;
 import com.alpha.logging.service.ISysOperLogService;
@@ -50,14 +52,24 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
     }
 
     @Override
+    @DataScope(deptField = "dept_id", userField = "oper_user_id")
     public SysOperLog selectOperLogById(Long operId) {
-        return operLogMapper.selectOneById(operId);
+        QueryWrapper wrapper = QueryWrapper.create().where(SYS_OPER_LOG.OPER_ID.eq(operId));
+        DataPermissionInterceptor.applyDataScope(wrapper, "");
+        SysOperLog operLog = operLogMapper.selectOneByQuery(wrapper);
+        if (operLog == null) {
+            throw new BizException(ResultCode.DATA_NOT_FOUND, "操作日志不存在");
+        }
+        return operLog;
     }
 
     @Override
+    @DataScope(deptField = "dept_id", userField = "oper_user_id")
     public void deleteOperLogByIds(List<Long> operIds) {
         if (operIds != null && !operIds.isEmpty()) {
-            operLogMapper.deleteBatchByIds(operIds);
+            QueryWrapper wrapper = QueryWrapper.create().where(SYS_OPER_LOG.OPER_ID.in(operIds));
+            DataPermissionInterceptor.applyDataScope(wrapper, "");
+            operLogMapper.deleteByQuery(wrapper);
         }
     }
 

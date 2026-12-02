@@ -70,9 +70,12 @@ public class SysLoginLogServiceImpl extends ServiceImpl<SysLoginLogMapper, SysLo
     }
 
     @Override
+    @DataScope(userField = "id")
     public void deleteLoginLogByIds(List<Long> infoIds) {
         if (infoIds != null && !infoIds.isEmpty()) {
-            loginLogMapper.deleteBatchByIds(infoIds);
+            QueryWrapper wrapper = QueryWrapper.create().where(SYS_LOGIN_LOG.INFO_ID.in(infoIds));
+            VisibleUsers.restrict(wrapper, SYS_LOGIN_LOG.USERNAME, SYS_USER.USERNAME);
+            loginLogMapper.deleteByQuery(wrapper);
         }
     }
 

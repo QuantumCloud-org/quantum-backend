@@ -11,4 +11,4 @@
 | D-002 | debt | — | P3 LoginServiceImpl:108 SESSION_TRANSITION 不写登录日志，审计缺这次尝试（复审） | 2026-11-deps-upgrade-audit | — | open |
 | D-003 | debt | — | init.sql 声明的 sys_config 表在在线库缺失，代码无引用，未创建 | 2026-11-deps-upgrade-audit | — | open |
 | G-006 | gate | — | review packet source tree 含工作区未提交的用户本地文件（application-dev.yml），应按提交区间或排除非写集未跟踪改动 | 2026-12-01 | — | open |
-| D-004 | debt | — | 角色分配（RoleDelegationPolicy.prepareAssignments）未按数据范围限制可分配角色；可见与可分配规则不一致，不可提权（be-14 review P3） | 2026-12-02-be-14-cleanup | — | open |
+| D-004 | debt | — | 角色分配（RoleDelegationPolicy.prepareAssignments）未按数据范围限制可分配角色；可见与可分配规则不一致，不可提权（be-14 review P3） | 2026-12-02-be-14-cleanup | 2026-12-02 | closed |

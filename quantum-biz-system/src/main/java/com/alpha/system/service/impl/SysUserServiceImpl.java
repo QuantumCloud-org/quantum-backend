@@ -158,7 +158,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
         // 数据权限：非管理员只能在自己可见的部门下创建用户
         assertDeptInDataScope(user.getDeptId());
-        roleDelegation.checkAssignment(roleIds, user.getDeptId());
+        roleDelegation.checkAssignment(roleIds, user.getDeptId(), List.of());
 
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setPwdResetRequired(PWD_RESET_REQUIRED);
@@ -205,9 +205,10 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
 
         if (roleIds != null) {
             Long deptId = user.getDeptId() == null ? oldUser.getDeptId() : user.getDeptId();
-            roleDelegation.checkAssignment(roleIds, deptId);
+            roleDelegation.checkAssignment(roleIds, deptId, userRoleMapper.selectRoleIdsByUserId(user.getId()));
         } else if (user.getDeptId() != null && !user.getDeptId().equals(oldUser.getDeptId())) {
-            roleDelegation.checkAssignment(List.copyOf(userRoleMapper.selectRoleIdsByUserId(user.getId())), user.getDeptId());
+            var held = userRoleMapper.selectRoleIdsByUserId(user.getId());
+            roleDelegation.checkAssignment(List.copyOf(held), user.getDeptId(), held);
         }
 
         boolean updated = updateById(user);
@@ -436,7 +437,7 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
     private void stageNewUser(SysUser user, List<Long> roleIds, ImportBatch batch) {
         validatePassword(user.getPassword());
         assertDeptInDataScope(user.getDeptId());
-        batch.delegation().check(roleIds, user.getDeptId());
+        batch.delegation().check(roleIds, user.getDeptId(), List.of());
         user.setPassword(batch.encodedInitPassword());
         user.setPwdResetRequired(PWD_RESET_REQUIRED);
         user.setId((Long) KeyGeneratorFactory.getKeyGenerator(KeyGenerators.snowFlakeId).generate(user, "id"));
@@ -455,11 +456,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
             assertDeptInDataScope(row.getDeptId());
         }
         Long id = staged.getId();
+        var held = batch.links().stream().filter(link -> link.getUserId().equals(id)).map(SysUserRole::getRoleId).toList();
         if (roleIds != null) {
-            batch.delegation().check(roleIds, row.getDeptId());
+            batch.delegation().check(roleIds, row.getDeptId(), held);
         } else if (newDept) {
-            batch.delegation().check(batch.links().stream().filter(link -> link.getUserId().equals(id))
-                    .map(SysUserRole::getRoleId).toList(), row.getDeptId());
+            batch.delegation().check(held, row.getDeptId(), held);
         }
         copyNonNullProperties(row, staged);
         if (roleIds != null) {
@@ -502,10 +503,11 @@ public class SysUserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impl
         if (newDept) {
             assertDeptInDataScope(row.getDeptId());
         }
+        var held = batch.existingRoles().getOrDefault(old.getId(), List.of());
         if (roleIds != null) {
-            batch.delegation().check(roleIds, row.getDeptId());
+            batch.delegation().check(roleIds, row.getDeptId(), held);
         } else if (newDept) {
-            batch.delegation().check(batch.existingRoles().getOrDefault(old.getId(), List.of()), row.getDeptId());
+            batch.delegation().check(held, row.getDeptId(), held);
         }
         if (!updateById(row)) {
             throw new BizException(ResultCode.DATA_CONFLICT, "用户信息已变更，请刷新后重试");

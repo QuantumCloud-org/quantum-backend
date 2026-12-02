@@ -45,7 +45,6 @@
         <caffeine.version>3.3.1</caffeine.version>
         <springdoc-openapi.version>3.2.0</springdoc-openapi.version>
         <hutool.version>5.8.48</hutool.version>
-        <jsoup.version>1.24.1</jsoup.version>
         <ip2region.version>3.3.8</ip2region.version>
         <s3.version>2.59.3</s3.version>
         <fastexcel.version>1.3.0</fastexcel.version>
@@ -74,12 +73,6 @@
                 <groupId>cn.hutool</groupId>
                 <artifactId>hutool-http</artifactId>
                 <version>${hutool.version}</version>
-            </dependency>
-            <!-- XSS 清洗：HTML5 规范解析器 -->
-            <dependency>
-                <groupId>org.jsoup</groupId>
-                <artifactId>jsoup</artifactId>
-                <version>${jsoup.version}</version>
             </dependency>
 
             <!--数据库支持-->

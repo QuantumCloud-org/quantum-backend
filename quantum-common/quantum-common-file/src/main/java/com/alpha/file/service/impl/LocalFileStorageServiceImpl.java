@@ -79,6 +79,10 @@ public class LocalFileStorageServiceImpl extends AbstractFileStorageService {
         }
     }
 
+    /**
+     * 删除单个文件；文件不存在视为已删除并返回 true。
+     * 不支持目录：路径指向非空目录时抛 {@link UncheckedIOException}，不做递归删除。
+     */
     @Override
     public boolean delete(String filePath) {
         Path target = resolveLocation(filePath);

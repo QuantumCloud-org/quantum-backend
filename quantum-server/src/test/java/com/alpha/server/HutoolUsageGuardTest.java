@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * hutool 只保留单模块：验证码 hutool-captcha、User-Agent 解析 hutool-http。
- * 通用工具（字符串、集合、ID、摘要、IO、数字、日期、Bean 拷贝、HTML 清洗）已回归 JDK / Spring / jsoup，不得再引入。
+ * 通用工具（字符串、集合、ID、摘要、IO、数字、日期、Bean 拷贝、HTML 清洗）已回归 JDK / Spring，不得再引入。
  */
 class HutoolUsageGuardTest {
 
@@ -29,6 +29,9 @@ class HutoolUsageGuardTest {
                     + "|DateUtil|ListUtil|BeanUtil|CopyOptions|HtmlUtil|DesensitizedUtil)\\b");
 
     private static final Pattern HUTOOL_IMPORT = Pattern.compile("^import\\s+(?:static\\s+)?(cn\\.hutool\\.[\\w.]+)");
+
+    /** 非 import 行里对 hutool-core 的全限定引用（绕过 import 守卫的写法） */
+    private static final Pattern QUALIFIED_CORE_USAGE = Pattern.compile("^(?!\\s*import\\s).*?\\b(cn\\.hutool\\.core\\.[\\w.]+)");
 
     private static final List<String> ALLOWED_PACKAGES = List.of("cn.hutool.captcha.", "cn.hutool.http.useragent.");
 
@@ -52,6 +55,11 @@ class HutoolUsageGuardTest {
     }
 
     @Test
+    void hutoolCoreIsNotReferencedByFullyQualifiedName() {
+        assertThat(importLines(QUALIFIED_CORE_USAGE)).isEmpty();
+    }
+
+    @Test
     void pomsReferenceOnlyTheKeptHutoolModules() {
         Set<String> artifacts = new TreeSet<>();
         for (Path pom : files(ROOT, "pom.xml")) {
@@ -63,7 +71,7 @@ class HutoolUsageGuardTest {
         assertThat(artifacts).containsExactlyInAnyOrder("hutool-captcha", "hutool-http");
     }
 
-    /** 扫描 main 与 test 源码，返回 "相对路径:行号 import" 列表。 */
+    /** 扫描 main 与 test 源码，返回 "相对路径:行号 命中内容" 列表。 */
     private static List<String> importLines(Pattern pattern) {
         List<String> hits = new ArrayList<>();
         for (Path file : files(ROOT, ".java")) {

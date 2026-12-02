@@ -631,6 +631,10 @@ CREATE INDEX "idx_login_log_time" ON "public"."sys_login_log" USING btree (
 CREATE INDEX "idx_login_log_user" ON "public"."sys_login_log" USING btree (
   "username" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST
 );
+-- 列表按用户名前缀检索（LIKE 'x%'），非 C 排序规则下需 pattern_ops 才能走索引
+CREATE INDEX "idx_login_log_user_prefix" ON "public"."sys_login_log" USING btree (
+  "username" "pg_catalog"."varchar_pattern_ops"
+);
 
 -- ----------------------------
 -- Primary Key structure for table sys_login_log
@@ -668,6 +672,13 @@ CREATE INDEX "idx_oper_log_user" ON "public"."sys_oper_log" USING btree (
 );
 CREATE INDEX "idx_oper_log_user_id" ON "public"."sys_oper_log" USING btree (
   "oper_user_id" "pg_catalog"."int8_ops" ASC NULLS LAST
+);
+-- 列表按标题/操作人前缀检索（LIKE 'x%'），非 C 排序规则下需 pattern_ops 才能走索引
+CREATE INDEX "idx_oper_log_title_prefix" ON "public"."sys_oper_log" USING btree (
+  "title" "pg_catalog"."varchar_pattern_ops"
+);
+CREATE INDEX "idx_oper_log_user_prefix" ON "public"."sys_oper_log" USING btree (
+  "oper_name" "pg_catalog"."varchar_pattern_ops"
 );
 
 -- ----------------------------

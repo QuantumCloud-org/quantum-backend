@@ -6,6 +6,8 @@ import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
+
 
 /**
  * 操作日志 Mapper
@@ -20,8 +22,12 @@ public interface SysOperLogMapper extends BaseMapper<SysOperLog> {
     void cleanOperLog();
 
     /**
-     * 删除指定天数之前的日志
+     * 按主键分批删除早于 cutoff 的操作日志，单批最多 limit 行，避免一条大 DELETE 长时间持锁
      */
-    @Delete("DELETE FROM sys_oper_log WHERE oper_time < NOW() - make_interval(days => #{days})")
-    int deleteOperLogByDays(@Param("days") int days);
+    @Delete("""
+            DELETE FROM sys_oper_log WHERE oper_id IN (
+                SELECT oper_id FROM sys_oper_log WHERE oper_time < #{cutoff} LIMIT #{limit}
+            )
+            """)
+    int deleteOperLogBatchBefore(@Param("cutoff") LocalDateTime cutoff, @Param("limit") int limit);
 }

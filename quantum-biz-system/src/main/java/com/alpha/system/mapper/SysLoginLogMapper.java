@@ -21,8 +21,12 @@ public interface SysLoginLogMapper extends BaseMapper<SysLoginLog> {
     void cleanLoginLog();
 
     /**
-     * 删除指定时间之前的日志
+     * 按主键分批删除早于 cutoff 的登录日志，单批最多 limit 行
      */
-    @Delete("DELETE FROM sys_login_log WHERE login_time < #{expireTime}")
-    int deleteByLoginTimeBefore(@Param("expireTime") LocalDateTime expireTime);
+    @Delete("""
+            DELETE FROM sys_login_log WHERE info_id IN (
+                SELECT info_id FROM sys_login_log WHERE login_time < #{cutoff} LIMIT #{limit}
+            )
+            """)
+    int deleteBatchBefore(@Param("cutoff") LocalDateTime cutoff, @Param("limit") int limit);
 }

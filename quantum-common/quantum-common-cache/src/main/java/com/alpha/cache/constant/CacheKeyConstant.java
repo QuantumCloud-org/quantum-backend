@@ -68,6 +68,11 @@ public final class CacheKeyConstant {
     public static final String CACHE_LOCK = "quantum:lock:";
 
     /**
+     * 日志保留期清理的分布式锁，多实例只由一个实例执行
+     */
+    public static final String LOG_RETENTION_LOCK = "quantum:job-lock:log-retention";
+
+    /**
      * Pub/Sub 同步 Topic
      */
     public static final String CACHE_SYNC_TOPIC = "quantum:pubsub:cache-sync";

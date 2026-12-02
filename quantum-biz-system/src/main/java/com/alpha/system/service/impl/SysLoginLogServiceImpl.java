@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -83,10 +82,15 @@ public class SysLoginLogServiceImpl extends ServiceImpl<SysLoginLogMapper, SysLo
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public int cleanExpiredLogs(int days) {
+        // 每批独立提交，不再把整段清理包进一个长事务
         LocalDateTime expireTime = LocalDateTime.now().minusDays(days);
-        int count = loginLogMapper.deleteByLoginTimeBefore(expireTime);
+        int count = 0;
+        int removed;
+        do {
+            removed = loginLogMapper.deleteBatchBefore(expireTime, LogTimeRange.DELETE_BATCH_SIZE);
+            count += removed;
+        } while (removed == LogTimeRange.DELETE_BATCH_SIZE);
         log.info("清理过期登录日志 | 保留天数: {} | 删除数量: {}", days, count);
         return count;
     }
@@ -96,10 +100,11 @@ public class SysLoginLogServiceImpl extends ServiceImpl<SysLoginLogMapper, SysLo
      */
     private QueryWrapper buildQueryWrapper(LoginLogQuery query) {
         return QueryWrapper.create()
-                .where(SYS_LOGIN_LOG.USERNAME.like(query.getUsername()).when(StringUtils.hasText(query.getUsername())))
+                .where(SYS_LOGIN_LOG.USERNAME.likeLeft(query.getUsername()).when(StringUtils.hasText(query.getUsername())))
                 .and(SYS_LOGIN_LOG.IPADDR.like(query.getIpaddr()).when(StringUtils.hasText(query.getIpaddr())))
                 .and(SYS_LOGIN_LOG.STATUS.eq(query.getStatus()).when(query.getStatus() != null))
                 .and(SYS_LOGIN_LOG.LOGIN_TIME.ge(query.getBeginTime()).when(query.getBeginTime() != null))
+                .and(SYS_LOGIN_LOG.LOGIN_TIME.ge(LogTimeRange.defaultBegin()).when(query.getBeginTime() == null))
                 .and(SYS_LOGIN_LOG.LOGIN_TIME.le(query.getEndTime()).when(query.getEndTime() != null));
     }
 }

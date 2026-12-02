@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static com.alpha.logging.entity.table.SysOperLogTableDef.SYS_OPER_LOG;
@@ -67,7 +68,14 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
 
     @Override
     public int deleteOperLogByDays(int days) {
-        return operLogMapper.deleteOperLogByDays(days);
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(days);
+        int total = 0;
+        int removed;
+        do {
+            removed = operLogMapper.deleteOperLogBatchBefore(cutoff, LogTimeRange.DELETE_BATCH_SIZE);
+            total += removed;
+        } while (removed == LogTimeRange.DELETE_BATCH_SIZE);
+        return total;
     }
 
     /**
@@ -75,11 +83,12 @@ public class SysOperLogServiceImpl extends ServiceImpl<SysOperLogMapper, SysOper
      */
     private QueryWrapper buildQueryWrapper(SysOperLog query, LogPageQuery pageQuery) {
         return QueryWrapper.create()
-                .where(SYS_OPER_LOG.TITLE.like(query.getTitle()).when(StringUtils.hasText(query.getTitle())))
+                .where(SYS_OPER_LOG.TITLE.likeLeft(query.getTitle()).when(StringUtils.hasText(query.getTitle())))
                 .and(SYS_OPER_LOG.BUSINESS_TYPE.eq(query.getBusinessType()).when(query.getBusinessType() != null))
-                .and(SYS_OPER_LOG.OPER_NAME.like(query.getOperName()).when(StringUtils.hasText(query.getOperName())))
+                .and(SYS_OPER_LOG.OPER_NAME.likeLeft(query.getOperName()).when(StringUtils.hasText(query.getOperName())))
                 .and(SYS_OPER_LOG.STATUS.eq(query.getStatus()).when(query.getStatus() != null))
                 .and(SYS_OPER_LOG.OPER_TIME.ge(pageQuery.getBeginTime()).when(pageQuery.getBeginTime() != null))
+                .and(SYS_OPER_LOG.OPER_TIME.ge(LogTimeRange.defaultBegin()).when(pageQuery.getBeginTime() == null))
                 .and(SYS_OPER_LOG.OPER_TIME.le(pageQuery.getEndTime()).when(pageQuery.getEndTime() != null));
     }
 }

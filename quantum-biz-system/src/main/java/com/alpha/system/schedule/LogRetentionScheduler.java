@@ -1,10 +1,13 @@
 package com.alpha.system.schedule;
 
+import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.logging.properties.OperLogProperties;
 import com.alpha.logging.service.ISysOperLogService;
 import com.alpha.system.service.ISysLoginLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -26,6 +29,7 @@ public class LogRetentionScheduler {
     private final OperLogProperties operLogProperties;
     private final ISysOperLogService operLogService;
     private final ISysLoginLogService loginLogService;
+    private final RedissonClient redissonClient;
 
     /**
      * 定时清理过期日志。
@@ -34,6 +38,22 @@ public class LogRetentionScheduler {
      */
     @Scheduled(cron = "#{@operLogProperties.resolvedRetentionCron}")
     public void cleanExpiredLogs() {
+        RLock lock = redissonClient.getLock(CacheKeyConstant.LOG_RETENTION_LOCK);
+        // 不等待：本轮已有实例在清理就跳过；租约交给 Redisson 看门狗续期，分批删除耗时不定
+        if (!lock.tryLock()) {
+            log.info("日志清理已由其他实例执行，跳过本轮");
+            return;
+        }
+        try {
+            cleanWithinLock();
+        } finally {
+            if (lock.isHeldByCurrentThread()) {
+                lock.unlock();
+            }
+        }
+    }
+
+    private void cleanWithinLock() {
         int operDays = operLogProperties.getRetentionDays();
         int loginDays = operLogProperties.getLoginLogRetentionDays();
 

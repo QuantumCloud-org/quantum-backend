@@ -5,6 +5,7 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -95,6 +96,16 @@ public class FileProperties {
          * 是否使用路径样式访问（true: path-style, false: virtual-hosted-style）
          */
         private boolean pathStyleAccess = true;
+
+        /**
+         * 单次 S3 调用总超时（含重试）
+         */
+        private Duration apiCallTimeout = Duration.ofMinutes(2);
+
+        /**
+         * 单次尝试超时
+         */
+        private Duration apiCallAttemptTimeout = Duration.ofSeconds(45);
     }
 
     @Data

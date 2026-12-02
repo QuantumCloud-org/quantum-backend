@@ -1,5 +1,6 @@
 package com.alpha.server;
 
+import com.alpha.file.config.FileProperties;
 import com.alpha.logging.config.AuditExecutorProperties;
 import com.alpha.security.config.SecurityProperties;
 import com.alpha.security.crypto.E2eProperties;
@@ -55,6 +56,15 @@ class ThresholdConfigDefaultsTest {
             assertThat(properties.getPool()).extracting("coreSize", "maxSize", "queueCapacity").containsExactly(2, 4, 256);
             assertThat(properties.getLoginPool()).extracting("coreSize", "maxSize", "queueCapacity").containsExactly(1, 2, 128);
             assertThat(properties.getEnqueueTimeout()).isEqualTo(Duration.ofSeconds(1));
+        }
+    }
+
+    @Test
+    void rustfsTimeoutsBindTheFormerValues() throws IOException {
+        FileProperties.Rustfs bound = baseline().bind("file", FileProperties.class).get().getRustfs();
+        for (var rustfs : List.of(new FileProperties().getRustfs(), bound)) {
+            assertThat(rustfs.getApiCallTimeout()).isEqualTo(Duration.ofMinutes(2));
+            assertThat(rustfs.getApiCallAttemptTimeout()).isEqualTo(Duration.ofSeconds(45));
         }
     }
 

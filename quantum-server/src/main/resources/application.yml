@@ -92,6 +92,9 @@ file:
     bucket: quantum
     region: cn-north-1
     path-style-access: true
+    # S3 调用总超时（含重试）/ 单次尝试超时
+    api-call-timeout: 2m
+    api-call-attempt-timeout: 45s
   upload:
     # 单文件大小上限（MB），同时驱动 spring.servlet.multipart.max-file-size
     max-size: 50

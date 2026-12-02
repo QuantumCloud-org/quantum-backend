@@ -24,7 +24,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
-import java.time.Duration;
 import java.util.HexFormat;
 import java.net.URI;
 
@@ -57,8 +56,8 @@ public class RustfsFileStorageServiceImpl extends AbstractFileStorageService {
                             .region(Region.of(rustfs.getRegion()))
                             .credentialsProvider(StaticCredentialsProvider.create(credentials))
                             .endpointOverride(URI.create(rustfs.getEndpoint()))
-                            .overrideConfiguration(config -> config.apiCallTimeout(Duration.ofMinutes(2))
-                                    .apiCallAttemptTimeout(Duration.ofSeconds(45)));
+                            .overrideConfiguration(config -> config.apiCallTimeout(rustfs.getApiCallTimeout())
+                                    .apiCallAttemptTimeout(rustfs.getApiCallAttemptTimeout()));
 
                     if (rustfs.isPathStyleAccess()) {
                         builder.serviceConfiguration(S3Configuration.builder()

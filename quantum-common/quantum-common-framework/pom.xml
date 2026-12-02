@@ -44,6 +44,11 @@
             <groupId>org.jsoup</groupId>
             <artifactId>jsoup</artifactId>
         </dependency>
+        <!-- UserContext 对外暴露 hutool UserAgent 解析结果 -->
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-http</artifactId>
+        </dependency>
         <!-- Log4j2 AsyncLogger 运行时依赖 disruptor（代码无直接 import） -->
         <dependency>
             <groupId>com.lmax</groupId>

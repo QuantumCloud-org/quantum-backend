@@ -3,14 +3,14 @@ package com.alpha.security.service.impl;
 import cn.hutool.captcha.CaptchaUtil;
 import cn.hutool.captcha.LineCaptcha;
 import cn.hutool.captcha.generator.RandomGenerator;
-import cn.hutool.core.util.IdUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alpha.cache.constant.CacheKeyConstant;
 import com.alpha.cache.util.CacheClient;
+import com.alpha.framework.util.IdUtil;
 import com.alpha.security.config.SecurityProperties;
 import com.alpha.security.service.ICaptchaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import java.time.Duration;
 
@@ -40,7 +40,7 @@ public class CaptchaServiceImpl implements ICaptchaService {
         String code = captcha.getCode();
 
         // 生成唯一 Key
-        String key = IdUtil.fastSimpleUUID();
+        String key = IdUtil.simpleUuid();
 
         // 存入 Redis
         String cacheKey = CacheKeyConstant.AUTH_CAPTCHA + key;
@@ -54,7 +54,7 @@ public class CaptchaServiceImpl implements ICaptchaService {
 
     @Override
     public boolean verify(String key, String code) {
-        if (StrUtil.isBlank(key) || StrUtil.isBlank(code)) {
+        if (!StringUtils.hasText(key) || !StringUtils.hasText(code)) {
             return false;
         }
 

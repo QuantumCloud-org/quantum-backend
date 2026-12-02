@@ -34,10 +34,26 @@ class RequestWrapperFilterTest {
     }
 
     @Test
+    void globalXssStrippingIsOffByDefault() throws Exception {
+        assertThat(new SecurityProperties().isXssEnabled()).isFalse();
+        var seen = sendJsonAndForm(new SecurityProperties(), new JacksonConfig());
+        assertThat(seen).containsExactly("<b>x</b>", "<b>y</b>");
+    }
+
+    @Test
+    void enablingXssStripsJsonStringsAndFormParams() throws Exception {
+        var properties = new SecurityProperties();
+        properties.setXssEnabled(true);
+        var seen = sendJsonAndForm(properties, xssEnabledJackson());
+        assertThat(seen).containsExactly("x", "y");
+    }
+
+    @Test
     void keepsPasswordsAndRichTextForExcludedRoutes() throws Exception {
         var properties = new SecurityProperties();
+        properties.setXssEnabled(true);
         properties.setXssExcludes(List.of("/rich-text"));
-        var mapper = new JacksonConfig();
+        var mapper = xssEnabledJackson();
 
         var request = new MockHttpServletRequest("POST", "/rich-text");
         request.setContentType("application/json");
@@ -54,6 +70,33 @@ class RequestWrapperFilterTest {
                 RequestContextHolder.resetRequestAttributes();
             }
         });
+    }
+
+    /** 经过滤器后 controller 看到的 JSON notes 字段与表单参数 notes。 */
+    private List<String> sendJsonAndForm(SecurityProperties properties, JacksonConfig jackson) throws Exception {
+        var seen = new java.util.ArrayList<String>();
+        var json = new MockHttpServletRequest("POST", "/resource");
+        json.setContentType("application/json");
+        json.setContent("{\"notes\":\"<b>x</b>\"}".getBytes(StandardCharsets.UTF_8));
+        filter(properties).doFilter(json, new MockHttpServletResponse(), (wrapped, response) -> {
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes((jakarta.servlet.http.HttpServletRequest) wrapped));
+            try {
+                seen.add(jackson.jsonMapper().readValue(wrapped.getInputStream(), Body.class).notes());
+            } finally {
+                RequestContextHolder.resetRequestAttributes();
+            }
+        });
+        var form = new MockHttpServletRequest("POST", "/resource");
+        form.setContentType("application/x-www-form-urlencoded");
+        form.addParameter("notes", "<b>y</b>");
+        filter(properties).doFilter(form, new MockHttpServletResponse(), (wrapped, response) -> seen.add(wrapped.getParameter("notes")));
+        return seen;
+    }
+
+    // The only switch is SecurityProperties: RequestWrapperFilter sets the request attribute the
+    // JSON deserializer checks, so the mapper itself needs no flag.
+    private static JacksonConfig xssEnabledJackson() {
+        return new JacksonConfig();
     }
 
     private RequestWrapperFilter filter(SecurityProperties properties) {

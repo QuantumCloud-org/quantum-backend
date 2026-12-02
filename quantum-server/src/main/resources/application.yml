@@ -137,7 +137,8 @@ security:
   # 基线 Secure；经非 localhost 的 http 地址联调时在本地 profile 覆盖为 false
   refresh-cookie-secure: true
   refresh-cookie-path: /api/auth
-  xss-enabled: true
+  # 全局入参 XSS 剥离默认关闭（D29）：防线为前端输出转义 + CSP；需要渲染 HTML 的字段显式调用 XssCleaner
+  xss-enabled: false
   # 允许传 HTML 的富文本字段接口
   #xss-excludes:
   #  - /notice/content

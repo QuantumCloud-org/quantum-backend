@@ -1,4 +1,4 @@
-package com.alpha.logging.properties;
+package com.alpha.server.properties;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;

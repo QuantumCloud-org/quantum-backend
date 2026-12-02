@@ -3,15 +3,20 @@ package com.alpha.server;
 import com.alpha.orm.config.MybatisFlexAuditProperties;
 import com.alpha.security.config.SecurityProperties;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -112,6 +117,26 @@ class ConfigBindingContractTest {
     @Test
     void forwardHeadersStrategyIsPinnedToNone() throws IOException {
         assertThat(baseline().bind("server.forward-headers-strategy", String.class).get()).isEqualTo("none");
+    }
+
+    /** API 文档配置不属于日志：logging 不含 OpenAPI 配置与 springdoc。 */
+    @Test
+    void loggingCarriesNoOpenApi() throws IOException {
+        assertThat(Files.readString(Path.of("../quantum-common/quantum-common-logging/pom.xml"))).doesNotContain("springdoc");
+        assertThat(SourceScan.linesContaining("package com.alpha.logging"))
+                .noneSatisfy(hit -> assertThat(hit).containsAnyOf("OpenApiConfig", "ApiGroupConfig", "ApiDocProperties"));
+    }
+
+    /** swagger 在 dev 仍可用：OpenAPI 配置类位于 @SpringBootApplication 的扫描包内且仍是组件。 */
+    @Test
+    void openApiConfigStaysInComponentScan() throws ClassNotFoundException {
+        String[] scanBasePackages = QuantumApplication.class.getAnnotation(SpringBootApplication.class).scanBasePackages();
+        for (String name : List.of("com.alpha.server.config.OpenApiConfig", "com.alpha.server.config.ApiGroupConfig",
+                "com.alpha.server.properties.ApiDocProperties")) {
+            Class<?> type = Class.forName(name);
+            assertThat(scanBasePackages).anySatisfy(base -> assertThat(type.getPackageName()).startsWith(base));
+            assertThat(AnnotatedElementUtils.hasAnnotation(type, Component.class)).as(name).isTrue();
+        }
     }
 
     /** 只加载基线 application.yml；占位符只在其自身内解析，取默认值而不受本机环境变量影响。 */

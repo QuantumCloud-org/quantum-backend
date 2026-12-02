@@ -16,6 +16,16 @@
 
     <dependencies>
         <dependency>
+            <groupId>com.alpha</groupId>
+            <artifactId>quantum-common-framework</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.alpha.cache</groupId>
+            <artifactId>quantum-common-cache</artifactId>
+            <version>${revision}</version>
+        </dependency>
+        <dependency>
             <groupId>com.alpha.logging</groupId>
             <artifactId>quantum-common-logging</artifactId>
             <version>${revision}</version>
@@ -34,6 +44,12 @@
             <groupId>com.alpha.file</groupId>
             <artifactId>quantum-common-file</artifactId>
             <version>${revision}</version>
+        </dependency>
+        <!-- Controller 上的 @Tag/@Operation 注解；不带 swagger-ui，UI 与 OpenAPI 配置在 quantum-server。
+             与 server 的 webmvc-ui 同一 springdoc 版本，swagger-core 版本随之一致。 -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-common</artifactId>
         </dependency>
     </dependencies>
 </project>

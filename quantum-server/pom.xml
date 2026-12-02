@@ -24,10 +24,19 @@
             <artifactId>quantum-mcp</artifactId>
             <version>${revision}</version>
         </dependency>
+        <!-- OpenAPI 文档（knife4j 面向 Boot 2/3，与 Boot 4 不兼容，统一使用 springdoc + swagger-ui） -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.graalvm.buildtools</groupId>
+                <artifactId>native-maven-plugin</artifactId>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

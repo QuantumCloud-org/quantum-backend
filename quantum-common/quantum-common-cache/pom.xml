@@ -15,14 +15,13 @@
 
     <dependencies>
         <dependency>
-            <groupId>com.alpha</groupId>
-            <artifactId>quantum-common-framework</artifactId>
-            <version>${revision}</version>
-            <scope>compile</scope>
-        </dependency>
-        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-cache</artifactId>
+        </dependency>
+        <!-- CacheInfo 的 @Endpoint 注解；端点暴露由应用侧 actuator starter 自动配置 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-actuator</artifactId>
         </dependency>
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>

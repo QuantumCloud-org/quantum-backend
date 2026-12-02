@@ -1,4 +1,4 @@
-package com.alpha.logging.config;
+package com.alpha.server.config;
 
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.models.GroupedOpenApi;

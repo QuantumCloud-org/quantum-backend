@@ -28,10 +28,5 @@
             <groupId>com.mybatis-flex</groupId>
             <artifactId>mybatis-flex-spring-boot4-starter</artifactId>
         </dependency>
-        <!-- OpenAPI 文档（knife4j 面向 Boot 2/3，与 Boot 4 不兼容，统一使用 springdoc + swagger-ui） -->
-        <dependency>
-            <groupId>org.springdoc</groupId>
-            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
-        </dependency>
     </dependencies>
 </project>

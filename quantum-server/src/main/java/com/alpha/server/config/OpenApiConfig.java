@@ -1,6 +1,6 @@
-package com.alpha.logging.config;
+package com.alpha.server.config;
 
-import com.alpha.logging.properties.ApiDocProperties;
+import com.alpha.server.properties.ApiDocProperties;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;

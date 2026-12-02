@@ -21,13 +21,20 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 @EnableAsync
 public class AsyncConfig implements AsyncConfigurer {
 
+    private final AuditExecutorProperties properties;
+
+    public AsyncConfig(AuditExecutorProperties properties) {
+        this.properties = properties;
+    }
+
     @Override
     @Bean("asyncExecutor")
     public Executor getAsyncExecutor() {
-        var executor = auditExecutor(2, 4, 256, "audit-");
+        var executor = auditExecutor(properties.getPool(), "audit-");
+        long enqueueTimeoutMillis = properties.getEnqueueTimeout().toMillis();
         executor.setRejectedExecutionHandler((task, pool) -> {
             try {
-                if (pool.isShutdown() || !pool.getQueue().offer(task, 1, TimeUnit.SECONDS)) {
+                if (pool.isShutdown() || !pool.getQueue().offer(task, enqueueTimeoutMillis, TimeUnit.MILLISECONDS)) {
                     throw new RejectedExecutionException("Audit executor queue is full or shutting down");
                 }
             } catch (InterruptedException e) {
@@ -40,14 +47,14 @@ public class AsyncConfig implements AsyncConfigurer {
 
     @Bean("loginAuditExecutor")
     public ThreadPoolTaskExecutor loginAuditExecutor() {
-        return auditExecutor(1, 2, 128, "login-audit-");
+        return auditExecutor(properties.getLoginPool(), "login-audit-");
     }
 
-    private ThreadPoolTaskExecutor auditExecutor(int coreSize, int maxSize, int queueCapacity, String threadPrefix) {
+    private ThreadPoolTaskExecutor auditExecutor(AuditExecutorProperties.Pool pool, String threadPrefix) {
         var executor = new ThreadPoolTaskExecutor();
-        executor.setCorePoolSize(coreSize);
-        executor.setMaxPoolSize(maxSize);
-        executor.setQueueCapacity(queueCapacity);
+        executor.setCorePoolSize(pool.getCoreSize());
+        executor.setMaxPoolSize(pool.getMaxSize());
+        executor.setQueueCapacity(pool.getQueueCapacity());
         executor.setThreadFactory(Thread.ofPlatform().inheritInheritableThreadLocals(false).name(threadPrefix, 0).factory());
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(10);

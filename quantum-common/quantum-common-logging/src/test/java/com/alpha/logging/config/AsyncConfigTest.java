@@ -30,7 +30,7 @@ class AsyncConfigTest {
 
     @Test
     void auditPoolThreadsCreatedByARequestDoNotCarryItsUser() throws Exception {
-        var config = new AsyncConfig();
+        var config = new AsyncConfig(new AuditExecutorProperties());
         var asyncExecutor = start((ThreadPoolTaskExecutor) config.getAsyncExecutor());
         var loginAuditExecutor = start(config.loginAuditExecutor());
 
@@ -38,6 +38,36 @@ class AsyncConfigTest {
             assertThat(onVirtualRequestThread("alice", () -> userSeenBy(executor))).isNull();
             assertThat(onVirtualRequestThread("bob", () -> userSeenBy(executor))).isNull();
         }
+    }
+
+    @Test
+    void poolSizesComeFromAuditExecutorProperties() {
+        var properties = new AuditExecutorProperties();
+        properties.getPool().setCoreSize(3);
+        properties.getPool().setMaxSize(6);
+        properties.getPool().setQueueCapacity(32);
+        properties.getLoginPool().setCoreSize(2);
+        properties.getLoginPool().setMaxSize(5);
+        properties.getLoginPool().setQueueCapacity(16);
+        var config = new AsyncConfig(properties);
+
+        var audit = start((ThreadPoolTaskExecutor) config.getAsyncExecutor());
+        var login = start(config.loginAuditExecutor());
+
+        assertThat(audit.getCorePoolSize()).isEqualTo(3);
+        assertThat(audit.getMaxPoolSize()).isEqualTo(6);
+        assertThat(audit.getQueueCapacity()).isEqualTo(32);
+        assertThat(login.getCorePoolSize()).isEqualTo(2);
+        assertThat(login.getMaxPoolSize()).isEqualTo(5);
+        assertThat(login.getQueueCapacity()).isEqualTo(16);
+    }
+
+    @Test
+    void defaultsMatchTheFormerPoolSizes() {
+        var defaults = new AuditExecutorProperties();
+        assertThat(defaults.getPool()).extracting("coreSize", "maxSize", "queueCapacity").containsExactly(2, 4, 256);
+        assertThat(defaults.getLoginPool()).extracting("coreSize", "maxSize", "queueCapacity").containsExactly(1, 2, 128);
+        assertThat(defaults.getEnqueueTimeout()).isEqualTo(java.time.Duration.ofSeconds(1));
     }
 
     private ThreadPoolTaskExecutor start(ThreadPoolTaskExecutor executor) {

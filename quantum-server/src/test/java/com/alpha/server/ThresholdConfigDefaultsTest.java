@@ -1,5 +1,6 @@
 package com.alpha.server;
 
+import com.alpha.logging.config.AuditExecutorProperties;
 import com.alpha.security.config.SecurityProperties;
 import com.alpha.security.crypto.E2eProperties;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import org.springframework.util.unit.DataSize;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,6 +45,17 @@ class ThresholdConfigDefaultsTest {
         SecurityProperties bound = baseline().bind("security", SecurityProperties.class).get();
         assertThat(bound.getPasswordMinLength()).isEqualTo(8);
         assertThat(bound.getPasswordMaxLength()).isEqualTo(20);
+    }
+
+    @Test
+    void auditPoolsBindTheFormerSizes() throws IOException {
+        AuditExecutorProperties bound = baseline().bind("quantum.audit", AuditExecutorProperties.class).get();
+        var defaults = new AuditExecutorProperties();
+        for (var properties : List.of(defaults, bound)) {
+            assertThat(properties.getPool()).extracting("coreSize", "maxSize", "queueCapacity").containsExactly(2, 4, 256);
+            assertThat(properties.getLoginPool()).extracting("coreSize", "maxSize", "queueCapacity").containsExactly(1, 2, 128);
+            assertThat(properties.getEnqueueTimeout()).isEqualTo(Duration.ofSeconds(1));
+        }
     }
 
     private static Binder baseline() throws IOException {

@@ -115,6 +115,17 @@ quantum:
     snowflake:
       worker-id: ${QUANTUM_ID_WORKER_ID:0}
       datacenter-id: ${QUANTUM_ID_DATACENTER_ID:0}
+  # 审计异步线程池（有界平台线程）；登录审计池满时改为同步落库，通用池满时提交方最多等 enqueue-timeout
+  audit:
+    pool:
+      core-size: 2
+      max-size: 4
+      queue-capacity: 256
+    login-pool:
+      core-size: 1
+      max-size: 2
+      queue-capacity: 128
+    enqueue-timeout: 1s
 
 # MCP OAuth 能力默认关闭；启用时必须显式配置 issuer/resource 与静态 client allowlist
 ai:

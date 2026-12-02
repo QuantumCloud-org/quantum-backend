@@ -25,7 +25,7 @@ class LogRetentionSchedulerTest {
     private final ISysLoginLogService loginLogs = mock(ISysLoginLogService.class);
     private final RedissonClient redisson = mock(RedissonClient.class);
     private final RLock lock = mock(RLock.class);
-    private final LogRetentionScheduler scheduler = new LogRetentionScheduler(properties, operLogs, loginLogs, redisson);
+    private final LogRetentionScheduler scheduler = new LogRetentionScheduler(properties, operLogs, loginLogs, provider(redisson));
 
     @Test
     void runsBothCleanupsWhileHoldingTheLock() {
@@ -40,6 +40,39 @@ class LogRetentionSchedulerTest {
         order.verify(operLogs).deleteOperLogByDays(properties.getRetentionDays());
         order.verify(loginLogs).cleanExpiredLogs(properties.getLoginLogRetentionDays());
         order.verify(lock).unlock();
+    }
+
+    @Test
+    void localModeWithoutRedissonCleansWithoutALock() {
+        var local = new LogRetentionScheduler(properties, operLogs, loginLogs, provider(null));
+
+        local.cleanExpiredLogs();
+
+        verify(operLogs).deleteOperLogByDays(properties.getRetentionDays());
+        verify(loginLogs).cleanExpiredLogs(properties.getLoginLogRetentionDays());
+    }
+
+    @Test
+    void contextStartsInLocalCacheModeWithoutRedisson() {
+        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+                .withPropertyValues("cache.mode=local")
+                .withBean("operLogProperties", OperLogProperties.class, () -> properties)
+                .withBean(ISysOperLogService.class, () -> operLogs)
+                .withBean(ISysLoginLogService.class, () -> loginLogs)
+                .withUserConfiguration(LogRetentionScheduler.class)
+                .run(context -> {
+                    org.assertj.core.api.Assertions.assertThat(context).hasNotFailed();
+                    org.assertj.core.api.Assertions.assertThat(context).doesNotHaveBean(RedissonClient.class);
+                    context.getBean(LogRetentionScheduler.class).cleanExpiredLogs();
+                });
+        verify(operLogs).deleteOperLogByDays(properties.getRetentionDays());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static org.springframework.beans.factory.ObjectProvider<RedissonClient> provider(RedissonClient client) {
+        var provider = mock(org.springframework.beans.factory.ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(client);
+        return provider;
     }
 
     @Test

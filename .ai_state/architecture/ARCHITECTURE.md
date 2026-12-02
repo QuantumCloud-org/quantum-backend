@@ -48,6 +48,10 @@ Quantum Backend 是 Spring Boot + Maven 多模块的模块化单体。
 - 运行期: `quantum-mcp` 已提供 S3 skeleton (OAuth 2.1 public client + PKCE, 独立 token store, Bearer filter, Manifest v1, 只读 tools)。
 - chat/RAG/Provider 等已定案移出本仓库。
 
+## 验证
+
+本轮后按用户决策 D26 删除全部自动化测试与测试依赖；验证方式为 `mvn package` 与运行时联调。部署可调阈值（请求体上限、E2E 时钟偏差、审计线程池、RustFS 超时、慢 SQL、缓存容量与 TTL、MCP 用户缓存、日志默认查询天数、密码长度）全部在 `application.yml` 带默认值配置。
+
 ## 子系统索引
 
 - [auth-security.md](auth-security.md)

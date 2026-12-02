@@ -8,13 +8,11 @@ import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.boot.env.YamlPropertySourceLoader;
-import org.springframework.boot.transaction.autoconfigure.TransactionProperties;
 import org.springframework.core.env.EnumerablePropertySource;
 import org.springframework.core.env.PropertySource;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -88,12 +86,14 @@ class DatasourceConfigContractTest {
         }
     }
 
-    /** AC2: 事务默认超时 30s。 */
+    /**
+     * 不配事务级默认超时：FlexTransactionManager 只读 @Transactional 显式 timeout，忽略 default-timeout；
+     * 失控语句与遗弃事务由 DB 侧 statement_timeout / idle_in_transaction_session_timeout 兜底。
+     */
     @ParameterizedTest
     @ValueSource(strings = {"dev", "prod"})
-    void transactionDefaultTimeoutIsThirtySeconds(String profile) throws IOException {
-        TransactionProperties transaction = binder(profile).bind("spring.transaction", TransactionProperties.class).get();
-        assertThat(transaction.getDefaultTimeout()).isEqualTo(Duration.ofSeconds(30));
+    void transactionDefaultTimeoutIsNotConfigured(String profile) throws IOException {
+        assertThat(binder(profile).bind("spring.transaction.default-timeout", String.class).isBound()).isFalse();
     }
 
     /** profile 在前（优先），基线在后；占位符只在这两份 yml 内解析，不受本机环境变量影响。 */

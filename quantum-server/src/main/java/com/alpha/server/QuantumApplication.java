@@ -9,6 +9,8 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
 
 import java.net.InetAddress;
+import java.time.ZoneId;
+import java.util.TimeZone;
 
 @Slf4j
 @MapperScan("com.alpha.**.mapper")
@@ -16,9 +18,24 @@ import java.net.InetAddress;
 @SpringBootApplication(scanBasePackages = "com.alpha")
 public class QuantumApplication {
 
+    static final String TIME_ZONE_KEY = "APP_TIME_ZONE";
+
+    static final String DEFAULT_TIME_ZONE = "Asia/Shanghai";
+
     public static void main(String[] args) {
+        // 会话时区只能经 JVM 默认时区固定：PG 驱动建连时按 JVM 默认时区发送 TimeZone 启动参数，
+        // 服务端在 options 之后应用它，连接参数里的 -c TimeZone 会被覆盖。须在任何连接建立前设置。
+        TimeZone.setDefault(TimeZone.getTimeZone(appTimeZone(System.getProperty(TIME_ZONE_KEY), System.getenv(TIME_ZONE_KEY))));
         ConfigurableApplicationContext context = SpringApplication.run(QuantumApplication.class, args);
         printStartupInfo(context);
+    }
+
+    /** 系统属性优先于环境变量，均未配置时取东八区。 */
+    static ZoneId appTimeZone(String systemProperty, String env) {
+        if (systemProperty != null) {
+            return ZoneId.of(systemProperty);
+        }
+        return ZoneId.of(env != null ? env : DEFAULT_TIME_ZONE);
     }
 
     /**

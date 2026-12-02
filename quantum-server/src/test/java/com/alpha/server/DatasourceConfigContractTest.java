@@ -42,16 +42,19 @@ class DatasourceConfigContractTest {
         assertThat(keys).containsExactlyInAnyOrder("currentSchema", "prepareThreshold", "stringtype");
     }
 
-    /** AC1: 批量改写、应用名、时区与三类超时经 data-source-properties 交给 PG 驱动。 */
+    /**
+     * AC1: 批量改写、应用名与三类超时经 data-source-properties 交给 PG 驱动。
+     * <p>
+     * 不放 TimeZone：驱动按 JVM 默认时区发送 TimeZone 启动参数并覆盖 options，时区改在 main 入口固定。
+     */
     @ParameterizedTest
     @ValueSource(strings = {"dev", "prod"})
-    void driverPropertiesCarryRewriteAppNameTimeZoneAndTimeouts(String profile) throws IOException {
+    void driverPropertiesCarryRewriteAppNameAndTimeouts(String profile) throws IOException {
         Map<String, String> props = binder(profile)
                 .bind(HIKARI + "data-source-properties", Bindable.mapOf(String.class, String.class)).get();
         assertThat(props).containsEntry("reWriteBatchedInserts", "true")
                 .containsEntry("ApplicationName", "quantum-backend");
         assertThat(props.get("options").split(" (?=-c )")).containsExactly(
-                "-c TimeZone=Asia/Shanghai",
                 "-c statement_timeout=30000",
                 "-c lock_timeout=10000",
                 "-c idle_in_transaction_session_timeout=60000");

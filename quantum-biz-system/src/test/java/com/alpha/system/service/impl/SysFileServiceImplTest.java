@@ -1,11 +1,15 @@
 package com.alpha.system.service.impl;
 
+import cn.hutool.core.io.FileUtil;
 import com.alpha.file.config.FileProperties;
 import com.alpha.file.entity.FileInfo;
 import com.alpha.file.service.FileStorageService;
+import com.alpha.file.util.FileUtils;
 import com.alpha.framework.context.UserContext;
 import com.alpha.framework.entity.LoginUser;
+import com.alpha.framework.exception.BizException;
 import com.alpha.system.domain.SysFile;
+import com.alpha.system.dto.response.UploadPolicyVO;
 import com.mybatisflex.core.dialect.DbType;
 import com.mybatisflex.core.query.QueryWrapper;
 import org.junit.jupiter.api.AfterEach;
@@ -26,6 +30,8 @@ import java.io.IOException;
 import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static com.alpha.system.domain.table.SysFileTableDef.SYS_FILE;
@@ -67,13 +73,14 @@ class SysFileServiceImplTest {
     void uploadPolicyReflectsUploadConfig() {
         var properties = new FileProperties();
         properties.getUpload().setMaxSize(20);
-        properties.getUpload().setAllowedExtensions(List.of(" PNG", "jpg", "png", "exe", "tsync"));
-        properties.getUpload().setForbiddenExtensions(List.of("exe"));
+        properties.getUpload().setAllowedExtensions(List.of(" PNG", "jpg", "png", "svg", "tsync"));
+        properties.getUpload().setForbiddenExtensions(List.of("SVG", "exe"));
 
         var policy = new SysFileServiceImpl(storage, transactions, properties).uploadPolicy();
 
         assertThat(policy.maxSizeMb()).isEqualTo(20);
-        assertThat(policy.allowedExtensions()).containsExactly("png", "jpg", "tsync");
+        assertThat(policy.allowedExtensions()).containsExactly("png", "jpg", "svg", "tsync");
+        assertThat(policy.forbiddenExtensions()).containsExactly("svg", "exe");
     }
 
     @Test
@@ -82,6 +89,56 @@ class SysFileServiceImplTest {
 
         assertThat(policy.maxSizeMb()).isEqualTo(50);
         assertThat(policy.allowedExtensions()).startsWith("jpg", "jpeg", "png").contains("pdf", "tsync").doesNotContain("svg", "exe");
+        assertThat(policy.forbiddenExtensions()).contains("svg", "exe");
+    }
+
+    /** 前后端共用规则：缺扩展名拒绝；在 forbidden 中拒绝；allowed 非空时还须在 allowed 中。 */
+    @Test
+    void policyDecisionMatchesServerValidationForEveryCase() {
+        var cases = Map.of(
+                upload(List.of("svg"), List.of("svg")), List.of("a.svg", "a.SVG", "a.png"),
+                upload(List.of("PNG"), List.of()), List.of("a.png", "a.PNG", "a.jpg", "noext"),
+                upload(List.of(), List.of("exe")), List.of("a.exe", "a.EXE", "a.zip", "noext", "a."),
+                new FileProperties(), List.of("a.jpg", "a.svg", "a.exe", "a.tsync", "a.html", "a.tar.gz", "a.Pdf"));
+        cases.forEach((properties, names) -> {
+            var policy = new SysFileServiceImpl(storage, transactions, properties).uploadPolicy();
+            for (String name : names) {
+                String extension = FileUtil.extName(name);
+                boolean serverAccepts = accepts(() -> FileUtils.validateExtension(extension, properties));
+                assertThat(policyAccepts(policy, extension)).as(name + " " + policy).isEqualTo(serverAccepts);
+            }
+        });
+        assertThat(accepts(() -> FileUtils.validateExtension("svg", upload(List.of("svg"), List.of("svg"))))).isFalse();
+        assertThat(accepts(() -> FileUtils.validateExtension("png", upload(List.of("PNG"), List.of()))))
+                .isTrue();
+        assertThat(accepts(() -> FileUtils.validateExtension("exe", upload(List.of(), List.of("exe"))))).isFalse();
+    }
+
+    private static boolean policyAccepts(UploadPolicyVO policy, String extension) {
+        if (extension == null || extension.isBlank()) {
+            return false;
+        }
+        String ext = extension.toLowerCase(Locale.ROOT);
+        if (policy.forbiddenExtensions().contains(ext)) {
+            return false;
+        }
+        return policy.allowedExtensions().isEmpty() || policy.allowedExtensions().contains(ext);
+    }
+
+    private static boolean accepts(Runnable validation) {
+        try {
+            validation.run();
+            return true;
+        } catch (BizException e) {
+            return false;
+        }
+    }
+
+    private static FileProperties upload(List<String> allowed, List<String> forbidden) {
+        var properties = new FileProperties();
+        properties.getUpload().setAllowedExtensions(allowed);
+        properties.getUpload().setForbiddenExtensions(forbidden);
+        return properties;
     }
 
     @Test

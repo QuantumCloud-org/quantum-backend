@@ -7,6 +7,8 @@ import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 /**
  * 文件存储配置属性
@@ -125,5 +127,31 @@ public class FileProperties {
         private List<String> forbiddenExtensions = Arrays.asList(
                 "exe", "bat", "cmd", "sh", "php", "jsp", "asp", "aspx", "dll", "so", "svg"
         );
+
+        /**
+         * 规范化后的白名单（trim、小写、去空、去重、保持配置顺序），上传校验与上传策略共用
+         */
+        public List<String> normalizedAllowed() {
+            return normalize(allowedExtensions);
+        }
+
+        /**
+         * 规范化后的禁止名单（规则同 {@link #normalizedAllowed()}）
+         */
+        public List<String> normalizedForbidden() {
+            return normalize(forbiddenExtensions);
+        }
+
+        private static List<String> normalize(List<String> extensions) {
+            if (extensions == null) {
+                return List.of();
+            }
+            return extensions.stream()
+                    .filter(Objects::nonNull)
+                    .map(ext -> ext.trim().toLowerCase(Locale.ROOT))
+                    .filter(ext -> !ext.isEmpty())
+                    .distinct()
+                    .toList();
+        }
     }
 }

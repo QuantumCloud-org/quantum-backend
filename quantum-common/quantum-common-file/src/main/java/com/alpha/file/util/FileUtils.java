@@ -12,6 +12,7 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -86,6 +87,9 @@ public final class FileUtils {
 
     /**
      * 校验扩展名是否允许上传（禁止名单 + 白名单），上传与秒传共用
+     * <p>
+     * 规则（与 /system/file/policy 下发给前端的一致）：缺扩展名拒绝；在禁止名单中拒绝（优先于白名单）；
+     * 白名单非空时还须在白名单中。两份名单均经 {@link FileProperties.Upload#normalizedAllowed()} 同一规范化。
      *
      * @param extension  扩展名（不含点号，大小写不敏感）
      * @param properties 文件配置
@@ -96,14 +100,16 @@ public final class FileUtils {
             throw new BizException("无法识别文件类型");
         }
 
+        String normalized = extension.trim().toLowerCase(Locale.ROOT);
+
         // 禁止的扩展名
-        if (properties.getUpload().getForbiddenExtensions().contains(extension.toLowerCase())) {
+        if (properties.getUpload().normalizedForbidden().contains(normalized)) {
             throw new BizException("不允许上传该类型文件");
         }
 
         // 允许的扩展名（如果配置了白名单）
-        List<String> allowedExtensions = properties.getUpload().getAllowedExtensions();
-        if (!allowedExtensions.isEmpty() && !allowedExtensions.contains(extension.toLowerCase())) {
+        List<String> allowedExtensions = properties.getUpload().normalizedAllowed();
+        if (!allowedExtensions.isEmpty() && !allowedExtensions.contains(normalized)) {
             throw new BizException("不支持的文件类型");
         }
     }

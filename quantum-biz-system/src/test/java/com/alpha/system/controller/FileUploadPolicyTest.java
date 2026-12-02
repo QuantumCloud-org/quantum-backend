@@ -16,14 +16,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** 上传策略只读出 file.upload.* 的大小与白名单，权限与上传一致，不暴露黑名单。 */
+/** 上传策略读出 file.upload.* 的大小、白名单与禁止名单，权限与上传一致。 */
 class FileUploadPolicyTest {
 
     private final ISysFileService files = mock(ISysFileService.class);
 
     @Test
     void policyEndpointReturnsSizeAndAllowedExtensions() throws Exception {
-        when(files.uploadPolicy()).thenReturn(new UploadPolicyVO(50, List.of("png", "pdf")));
+        when(files.uploadPolicy()).thenReturn(new UploadPolicyVO(50, List.of("png", "pdf"), List.of("exe")));
         var mvc = MockMvcBuilders.standaloneSetup(new FileController(files)).build();
 
         mvc.perform(get("/system/file/policy"))
@@ -31,7 +31,7 @@ class FileUploadPolicyTest {
                 .andExpect(jsonPath("$.data.maxSizeMb").value(50))
                 .andExpect(jsonPath("$.data.allowedExtensions[0]").value("png"))
                 .andExpect(jsonPath("$.data.allowedExtensions[1]").value("pdf"))
-                .andExpect(jsonPath("$.data.forbiddenExtensions").doesNotExist());
+                .andExpect(jsonPath("$.data.forbiddenExtensions[0]").value("exe"));
     }
 
     @Test

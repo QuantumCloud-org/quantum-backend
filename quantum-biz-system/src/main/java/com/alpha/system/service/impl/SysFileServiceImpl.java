@@ -34,7 +34,6 @@ import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
@@ -54,20 +53,12 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
     private final FileProperties fileProperties;
 
     /**
-     * 白名单统一小写、去重并保持配置顺序；同时出现在禁止名单中的扩展名上传必被拒绝，不对外宣称。
+     * 名单与 FileUtils.validateExtension 用同一规范化，前端按 UploadPolicyVO 的共用规则判定即与后端一致。
      */
     @Override
     public UploadPolicyVO uploadPolicy() {
         FileProperties.Upload upload = fileProperties.getUpload();
-        List<String> forbidden = upload.getForbiddenExtensions().stream()
-                .map(ext -> ext.trim().toLowerCase(Locale.ROOT))
-                .toList();
-        List<String> allowed = upload.getAllowedExtensions().stream()
-                .map(ext -> ext.trim().toLowerCase(Locale.ROOT))
-                .filter(ext -> !ext.isEmpty() && !forbidden.contains(ext))
-                .distinct()
-                .toList();
-        return new UploadPolicyVO(upload.getMaxSize(), allowed);
+        return new UploadPolicyVO(upload.getMaxSize(), upload.normalizedAllowed(), upload.normalizedForbidden());
     }
 
     @Override

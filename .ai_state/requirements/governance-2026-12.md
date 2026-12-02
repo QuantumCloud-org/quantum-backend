@@ -45,6 +45,7 @@ status: confirmed
 | D26 | 本轮全部调整完成后删除两仓全部测试（用户 2026-12-01）：之前各刀照常先写测试验证；收尾 cleanup 刀先跑全量做最终基线再删；tsconfig 合并为单一 tsconfig.json；be-2 不引入 ArchUnit |
 | D27 | 阈值类值（上传大小/允许类型、导入导出行数等）只在后端配置定义；前端不写死、界面不展示，超限由后端拦截并返回提示；前端经 GET /system/file/policy 读取上传策略（用户 2026-12-02） |
 | D28 | 全局日历/时间控件统一为 shadcn Calendar（react-day-picker + date-fns，用户 2026-12-02 批准安装）与共享 DatePicker/DateRangePicker，禁用原生 date/time 输入 |
+| D29 | 全局入参 XSS 剥离默认关闭（security.xss-enabled=false）：防线为前端输出转义（React，无 dangerouslySetInnerHTML）+ CSP；XssCleaner 保留为需渲染 HTML 字段的显式工具（用户 2026-12-02 选 B，因标签剥离两次被绕过且损伤正常文本） |
 
 ## E2E 加密方案（X-1）
 - 握手：ECDH P-256（WebCrypto）→ HKDF → AES-256-GCM 会话密钥；后端存 Redis 绑定登录会话；前端仅内存，每标签页各自握手。

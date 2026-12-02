@@ -17,3 +17,4 @@
 | sprints/2026-12-02-be-6-sql/ | archive/sprints/2026-12/2026-12-02-be-6-sql/ |
 | sprints/2026-12-01-be-13-password-policy/ | archive/sprints/2026-12/2026-12-01-be-13-password-policy/ |
 | sprints/2026-12-02-be-2-arch-rules/ | archive/sprints/2026-12/2026-12-02-be-2-arch-rules/ |
+| sprints/2026-12-02-be-4-hutool/ | archive/sprints/2026-12/2026-12-02-be-4-hutool/ |

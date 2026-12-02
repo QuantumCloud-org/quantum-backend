@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "run": "f206c496-eef9-43a8-bdfb-91c8f4fbb32e",
+  "scope": "implementation",
+  "base_commit": "08f5904",
+  "tree_sha": "ca77170ac4476c2bc1837526cf89c7570bbc3b04",
+  "ignore": [],
+  "packet_sha": "8f06dd52028b9db0782a3985ebd0ef27a4f400bc0f3e277dcafc8b6c8ee617e0",
+  "ac_sha": "4bd47a5e8aee141f2c43bc13bd7818dc94c5a4b27900e0cff52d83de72c0ab5c",
+  "output_sha": "99766df2b61fb5ce4511a1a3d4aae0e16ce06b151b79d7d5403867bd2e3e1c5c",
+  "verdict": "PASS",
+  "findings": [
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-framework/src/main/java/com/alpha/framework/util/XssCleaner.java:51",
+      "text": "末尾未闭合的开标签会原样留下：`<img src=x onerror=alert(1) x=<b>`、`x=</>`、`x=<!>`、`x=<?>` 输出 `<img src=x onerror=alert(1) x=`，`<img src=x onerror=\"a<b\">` 输出 `<img src=x onerror=\"a`。输出本身没有完整标签，符合 design 的“不闭合 < 原样保留”。但 D29 之后本工具的定位是“需以 HTML 渲染的字段显式调用”，这类字段一旦拼进模板，后面跟上 `>` 就会补全成可执行标签。建议在 Javadoc 写明只能当整段内容渲染，或改为有残留开标签时一律转义。design:20",
+      "tag": "security"
+    },
+    {
+      "sev": "P3",
+      "loc": "quantum-common/quantum-common-security/src/main/java/com/alpha/security/wrapper/SecurityRequestWrapper.java:20",
+      "text": "类注释写了“XSS 清洗 (针对 Parameter 和 Header)”，但没有覆写 getHeader/getHeaders，header 从来不清洗（改动前就是这样，与 D29 无关），注释过时。design.md 标题和 :21 还写着“换 jsoup / jsoup 版本属性”，pom 里实际已无 jsoup；:20 也没写进 D29 默认关闭（只记在 log.md 和 requirements 里）。design:20",
+      "tag": "other"
+    }
+  ],
+  "reviewer": {
+    "platform": null,
+    "agent_id": null,
+    "family": "unknown"
+  },
+  "accepted_at": "2026-12-02T04:36:06.370Z"
+}

@@ -40,12 +40,13 @@ items:
     done: {"after":"add638a","review":"de5bdccb-c5c5-4052-87d7-fea2af4f4921"}
   - slug: be-4-hutool
     title: "Hutool 收敛到 JDK + 单模块；XSS 换 jsoup"
-    status: pending
-    sprint: ""
+    status: "done"
+    sprint: "2026-12-02-be-4-hutool"
     path: Refactor
     depends_on: [be-3-dedupe]
     write_set: ["**/src/main/java/**", "**/pom.xml"]
     ac: ["AC1 无 hutool-all", "AC2 XssCleaner 基于 jsoup 且测试覆盖原用例"]
+    done: {"after":"9d539bf","review":"f206c496-eef9-43a8-bdfb-91c8f4fbb32e"}
   - slug: be-5-jdk25
     title: "JDK 25 写法 + 虚拟线程"
     status: pending
@@ -53,7 +54,7 @@ items:
     path: Refactor
     depends_on: [be-4-hutool]
     write_set: ["**/src/main/java/**", "quantum-server/src/main/resources/**", "pom.xml"]
-    ac: ["AC1 请求 DTO 为 record", "AC2 无 Collectors.toList/Date（nimbus 边界除外）", "AC3 spring.threads.virtual.enabled=true，测试绿"]
+    ac: ["AC1 请求 DTO 为 record", "AC2 无 Collectors.toList/Date（nimbus 边界除外）", "AC3 spring.threads.virtual.enabled=true，测试绿", "AC4 be-4 复审 P3：XssCleaner 残留未闭合开标签时一律转义（显式 HTML 字段可安全拼接）；SecurityRequestWrapper 注释去掉 Header"]
   - slug: be-6-sql
     title: "N+1 / SELECT * / IN 上限 / EXISTS / 日志表查询与保留期"
     status: "done"

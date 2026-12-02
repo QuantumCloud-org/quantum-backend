@@ -1,0 +1,11 @@
+sprint: "2026-12-02-be-4-hutool"
+shipped: "2026-12-02T04:36:06.556Z"
+tree_sha: "ca77170ac4476c2bc1837526cf89c7570bbc3b04"
+review: {run: "f206c496-eef9-43a8-bdfb-91c8f4fbb32e", verdict: "PASS"}
+final: {id: "a8a45282601e", command: "mvn -q -o test", kind: "test", exit: 0}
+acceptance:
+  - {id: AC1, text: "无 hutool-all；仅剩 design 列出的单模块。验证: athena run --covers AC1 -- mvn -q -o -pl quantum-server -am test -Dtest='ModuleDependencyContractTest,HutoolUsageGuardTest' -D", evidence: []}
+  - {id: AC2, text: "替换处行为等价（null/空白/大小写语义），既有测试全绿。验证: athena run --covers AC2 -- mvn -q -o test", evidence: ["a8a45282601e"]}
+  - {id: AC3, text: "XssCleaner 线性、输出无可执行标签（含属性内 `<` 隐藏标签、拆分重组、未闭合块）、普通比较文本无损；2MB 对抗输入有限时。验证: athena run --covers AC3 -- mvn -q -o -pl quantum-common/quantum-common-security -am tes", evidence: ["ccfe86e734a4"]}
+  - {id: AC4, text: "验证码、UA 解析、脱敏功能不变（测试）。验证: athena run --covers AC4 -- mvn -q -o -pl quantum-biz-system,quantum-common/quantum-common-framework -am test -Dtest='Captcha*Test,UserA", evidence: []}
+  - {id: AC5, text: "编译与运行时启动 UP（主 agent）。验证: athena run --covers AC5 -- mvn -q -o -DskipTests package", evidence: []}

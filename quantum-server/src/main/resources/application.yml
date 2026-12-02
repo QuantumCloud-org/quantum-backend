@@ -88,6 +88,14 @@ file:
 cache:
   mode: local
 
+# 雪花 ID 机器标识（各 0–31，越界启动失败）。多实例部署时每个实例必须配置不同的 worker-id
+# （经环境变量 QUANTUM_ID_WORKER_ID 注入），否则同一毫秒内可能生成重复主键
+quantum:
+  id:
+    snowflake:
+      worker-id: ${QUANTUM_ID_WORKER_ID:0}
+      datacenter-id: ${QUANTUM_ID_DATACENTER_ID:0}
+
 # MCP OAuth 能力默认关闭；启用时必须显式配置 issuer/resource 与静态 client allowlist
 ai:
   mcp:
